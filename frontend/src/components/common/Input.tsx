@@ -17,7 +17,8 @@ const Input = ({ label, placeholder, type = 'text', value }: InputProps) => {
       <input
         type={type}
         value={value}
-        className={`w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 transition-colors duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500`.trim()}
+        placeholder={placeholder}
+        className={`w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 transition-colors duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-black disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500`.trim()}
       />
     </div>
   );
