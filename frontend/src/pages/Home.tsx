@@ -1,8 +1,15 @@
+import HeaderLayout from '../layout/HeaderLayout';
+import HomeSidebar from '../components/home/HomeSidebar';
+import MeetingList from '../components/home/MeetingList';
+
 const Home = () => {
   return (
-    <div>
-      <h3>홈페이지입니다</h3>
-    </div>
+    <HeaderLayout>
+      <div className="flex w-full h-full">
+        <HomeSidebar />
+        <MeetingList />
+      </div>
+    </HeaderLayout>
   );
 };
 
