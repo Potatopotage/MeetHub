@@ -6,9 +6,9 @@ import Button from '../../components/common/Button';
 const SignIn = () => {
   return (
     <main className='grid min-h-screen w-screen place-items-center bg-gray-200 px-4'>
-      <section className='border-meethub-blue m-6 w-full max-w-xl rounded-2xl border bg-white p-8'>
+      <section className='m-6 w-full max-w-xl rounded-2xl border border-meethub-blue bg-white p-8'>
         <header className='mb-8 text-center'>
-          <h1 className='text-meethub-blue text-5xl font-extrabold italic tracking-tight'>
+          <h1 className='text-5xl font-extrabold italic tracking-tight text-meethub-blue'>
             MeetHub
           </h1>
         </header>
