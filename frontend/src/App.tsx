@@ -1,9 +1,11 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
+import ToastContainer from './components/common/ToastContainer';
+
 import Home from './pages/Home';
 
-import SignIn from './pages/auth/signin';
-import SignUp from './pages/auth/signup';
+import SignIn from './pages/auth/Signin';
+import SignUp from './pages/auth/Signup';
 
 function App() {
   return (
@@ -17,6 +19,9 @@ function App() {
           <Route path='/signup' element={<SignUp />} />
         </Routes>
       </BrowserRouter>
+
+      {/* 토스트 */}
+      <ToastContainer />
     </>
   );
 }
