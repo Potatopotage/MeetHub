@@ -2,7 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+@font-face {
+  font-family: 'Pretendard-Regular';
+  font-weight: normal;
+  src: url('./fonts/Pretendard-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Pretendard-Bold';
+  font-weight: normal;
+  src: url('./fonts/Pretendard-Bold.ttf') format('truetype');
+}
+
+/* 전체 바디에 pretendard-regular, h 태그에 pretendard-bold */
+body {
+  font-family: 'Pretendard-Regular';
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Pretendard-Bold';
+}
+
+/* :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
@@ -69,4 +92,4 @@ button:focus-visible {
   button {
     background-color: #f9f9f9;
   }
-}
+} */
