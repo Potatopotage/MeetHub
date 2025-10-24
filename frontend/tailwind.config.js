@@ -6,6 +6,7 @@ export default {
       colors: {
         // className 등에서 활용할 tailwind 색깔 커스텀
         // 예시: 'our-green': '#8ECC2C',
+        'meethub-blue': '#14299F',
       },
     },
   },
