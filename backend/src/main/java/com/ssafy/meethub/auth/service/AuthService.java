@@ -1,7 +1,9 @@
 package com.ssafy.meethub.auth.service;
 
+import com.ssafy.meethub.auth.dto.request.ModifyPasswordRequest;
 import com.ssafy.meethub.auth.dto.request.SigninRequest;
 import com.ssafy.meethub.auth.dto.request.SignupRequest;
+import com.ssafy.meethub.auth.dto.response.ReissuanceTokenResponse;
 import com.ssafy.meethub.auth.dto.response.SigninResponse;
 import com.ssafy.meethub.auth.exception.AuthErrorCode;
 import com.ssafy.meethub.common.exception.BusinessException;
@@ -23,7 +25,6 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
-    private final RefreshTokenService refreshTokenService;
 
     @Value("${jwt.access-token-validity}")
     private long accessTokenValidity;
@@ -48,7 +49,6 @@ public class AuthService {
 
         String accessToken = jwtTokenProvider.createAccessToken(user.getId());
         String refreshToken = jwtTokenProvider.createRefreshToken(user.getId());
-        refreshTokenService.saveRefreshToken(user.getId(), refreshToken);
 
         return new SigninResponse(accessToken, "Bearer", accessTokenValidity / 1000);
     }
@@ -58,12 +58,42 @@ public class AuthService {
     }
 
     public String getRefreshToken(Long userId) {
-        return refreshTokenService.getRefreshToken(userId)
-                .orElseThrow(() -> new BusinessException(AuthErrorCode.REFRESH_TOKEN_NOT_FOUND));
+        return jwtTokenProvider.getRefreshToken(userId);
     }
 
     @Transactional
     public void signout(Long userId) {
-        refreshTokenService.deleteRefreshToken(userId);
+        // userId로 직접 Refresh Token 삭제
+        jwtTokenProvider.deleteRefreshTokenByUserId(userId);
+    }
+
+    @Transactional
+    public ReissuanceTokenResponse reissuanceToken(String refreshToken) {
+        // Refresh Token 검증 (Redis에 저장된 토큰과 비교 포함)
+        if (!jwtTokenProvider.validateRefreshToken(refreshToken)) {
+            throw new BusinessException(AuthErrorCode.INVALID_TOKEN);
+        }
+
+        // 검증된 토큰에서 userId 추출
+        Long userId = jwtTokenProvider.getUserId(refreshToken);
+
+        // 기존 Refresh Token 삭제 (Refresh Token Rotation 적용)
+        jwtTokenProvider.deleteRefreshTokenByUserId(userId);
+
+        // 새로운 토큰 발급
+        String newAccessToken = jwtTokenProvider.createAccessToken(userId);
+        String newRefreshToken = jwtTokenProvider.createRefreshToken(userId);
+
+        return new ReissuanceTokenResponse(newAccessToken, "Bearer", accessTokenValidity / 1000);
+    }
+
+    @Transactional
+    public void modifyPassword(Long userId, ModifyPasswordRequest request) {
+        userService.modifyPassword(userId, request.currentPassword(), request.newPassword());
+    }
+
+    @Transactional(readOnly = true)
+    public Boolean isDuplicatedEmail(String email) {
+        return userService.isDuplicatedEmail(email);
     }
 }
