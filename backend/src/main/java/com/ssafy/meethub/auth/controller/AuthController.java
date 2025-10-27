@@ -10,12 +10,14 @@ import com.ssafy.meethub.auth.service.AuthService;
 import com.ssafy.meethub.common.response.ApiResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -62,11 +64,13 @@ public class AuthController implements AuthApi {
     @PostMapping("/signout")
     public ResponseEntity<ApiResponse<Void>> signout(
             @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request,
             HttpServletResponse response) {
         String email = userDetails.getEmail();
 
-        // Redis에서 Refresh Token 삭제
-        authService.signout(userDetails.getUserId());
+        // Access Token 추출 및 블랙리스트 등록, Redis에서 Refresh Token 삭제
+        String accessToken = extractToken(request);
+        authService.signout(userDetails.getUserId(), accessToken);
 
         // Refresh Token 쿠키 무효화
         Cookie cookie = createExpiredRefreshTokenCookie();
@@ -79,8 +83,12 @@ public class AuthController implements AuthApi {
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<ReissuanceTokenResponse>> reissuanceToken(
             @CookieValue(name = "refreshToken") String refreshToken,
+            HttpServletRequest request,
             HttpServletResponse response) {
-        ReissuanceTokenResponse reissuanceTokenResponse = authService.reissuanceToken(refreshToken);
+        // 기존 Access Token 추출
+        String oldAccessToken = extractToken(request);
+
+        ReissuanceTokenResponse reissuanceTokenResponse = authService.reissuanceToken(refreshToken, oldAccessToken);
 
         String newRefreshToken = authService.getRefreshToken(
                 authService.getUserIdFromAccessToken(reissuanceTokenResponse.accessToken()));
@@ -123,5 +131,13 @@ public class AuthController implements AuthApi {
         cookie.setPath("/");
         cookie.setMaxAge(0);  // 즉시 만료
         return cookie;
+    }
+
+    private String extractToken(HttpServletRequest request) {
+        String bearerToken = request.getHeader("Authorization");
+        if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
+            return bearerToken.substring(7);
+        }
+        return null;
     }
 }
