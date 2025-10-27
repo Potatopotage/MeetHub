@@ -7,6 +7,8 @@ import Home from './pages/Home';
 import SignIn from './pages/auth/Signin';
 import SignUp from './pages/auth/Signup';
 
+import Report from './pages/Report';
+
 function App() {
   return (
     <>
@@ -17,6 +19,8 @@ function App() {
           {/* auth 관련 라우터 */}
           <Route path='/signin' element={<SignIn />} />
           <Route path='/signup' element={<SignUp />} />
+          {/* 회의 리포터 */}
+          <Route path='/reports/:meetingId' element={<Report />} />
         </Routes>
       </BrowserRouter>
 

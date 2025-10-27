@@ -6,18 +6,19 @@ interface HeaderOnlyLayoutProps {
   readonly centered?: boolean;
 }
 
+/**
+ * HeaderOnlyLayout : 헤더만 포함하는 레이아웃
+ */
 function HeaderOnlyLayout({
   children,
   centered = false,
 }: HeaderOnlyLayoutProps) {
   return (
     <div className='flex h-screen flex-col bg-gray-100'>
-      {/* Header: 높이만 지정 */}
       <header className='h-16 flex-shrink-0'>
         <Header />
       </header>
 
-      {/* Main: 남은 공간을 모두 차지하고(flex-1) 스스로 스크롤 */}
       <main
         className={`flex-1 overflow-y-auto ${
           centered ? 'flex items-center justify-center' : ''

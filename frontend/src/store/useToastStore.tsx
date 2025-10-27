@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 export interface Toast {
   id: string;
-  type: 'success' | 'error' | 'warning' | 'info'; // 토스트 타입
+  type?: 'success' | 'error' | 'warning' | 'info';
   message: string;
   duration?: number;
   action?: {
