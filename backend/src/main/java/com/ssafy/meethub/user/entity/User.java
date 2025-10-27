@@ -52,6 +52,10 @@ public class User {
         return this.isDeleted;
     }
 
+    public void updatePassword(String password) {
+        this.password = password;
+    }
+
     @PrePersist
     public void prePersist() {
         this.createdAt = LocalDateTime.now();

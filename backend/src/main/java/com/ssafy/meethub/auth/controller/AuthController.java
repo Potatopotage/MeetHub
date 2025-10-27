@@ -1,7 +1,10 @@
 package com.ssafy.meethub.auth.controller;
 
+import com.ssafy.meethub.auth.dto.request.CheckEmailRequest;
+import com.ssafy.meethub.auth.dto.request.ModifyPasswordRequest;
 import com.ssafy.meethub.auth.dto.request.SigninRequest;
 import com.ssafy.meethub.auth.dto.request.SignupRequest;
+import com.ssafy.meethub.auth.dto.response.ReissuanceTokenResponse;
 import com.ssafy.meethub.auth.dto.response.SigninResponse;
 import com.ssafy.meethub.auth.service.AuthService;
 import com.ssafy.meethub.common.response.ApiResponse;
@@ -13,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -69,6 +73,38 @@ public class AuthController implements AuthApi {
         response.addCookie(cookie);
 
         return ResponseEntity.ok(ApiResponse.success("로그아웃이 완료되었습니다."));
+    }
+
+    @Override
+    @PostMapping("/refresh")
+    public ResponseEntity<ApiResponse<ReissuanceTokenResponse>> reissuanceToken(
+            @CookieValue(name = "refreshToken") String refreshToken,
+            HttpServletResponse response) {
+        ReissuanceTokenResponse reissuanceTokenResponse = authService.reissuanceToken(refreshToken);
+
+        String newRefreshToken = authService.getRefreshToken(
+                authService.getUserIdFromAccessToken(reissuanceTokenResponse.accessToken()));
+        Cookie refreshTokenCookie = createRefreshTokenCookie(newRefreshToken);
+        response.addCookie(refreshTokenCookie);
+
+        return ResponseEntity.ok(ApiResponse.success("토큰이 재발급되었습니다.", reissuanceTokenResponse));
+    }
+
+    @Override
+    @PostMapping("/check-email")
+    public ResponseEntity<ApiResponse<Boolean>> checkEmail(
+            @Valid @RequestBody CheckEmailRequest request) {
+        Boolean response = authService.isDuplicatedEmail(request.email());
+        return ResponseEntity.ok(ApiResponse.success("이메일 중복 검증이 완료되었습니다.", response));
+    }
+
+    @Override
+    @PostMapping("/password")
+    public ResponseEntity<ApiResponse<Void>> modifyPassword(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @Valid @RequestBody ModifyPasswordRequest request) {
+        authService.modifyPassword(userDetails.getUserId(), request);
+        return ResponseEntity.ok(ApiResponse.success("비밀번호 변경이 완료되었습니다."));
     }
 
     private Cookie createRefreshTokenCookie(String refreshToken) {
