@@ -19,10 +19,10 @@ const Toast = ({ toast }: ToastProps) => {
       'flex items-center justify-between p-4 rounded-lg shadow-lg border-l-4 min-w-80 max-w-md transition-all duration-300 transform';
 
     if (isVisible) {
-      return `${baseStyles} translate-x-0 opacity-100`;
+      return `${baseStyles} translate-y-0 opacity-100`;
     }
 
-    return `${baseStyles} translate-x-full opacity-0`;
+    return `${baseStyles} -translate-y-full opacity-0`;
   };
 
   const getTypeStyles = () => {

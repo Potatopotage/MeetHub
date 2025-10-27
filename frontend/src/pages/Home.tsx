@@ -1,15 +1,13 @@
-import HeaderLayout from '../layout/HeaderLayout';
-import HomeSidebar from '../components/home/HomeSidebar';
+import MainLayout from '../layout/MainLayout';
 import MeetingList from '../components/home/MeetingList';
 
 const Home = () => {
   return (
-    <HeaderLayout>
-      <div className="flex w-full h-full">
-        <HomeSidebar />
+    <MainLayout>
+      <div className='flex h-full w-full'>
         <MeetingList />
       </div>
-    </HeaderLayout>
+    </MainLayout>
   );
 };
 
