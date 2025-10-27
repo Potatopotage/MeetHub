@@ -1,5 +1,8 @@
 package com.ssafy.meethub.common.security;
 
+import com.ssafy.meethub.common.exception.BusinessException;
+import com.ssafy.meethub.user.exception.UserErrorCode;
+import com.ssafy.meethub.user.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +24,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
 
+    private final UserRepository userRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final CustomUserDetailsService customUserDetailsService;
 
@@ -47,12 +51,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         Long userId = jwtTokenProvider.getUserId(token);
-        UserDetails userDetails = customUserDetailsService.loadUserByUsername(Long.toString(userId));
+        if (!userRepository.existsByIdAndIsDeletedFalse(userId)) {
+            throw new BusinessException(UserErrorCode.NOT_FOUND_USER);
+        }
 
-        UsernamePasswordAuthenticationToken authentication =
-                new UsernamePasswordAuthenticationToken(
-                        userDetails, null, userDetails.getAuthorities()
-                );
+        UserDetails userDetails = customUserDetailsService.loadUserByUsername(Long.toString(userId));
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                userDetails, null, userDetails.getAuthorities()
+        );
         authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
         SecurityContextHolder.getContext().setAuthentication(authentication);
     }
