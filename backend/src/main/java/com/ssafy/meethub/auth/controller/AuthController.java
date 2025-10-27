@@ -1,0 +1,91 @@
+package com.ssafy.meethub.auth.controller;
+
+import com.ssafy.meethub.auth.dto.request.SigninRequest;
+import com.ssafy.meethub.auth.dto.request.SignupRequest;
+import com.ssafy.meethub.auth.dto.response.SigninResponse;
+import com.ssafy.meethub.auth.service.AuthService;
+import com.ssafy.meethub.common.response.ApiResponse;
+import com.ssafy.meethub.common.security.CustomUserDetails;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/auth")
+@RequiredArgsConstructor
+public class AuthController implements AuthApi {
+
+    private final AuthService authService;
+
+    @Value("${jwt.refresh-token-validity}")
+    private long refreshTokenValidity;
+
+    @Override
+    @PostMapping("/signup")
+    public ResponseEntity<ApiResponse<Void>> signup(
+            @Valid @RequestBody SignupRequest request) {
+        authService.signup(request);
+        return ResponseEntity.ok(ApiResponse.success("회원 가입이 완료되었습니다."));
+    }
+
+    @Override
+    @PostMapping("/signin")
+    public ResponseEntity<ApiResponse<SigninResponse>> signin(
+            @Valid @RequestBody SigninRequest request,
+            HttpServletResponse response) {
+        // 로그인 처리
+        SigninResponse signinResponse = authService.signin(request);
+
+        // Refresh Token을 httpOnly 쿠키로 전달
+        String refreshToken = authService.getRefreshToken(
+                authService.getUserIdFromAccessToken(signinResponse.accessToken()));
+        Cookie refreshTokenCookie = createRefreshTokenCookie(refreshToken);
+        response.addCookie(refreshTokenCookie);
+
+        // Access Token은 응답 본문으로 전달
+        return ResponseEntity.ok(ApiResponse.success("로그인에 성공하였습니다.", signinResponse));
+    }
+
+    @Override
+    @PostMapping("/signout")
+    public ResponseEntity<ApiResponse<Void>> signout(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletResponse response) {
+        String email = userDetails.getEmail();
+
+        // Redis에서 Refresh Token 삭제
+        authService.signout(userDetails.getUserId());
+
+        // Refresh Token 쿠키 무효화
+        Cookie cookie = createExpiredRefreshTokenCookie();
+        response.addCookie(cookie);
+
+        return ResponseEntity.ok(ApiResponse.success("로그아웃이 완료되었습니다."));
+    }
+
+    private Cookie createRefreshTokenCookie(String refreshToken) {
+        Cookie cookie = new Cookie("refreshToken", refreshToken);
+        cookie.setHttpOnly(true);
+        cookie.setSecure(true);  // HTTPS 환경에서만 전송
+        cookie.setPath("/");
+        cookie.setMaxAge((int) (refreshTokenValidity / 1000));  // 밀리초를 초로 변환
+        return cookie;
+    }
+
+    private Cookie createExpiredRefreshTokenCookie() {
+        Cookie cookie = new Cookie("refreshToken", null);
+        cookie.setHttpOnly(true);
+        cookie.setSecure(true);
+        cookie.setPath("/");
+        cookie.setMaxAge(0);  // 즉시 만료
+        return cookie;
+    }
+}
