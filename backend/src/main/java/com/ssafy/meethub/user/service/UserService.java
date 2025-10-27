@@ -1,6 +1,8 @@
 package com.ssafy.meethub.user.service;
 
 import com.ssafy.meethub.common.exception.BusinessException;
+import com.ssafy.meethub.common.security.JwtTokenProvider;
+import com.ssafy.meethub.user.dto.response.ProfileResponse;
 import com.ssafy.meethub.user.entity.User;
 import com.ssafy.meethub.user.exception.UserErrorCode;
 import com.ssafy.meethub.user.repository.UserRepository;
@@ -15,10 +17,11 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider jwtTokenProvider;
 
     @Transactional
     public void createUser(String email, String name, String password) {
-        if (userRepository.existsByEmail(email)) {
+        if (userRepository.existsByEmailAndIsDeletedFalse(email)) {
             throw new BusinessException(UserErrorCode.DUPLICATE_EMAIL);
         }
 
@@ -31,12 +34,12 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public Boolean isDuplicatedEmail(String email) {
-        return userRepository.existsByEmail(email);
+        return userRepository.existsByEmailAndIsDeletedFalse(email);
     }
 
     @Transactional
     public void modifyPassword(Long userId, String currentPassword, String newPassword) {
-        User user = userRepository.findById(userId)
+        User user = userRepository.findByIdAndIsDeletedFalse(userId)
                 .orElseThrow(() -> new BusinessException(UserErrorCode.NOT_FOUND_USER));
 
         if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
@@ -44,5 +47,37 @@ public class UserService {
         }
 
         user.updatePassword(passwordEncoder.encode(newPassword));
+    }
+
+    @Transactional
+    public void deleteUser(Long userId) {
+        User user = userRepository.findByIdAndIsDeletedFalse(userId)
+                .orElseThrow(() -> new BusinessException(UserErrorCode.NOT_FOUND_USER));
+        userRepository.delete(user);
+        deleteRefreshTokenByUserId(userId);
+    }
+
+    @Transactional
+    public void deleteRefreshTokenByUserId(Long userId) {
+        jwtTokenProvider.deleteRefreshTokenByUserId(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public ProfileResponse readUser(Long userId) {
+        User user = userRepository.findByIdAndIsDeletedFalse(userId)
+                .orElseThrow(() -> new BusinessException(UserErrorCode.NOT_FOUND_USER));
+
+        return ProfileResponse.builder()
+                .email(user.getEmail())
+                .name(user.getName())
+                .build();
+    }
+
+    @Transactional
+    public void updateUser(Long userId, String name) {
+        User user = userRepository.findByIdAndIsDeletedFalse(userId)
+                .orElseThrow(() -> new BusinessException(UserErrorCode.NOT_FOUND_USER));
+
+        user.updateName(name);
     }
 }

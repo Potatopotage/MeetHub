@@ -36,7 +36,7 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public SigninResponse signin(SigninRequest request) {
-        User user = userRepository.findByEmail(request.email())
+        User user = userRepository.findByEmailAndIsDeletedFalse(request.email())
                 .orElseThrow(() -> new BusinessException(AuthErrorCode.INVALID_CREDENTIALS));
 
         if (user.isDeleted()) {
