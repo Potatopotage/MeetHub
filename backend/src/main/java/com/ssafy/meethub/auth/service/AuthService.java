@@ -62,25 +62,30 @@ public class AuthService {
     }
 
     @Transactional
-    public void signout(Long userId) {
+    public void signout(Long userId, String accessToken) {
+        // Access Token을 블랙리스트에 추가
+        if (accessToken != null && !accessToken.isEmpty()) {
+            jwtTokenProvider.addToBlacklist(accessToken);
+        }
+
         // userId로 직접 Refresh Token 삭제
         jwtTokenProvider.deleteRefreshTokenByUserId(userId);
     }
 
     @Transactional
-    public ReissuanceTokenResponse reissuanceToken(String refreshToken) {
-        // Refresh Token 검증 (Redis에 저장된 토큰과 비교 포함)
+    public ReissuanceTokenResponse reissuanceToken(String refreshToken, String oldAccessToken) {
         if (!jwtTokenProvider.validateRefreshToken(refreshToken)) {
             throw new BusinessException(AuthErrorCode.INVALID_TOKEN);
         }
 
-        // 검증된 토큰에서 userId 추출
         Long userId = jwtTokenProvider.getUserId(refreshToken);
 
-        // 기존 Refresh Token 삭제 (Refresh Token Rotation 적용)
+        if (oldAccessToken != null && !oldAccessToken.isEmpty()) {
+            jwtTokenProvider.addToBlacklist(oldAccessToken);
+        }
+
         jwtTokenProvider.deleteRefreshTokenByUserId(userId);
 
-        // 새로운 토큰 발급
         String newAccessToken = jwtTokenProvider.createAccessToken(userId);
         String newRefreshToken = jwtTokenProvider.createRefreshToken(userId);
 

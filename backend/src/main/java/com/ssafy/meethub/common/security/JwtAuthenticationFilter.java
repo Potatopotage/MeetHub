@@ -50,6 +50,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
+        // 블랙리스트 체크
+        if (jwtTokenProvider.isBlacklisted(token)) {
+            logger.warn("Blacklisted token attempted to authenticate");
+            return;
+        }
+
         Long userId = jwtTokenProvider.getUserId(token);
         if (!userRepository.existsByIdAndIsDeletedFalse(userId)) {
             throw new BusinessException(UserErrorCode.NOT_FOUND_USER);

@@ -11,6 +11,7 @@ import com.ssafy.meethub.common.security.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -43,6 +44,7 @@ public interface AuthApi {
     )
     ResponseEntity<ApiResponse<Void>> signout(
             @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletRequest request,
             HttpServletResponse response);
 
     @Operation(
@@ -51,6 +53,7 @@ public interface AuthApi {
     )
     ResponseEntity<ApiResponse<ReissuanceTokenResponse>> reissuanceToken(
             @CookieValue(name = "refreshToken") String refreshToken,
+            HttpServletRequest request,
             HttpServletResponse response);
 
     @Operation(
@@ -61,7 +64,8 @@ public interface AuthApi {
 
     @Operation(
             summary = "비밀번호 변경 API",
-            description = "사용자의 비밀번호를 변경합니다."
+            description = "사용자의 비밀번호를 변경합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
     )
     ResponseEntity<ApiResponse<Void>> modifyPassword(
             @AuthenticationPrincipal CustomUserDetails userDetails,

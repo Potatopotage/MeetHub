@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 public class JwtTokenProvider {
 
     private static final String REFRESH_TOKEN_PREFIX = "refresh_token:";
+    private static final String BLACKLIST_PREFIX = "blacklist:";
 
     private final RedisTemplate<String, String> redisTemplate;
 
@@ -112,6 +113,31 @@ public class JwtTokenProvider {
     public String getRefreshToken(Long userId) {
         String key = REFRESH_TOKEN_PREFIX + userId;
         return redisTemplate.opsForValue().get(key);
+    }
+
+    public void addToBlacklist(String token) {
+        try {
+            long expiration = getExpirationTime(token);
+            if (expiration > 0) {
+                String key = BLACKLIST_PREFIX + token;
+                redisTemplate.opsForValue().set(key, "blacklisted", expiration, TimeUnit.MILLISECONDS);
+                log.debug("Token added to blacklist with TTL: {} ms", expiration);
+            }
+        } catch (JwtException | IllegalArgumentException e) {
+            log.error("Failed to add token to blacklist: " + e.getMessage());
+        }
+    }
+
+    public boolean isBlacklisted(String token) {
+        String key = BLACKLIST_PREFIX + token;
+        Boolean exists = redisTemplate.hasKey(key);
+        return Boolean.TRUE.equals(exists);
+    }
+
+    private long getExpirationTime(String token) {
+        Date expiration = getClaims(token).getExpiration();
+        Date now = new Date();
+        return expiration.getTime() - now.getTime();
     }
 
     private boolean isTokenExpired(String token) {
