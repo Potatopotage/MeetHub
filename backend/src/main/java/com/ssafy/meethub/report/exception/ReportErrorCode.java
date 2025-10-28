@@ -1,0 +1,17 @@
+package com.ssafy.meethub.report.exception;
+
+import com.ssafy.meethub.common.exception.ErrorCode;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+@Getter
+@RequiredArgsConstructor
+public enum ReportErrorCode implements ErrorCode {
+
+    REPORT_NOT_FOUND("R001", "회의록을 찾을 수 없습니다.", HttpStatus.NOT_FOUND);
+
+    private final String code;
+    private final String message;
+    private final HttpStatus httpStatus;
+}

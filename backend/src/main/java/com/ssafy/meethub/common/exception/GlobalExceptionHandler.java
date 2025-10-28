@@ -1,9 +1,13 @@
 package com.ssafy.meethub.common.exception;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.ssafy.meethub.common.response.ApiResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -13,10 +17,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
-
-import com.fasterxml.jackson.databind.JsonMappingException;
-
-import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RestControllerAdvice
@@ -32,6 +32,16 @@ public class GlobalExceptionHandler {
                 exception.getErrorCode().getCode(),
                 exception.getErrorCode().getHttpStatus()
         );
+    }
+
+    @ExceptionHandler({
+            AuthorizationDeniedException.class,
+            AccessDeniedException.class
+    })
+    public ResponseEntity<ApiResponse<Void>> handleAuthorizationDeniedException(Exception exception) {
+        String message = AuthorizationMessageBuilder.build();
+        logWarning("Authorization Denied Exception", message);
+        return createErrorResponse(message, "A001", HttpStatus.FORBIDDEN);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
@@ -194,6 +204,14 @@ public class GlobalExceptionHandler {
 
         public static String build(MethodArgumentTypeMismatchException exception) {
             return String.format(MESSAGE_TEMPLATE, exception.getName());
+        }
+    }
+    
+    private static class AuthorizationMessageBuilder {
+        private static final String MESSAGE = "접근 권한이 없습니다.";
+
+        public static String build() {
+            return MESSAGE;
         }
     }
 }
