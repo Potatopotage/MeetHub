@@ -3,7 +3,18 @@ import { Link } from 'react-router-dom';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 
+import { useSignIn } from '../../hooks/auth/useSignIn';
+
 const SignIn = () => {
+  const {
+    formData,
+    errors,
+    isLoading,
+    handleInputChange,
+    handleSignIn,
+    isFormValid,
+  } = useSignIn();
+
   return (
     <main className='grid min-h-screen w-screen place-items-center bg-gray-200 px-4'>
       <section className='m-6 w-full max-w-xl rounded-2xl border border-meethub-blue bg-white p-8'>
@@ -18,14 +29,27 @@ const SignIn = () => {
             label='이메일'
             placeholder='이메일을 입력해주세요'
             type='email'
+            value={formData.email}
+            onChange={(e) => handleInputChange('email', e.target.value)}
+            error={errors.email}
+            required
           />
           <Input
             label='비밀번호'
             placeholder='비밀번호를 입력해주세요'
             type='password'
+            value={formData.password}
+            onChange={(e) => handleInputChange('password', e.target.value)}
+            error={errors.password}
+            required
           />
           <div className='pt-2'>
-            <Button>로그인</Button>
+            <Button
+              onClick={handleSignIn}
+              disabled={!isFormValid() || isLoading}
+            >
+              로그인
+            </Button>
           </div>
 
           <p className='text-center text-sm text-gray-500'>

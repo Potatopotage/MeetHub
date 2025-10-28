@@ -1,9 +1,13 @@
+import { useSignOut } from '../../hooks/auth/useSignOut';
+
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
 function Sidebar({ isOpen, onClose }: SidebarProps) {
+  const { handleSignOut } = useSignOut();
+
   return (
     <>
       {isOpen && (
@@ -46,6 +50,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </button>
 
           <button
+            onClick={handleSignOut}
             className={`flex w-full items-center justify-start rounded p-2 text-left hover:bg-gray-50`}
           >
             <span className={`${isOpen ? 'inline' : 'hidden'} lg:inline`}>
