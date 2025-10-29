@@ -1,12 +1,19 @@
 package com.ssafy.meethub.report.controller;
 
 import com.ssafy.meethub.common.response.ApiResponse;
+import com.ssafy.meethub.common.response.PageResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import com.ssafy.meethub.report.dto.request.UpdateReportRequest;
+import com.ssafy.meethub.report.dto.request.UpdateScriptRequest;
 import com.ssafy.meethub.report.dto.response.ReportResponse;
+import com.ssafy.meethub.report.dto.response.ScriptResponse;
 import com.ssafy.meethub.report.service.ReportService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -15,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -47,5 +55,27 @@ public class ReportController implements ReportApi {
             @PathVariable(value = "id") Long reportId) {
         reportService.deleteReport(userDetails.getUserId(), reportId);
         return ResponseEntity.ok(ApiResponse.success("회의록 삭제에 성공하였습니다."));
+    }
+
+    @GetMapping("/{id}/scripts")
+    public ResponseEntity<ApiResponse<PageResponse<ScriptResponse>>> getAllScripts(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable(value = "id") Long reportId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page - 1, size, Sort.by("startTime").ascending());
+        Page<ScriptResponse> scriptPage = reportService.getAllScripts(userDetails.getUserId(), reportId, pageable);
+        PageResponse<ScriptResponse> response = PageResponse.of(scriptPage);
+        return ResponseEntity.ok(ApiResponse.success("스크립트 전체 조회에 성공하였습니다.", response));
+    }
+
+    @PutMapping("/{reportId}/scripts/{scriptId}")
+    public ResponseEntity<ApiResponse<Void>> updateScript(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long scriptId,
+            @Valid @RequestBody UpdateScriptRequest request) {
+        reportService.updateScript(userDetails.getUserId(), reportId, scriptId, request);
+        return ResponseEntity.ok(ApiResponse.success("스크립트 수정이 완료되었습니다."));
     }
 }

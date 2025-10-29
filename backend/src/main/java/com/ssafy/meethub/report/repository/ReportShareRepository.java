@@ -1,4 +1,4 @@
-package com.ssafy.meethub.report.Repository;
+package com.ssafy.meethub.report.repository;
 
 import com.ssafy.meethub.common.domain.Permission;
 import com.ssafy.meethub.report.entity.ReportShare;

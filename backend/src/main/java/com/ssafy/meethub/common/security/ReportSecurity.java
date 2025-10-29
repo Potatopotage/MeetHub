@@ -1,8 +1,8 @@
 package com.ssafy.meethub.common.security;
 
 import com.ssafy.meethub.common.domain.Permission;
-import com.ssafy.meethub.report.Repository.ReportRepository;
-import com.ssafy.meethub.report.Repository.ReportShareRepository;
+import com.ssafy.meethub.report.repository.ReportRepository;
+import com.ssafy.meethub.report.repository.ReportShareRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

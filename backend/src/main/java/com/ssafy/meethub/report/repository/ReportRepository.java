@@ -1,4 +1,4 @@
-package com.ssafy.meethub.report.Repository;
+package com.ssafy.meethub.report.repository;
 
 import com.ssafy.meethub.report.entity.Report;
 import java.util.Optional;
@@ -13,4 +13,6 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
             "FROM Report r JOIN Folder f ON r.folderId = f.id " +
             "WHERE r.id = :reportId AND f.userId = :userId AND r.isDeleted = false")
     boolean isOwner(@Param("reportId") Long reportId, @Param("userId") Long userId);
+
+    boolean existsByIdAndIsDeletedFalse(Long id);
 }

@@ -1,9 +1,12 @@
 package com.ssafy.meethub.report.controller;
 
 import com.ssafy.meethub.common.response.ApiResponse;
+import com.ssafy.meethub.common.response.PageResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import com.ssafy.meethub.report.dto.request.UpdateReportRequest;
+import com.ssafy.meethub.report.dto.request.UpdateScriptRequest;
 import com.ssafy.meethub.report.dto.response.ReportResponse;
+import com.ssafy.meethub.report.dto.response.ScriptResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -13,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Tag(name = "회의록", description = "회의록 조회 및 관리 API")
 public interface ReportApi {
@@ -35,4 +39,22 @@ public interface ReportApi {
     ResponseEntity<ApiResponse<Void>> deleteReport(
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long reportId);
+
+    @Operation(summary = "발언 스크립트 전체 조회 API", description = "전체 스크립트를 페이징 처리하여 조회합니다.")
+    @SecurityRequirement(name = "bearerAuth")
+    ResponseEntity<ApiResponse<PageResponse<ScriptResponse>>> getAllScripts(
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @Parameter(description = "페이지 번호 (1부터 시작)", example = "1")
+            @RequestParam(defaultValue = "1") int page,
+            @Parameter(description = "페이지 크기", example = "10")
+            @RequestParam(defaultValue = "10") int size);
+
+    @Operation(summary = "발언 스크립트 수정 API", description = "스크립트 내용을 수정합니다.")
+    @SecurityRequirement(name = "bearerAuth")
+    ResponseEntity<ApiResponse<Void>> updateScript(
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long scriptId,
+            @Valid @RequestBody UpdateScriptRequest request);
 }
