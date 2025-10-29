@@ -15,15 +15,11 @@ function CameraTilesPrimary() {
   if (cameraTracks.length === 0) {
     return <div className='m-auto text-gray-400'>카메라 없음</div>;
   }
+  const first = cameraTracks[0];
 
   return (
     <div className='grid h-full w-full grid-cols-1 gap-2'>
-      {cameraTracks.map((tr) => (
-        <ParticipantTile
-          key={`${tr.participant.sid}-${tr.source}`}
-          trackRef={tr}
-        />
-      ))}
+      <ParticipantTile trackRef={first} />
     </div>
   );
 }
