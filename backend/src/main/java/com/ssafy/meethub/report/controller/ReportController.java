@@ -3,8 +3,10 @@ package com.ssafy.meethub.report.controller;
 import com.ssafy.meethub.common.response.ApiResponse;
 import com.ssafy.meethub.common.response.PageResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
+import com.ssafy.meethub.report.dto.request.CommentRequest;
 import com.ssafy.meethub.report.dto.request.UpdateReportRequest;
 import com.ssafy.meethub.report.dto.request.UpdateScriptRequest;
+import com.ssafy.meethub.report.dto.response.CommentListResponse;
 import com.ssafy.meethub.report.dto.response.ReportResponse;
 import com.ssafy.meethub.report.dto.response.ScriptResponse;
 import com.ssafy.meethub.report.service.ReportService;
@@ -19,6 +21,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -78,4 +81,44 @@ public class ReportController implements ReportApi {
         reportService.updateScript(userDetails.getUserId(), reportId, scriptId, request);
         return ResponseEntity.ok(ApiResponse.success("스크립트 수정이 완료되었습니다."));
     }
+
+    @GetMapping("/{reportId}/scripts/{scriptId}/comments")
+    public ResponseEntity<ApiResponse<CommentListResponse>> getAllComments(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long scriptId) {
+        CommentListResponse response = reportService.getAllComments(userDetails.getUserId(), reportId, scriptId);
+        return ResponseEntity.ok(ApiResponse.success("댓글 조회에 성공하였습니다.", response));
+    }
+
+    @PostMapping("/{reportId}/scripts/{scriptId}/comments")
+    public ResponseEntity<ApiResponse<Void>> createComments(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long scriptId,
+            @Valid @RequestBody CommentRequest request) {
+        reportService.createComment(userDetails.getUserId(), reportId, scriptId, request);
+        return ResponseEntity.ok(ApiResponse.success("댓글 생성에 성공하였습니다."));
+    }
+
+    @PutMapping("/{reportId}/comments/{commentId}")
+    public ResponseEntity<ApiResponse<Void>> updateComments(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long commentId,
+            @Valid @RequestBody CommentRequest request) {
+        reportService.updateComment(userDetails.getUserId(), reportId, commentId, request);
+        return ResponseEntity.ok(ApiResponse.success("댓글 수정을 완료하였습니다."));
+    }
+
+    @DeleteMapping("/{reportId}/comments/{commentId}")
+    public ResponseEntity<ApiResponse<Void>> deleteComments(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long commentId) {
+        reportService.deleteComment(userDetails.getUserId(), reportId, commentId);
+        return ResponseEntity.ok(ApiResponse.success("댓글 삭제에 성공하였습니다."));
+    }
+
+
 }
