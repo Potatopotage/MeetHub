@@ -53,9 +53,9 @@ function StartMeetingModal({
         if (e.key === 'Escape') onClose();
       }}
     >
-      <section className='w-full max-w-xl rounded-2xl border border-meethub-blue bg-white p-8 shadow-xl'>
+      <section className='border-meethub-blue w-full max-w-xl rounded-2xl border bg-white p-8 shadow-xl'>
         <header className='mb-6 text-center'>
-          <h2 className='text-2xl font-extrabold tracking-tight text-meethub-blue'>
+          <h2 className='text-meethub-blue text-2xl font-extrabold tracking-tight'>
             회의 시작
           </h2>
         </header>
@@ -93,6 +93,7 @@ function StartMeetingModal({
                     setConnection({
                       roomId: result.roomId,
                       displayName: result.displayName,
+                      hostId: result.hostId,
                       serverUrl: result.serverUrl,
                       token: result.token,
                     });

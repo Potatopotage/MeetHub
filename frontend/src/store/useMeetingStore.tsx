@@ -4,6 +4,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 type MeetingConnection = {
   roomId: string | null;
   displayName: string | null;
+  hostId: number | null;
   serverUrl: string | null;
   token: string | null;
 };
@@ -11,6 +12,7 @@ type MeetingConnection = {
 type SetConnectionInput = {
   roomId?: string;
   displayName?: string;
+  hostId: number | null;
   serverUrl?: string;
   token?: string;
 };
@@ -25,6 +27,7 @@ export const useMeetingStore = create<MeetingState>()(
     (set) => ({
       roomId: null,
       displayName: null,
+      hostId: null,
       serverUrl: null,
       token: null,
 
@@ -34,6 +37,7 @@ export const useMeetingStore = create<MeetingState>()(
         set((prev) => ({
           roomId: normalizedRoomId ?? prev.roomId,
           displayName: payload.displayName ?? prev.displayName,
+          hostId: payload.hostId ?? prev.hostId,
           serverUrl: payload.serverUrl ?? prev.serverUrl,
           token: payload.token ?? prev.token,
         }));
@@ -44,6 +48,7 @@ export const useMeetingStore = create<MeetingState>()(
         set({
           roomId: null,
           displayName: null,
+          hostId: null,
           serverUrl: null,
           token: null,
         }),

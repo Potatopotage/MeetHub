@@ -8,6 +8,7 @@ export interface CreateMeetingRequest {
 export interface CreateMeetingResponse {
   roomId: string;
   displayName: string;
+  hostId: number;
   serverUrl: string;
   token: string;
 }
@@ -28,6 +29,7 @@ export interface EnterMeetingRequest {
 export interface EnterMeetingResponse {
   roomId: string;
   displayName: string;
+  hostId: number;
   serverUrl: string;
   token: string;
 }
