@@ -46,22 +46,35 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private void authenticateToken(String token, HttpServletRequest request) {
-        if (!jwtTokenProvider.validateToken(token)) {
-            return;
-        }
-
-        // 블랙리스트 체크
-        if (jwtTokenProvider.isBlacklisted(token)) {
-            logger.warn("Blacklisted token attempted to authenticate");
+        if (!isValidToken(token)) {
             return;
         }
 
         Long userId = jwtTokenProvider.getUserId(token);
+        validateUser(userId);
+
+        UserDetails userDetails = customUserDetailsService.loadUserByUsername(Long.toString(userId));
+        setAuthentication(userDetails, request);
+    }
+
+    private boolean isValidToken(String token) {
+        if (!jwtTokenProvider.validateToken(token)) {
+            return false;
+        }
+        if (jwtTokenProvider.isBlacklisted(token)) {
+            logger.warn("Blacklisted token attempted to authenticate");
+            return false;
+        }
+        return true;
+    }
+
+    private void validateUser(Long userId) {
         if (!userRepository.existsByIdAndIsDeletedFalse(userId)) {
             throw new BusinessException(UserErrorCode.NOT_FOUND_USER);
         }
+    }
 
-        UserDetails userDetails = customUserDetailsService.loadUserByUsername(Long.toString(userId));
+    private void setAuthentication(UserDetails userDetails, HttpServletRequest request) {
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                 userDetails, null, userDetails.getAuthorities()
         );
