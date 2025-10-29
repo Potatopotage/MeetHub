@@ -5,16 +5,14 @@ import '@livekit/components-styles';
 
 import MeetingHeader from '../components/meeting/MeetingHeader';
 import PresentationSlide from '../components/meeting/PresentationSlide';
-import MeetingControlBar from '../components/meeting/MeetingControlBar';
+import MeetingControlBar from '../components/meeting/HostControlBar';
 import Sidebar from '../components/meeting/Sidebar';
 import { useMeetingStore } from '../store/useMeetingStore';
-import { enterMeeting } from '../api/meetingService';
 import CameraTilesPrimary from '../components/meeting/CameraTilesPrimary';
 
 function Meeting() {
   const [params] = useSearchParams();
   const roomId = params.get('roomId') || '';
-  const passwordParam = params.get('password') || params.get('pwd') || '';
 
   // 스토어에 생성 직후 받은 연결 정보가 있으면 우선 사용
   const storedServerUrl = useMeetingStore((s) => s.serverUrl);
@@ -29,17 +27,8 @@ function Meeting() {
     if (storedServerUrl && storedToken) {
       setServerUrl(storedServerUrl);
       setToken(storedToken);
-      return;
     }
-    // 그렇지 않으면 비밀번호로 join 시도
-    (async () => {
-      const res = await enterMeeting({ roomId, password: passwordParam });
-      if (res.success && res.content) {
-        setServerUrl(res.content.serverUrl);
-        setToken(res.content.token);
-      }
-    })();
-  }, [roomId, storedServerUrl, storedToken, passwordParam]);
+  });
 
   const effectiveServerUrl = storedServerUrl || serverUrl;
   const effectiveToken = storedToken || token;
@@ -76,8 +65,9 @@ function Meeting() {
       serverUrl={effectiveServerUrl!}
       token={effectiveToken!}
       connect
-      audio
-      video
+      // 처음 접속 시 카메라와 오디오 뮤트
+      audio={false}
+      video={false}
     >
       <div className='relative flex h-screen flex-col overflow-hidden bg-gray-800'>
         <Sidebar />
