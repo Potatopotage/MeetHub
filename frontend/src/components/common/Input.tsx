@@ -1,6 +1,6 @@
 import type { ChangeEventHandler, ReactNode } from 'react';
 
-import { useSignUp } from '../../hooks/auth/useSignUp';
+// import { useSignUp } from '../../hooks/auth/useSignUp';
 
 interface InputProps {
   label?: string;
@@ -27,7 +27,7 @@ const Input = ({
 }: InputProps) => {
   const hasRight = !!rightElement;
 
-  const { emailCheckState } = useSignUp();
+  // const { emailCheckState } = useSignUp();
 
   return (
     <div className={`w-full`}>
