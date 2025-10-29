@@ -9,7 +9,6 @@ services:
       - ./backend/.env
     networks:
       - meethub_network
-      # - redis_network
     environment:
       TZ: Asia/Seoul
 
@@ -42,6 +41,7 @@ services:
       - meethub_network
       - jenkins_network
       - portainer_network
+      - monitoring_network
 
   certbot:
     image: certbot/certbot
@@ -65,6 +65,9 @@ networks:
     driver: bridge
     external: true
   portainer_network:
+    driver: bridge
+    external: true
+  monitoring_network:
     driver: bridge
     external: true
 volumes:
