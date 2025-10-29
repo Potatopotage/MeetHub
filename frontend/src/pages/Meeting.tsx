@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { LiveKitRoom, RoomAudioRenderer } from '@livekit/components-react';
 import '@livekit/components-styles';
 
 import MeetingHeader from '../components/meeting/MeetingHeader';
-import PresentationSlide from '../components/meeting/PresentationSlide';
 import MeetingControlBar from '../components/meeting/HostControlBar';
 import Sidebar from '../components/meeting/Sidebar';
+import MeetingRoom from '../components/meeting/MeetingRoom';
 import { useMeetingStore } from '../store/useMeetingStore';
-import CameraTilesPrimary from '../components/meeting/CameraTilesPrimary';
+// import { useAuthStore } from '../store/useAuthStore';
+import { fetchMe } from '../api/userService';
 
 function Meeting() {
   const [params] = useSearchParams();
@@ -21,6 +21,36 @@ function Meeting() {
   const [serverUrl, setServerUrl] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
 
+  /**
+   * 호스트 여부 판단
+   * (로그인할 때 userId 받아오게 되면 주석 해제 예정)
+   */
+  // const myUserId = useAuthStore((s) => s.userId);
+  // const hostId = useMeetingStore((s) => s.hostId)
+  // const isHost = myUserId === hostId
+
+  /**
+   * 호스트 여부 판단 테스트용
+   * 임시로 특정 이메일이 host가 되도록 설정
+   */
+  const [myEmail, setMyEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const meRes = await fetchMe();
+        if (meRes.success && meRes.content) {
+          setMyEmail(meRes.content.email);
+        }
+      } catch (_) {
+        setMyEmail(null);
+      }
+    })();
+  }, []);
+
+  const isHost = myEmail === 'mnmrtwg@gmail.com';
+
+  // URL 접근 로직
   useEffect(() => {
     if (!roomId) return;
     // 스토어에 토큰/URL이 있으면 바로 사용
@@ -61,35 +91,11 @@ function Meeting() {
   }
 
   return (
-    <LiveKitRoom
+    <MeetingRoom
       serverUrl={effectiveServerUrl!}
       token={effectiveToken!}
-      connect
-      // 처음 접속 시 카메라와 오디오 뮤트
-      audio={false}
-      video={false}
-    >
-      <div className='relative flex h-screen flex-col overflow-hidden bg-gray-800'>
-        <Sidebar />
-        <div className='relative z-10 flex-shrink-0'>
-          <MeetingHeader />
-        </div>
-        <div className='flex min-h-0 w-full flex-1 flex-row items-center justify-center gap-1 overflow-hidden px-20 pb-2 pr-20 pt-4'>
-          <div className='flex h-full min-w-0 max-w-screen-xl flex-[4_1_0%] items-stretch rounded-lg bg-white shadow-lg'>
-            <PresentationSlide />
-          </div>
-          <div className='flex h-full min-w-0 max-w-[420px] flex-[3_1_0%] flex-col gap-y-1'>
-            <div className='flex min-h-0 flex-1'>
-              <CameraTilesPrimary />
-            </div>
-          </div>
-        </div>
-        <div className='relative z-0 flex-shrink-0'>
-          <MeetingControlBar />
-        </div>
-        <RoomAudioRenderer />
-      </div>
-    </LiveKitRoom>
+      isHost={isHost}
+    />
   );
 }
 

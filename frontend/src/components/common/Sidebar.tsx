@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSignOut } from '../../hooks/auth/useSignOut';
-import StartMeetingModal from '../meeting/StartMeetingModal';
+import StartMeetingModal from '../home/StartMeetingModal';
+import EnterMeetingModal from '../home/EnterMeetingModal';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -9,6 +10,8 @@ interface SidebarProps {
 
 function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { handleSignOut } = useSignOut();
+
+  // 회의 생성 모달 관리
   const [isStartModalOpen, setIsStartModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -20,6 +23,21 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
       setIsStartModalOpen(false);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // 회의 입장 모달 관리
+  const [isEnterModalOpen, setIsEnterModalOpen] = useState(false);
+  const [isEnterSubmitting, setIsEnterSubmitting] = useState(false);
+
+  const handleOpenEnterModal = () => setIsEnterModalOpen(true);
+  const handleCloseEnterModal = () => setIsEnterModalOpen(false);
+  const handleEnterMeetingSubmit = async () => {
+    setIsEnterSubmitting(true);
+    try {
+      setIsEnterModalOpen(false);
+    } finally {
+      setIsEnterSubmitting(false);
     }
   };
 
@@ -53,6 +71,14 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
             >
               회의시작하기
             </button>
+            <button
+              onClick={handleOpenEnterModal}
+              className={`${
+                isOpen ? 'block' : 'hidden'
+              } my-4 h-10 w-full rounded bg-black font-medium text-white transition-colors hover:bg-gray-800 lg:block`}
+            >
+              회의입장하기
+            </button>
           </div>
         </div>
 
@@ -75,6 +101,13 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </button>
         </div>
       </aside>
+
+      <EnterMeetingModal
+        isOpen={isEnterModalOpen}
+        onClose={handleCloseEnterModal}
+        onSubmit={handleEnterMeetingSubmit}
+        isSubmitting={isEnterSubmitting}
+      />
       <StartMeetingModal
         isOpen={isStartModalOpen}
         onClose={handleCloseStartModal}
