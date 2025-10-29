@@ -11,4 +11,6 @@ public interface ScriptRepository extends JpaRepository<Script, Long> {
     Page<Script> findAllByReportIdAndIsDeletedFalse(Long reportId, Pageable pageable);
 
     Optional<Script> findByIdAndIsDeletedFalse(Long id);
+
+    boolean existsByIdAndIsDeletedFalse(Long scriptId);
 }

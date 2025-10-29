@@ -1,5 +1,6 @@
 package com.ssafy.meethub.report.dto.response;
 
+import com.ssafy.meethub.report.entity.Report;
 import com.ssafy.meethub.report.vo.Summary;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
@@ -22,4 +23,14 @@ public record ReportResponse(
         @Schema(description = "생성일자", requiredMode = RequiredMode.REQUIRED)
         LocalDateTime createdAt
 ) {
+    public static ReportResponse from(Report report) {
+        return ReportResponse.builder()
+                .id(report.getId())
+                .name(report.getName())
+                .duration(report.getDuration())
+                .videoUrl(report.getVideoPath())
+                .summary(report.getSummary())
+                .createdAt(report.getCreatedAt())
+                .build();
+    }
 }

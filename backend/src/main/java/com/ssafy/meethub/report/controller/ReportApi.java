@@ -3,8 +3,10 @@ package com.ssafy.meethub.report.controller;
 import com.ssafy.meethub.common.response.ApiResponse;
 import com.ssafy.meethub.common.response.PageResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
+import com.ssafy.meethub.report.dto.request.CommentRequest;
 import com.ssafy.meethub.report.dto.request.UpdateReportRequest;
 import com.ssafy.meethub.report.dto.request.UpdateScriptRequest;
+import com.ssafy.meethub.report.dto.response.CommentListResponse;
 import com.ssafy.meethub.report.dto.response.ReportResponse;
 import com.ssafy.meethub.report.dto.response.ScriptResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -57,4 +59,34 @@ public interface ReportApi {
             @PathVariable Long reportId,
             @PathVariable Long scriptId,
             @Valid @RequestBody UpdateScriptRequest request);
+
+    @Operation(summary = "댓글 조회 API", description = "댓글을 조회합니다.")
+    @SecurityRequirement(name = "bearerAuth")
+    ResponseEntity<ApiResponse<CommentListResponse>> getAllComments(
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long scriptId);
+
+    @Operation(summary = "댓글 생성 API", description = "댓글을 생성합니다.")
+    @SecurityRequirement(name = "bearerAuth")
+    ResponseEntity<ApiResponse<Void>> createComments(
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long scriptId,
+            @Valid @RequestBody CommentRequest request);
+
+    @Operation(summary = "댓글 수정 API", description = "댓글을 수정합니다.")
+    @SecurityRequirement(name = "bearerAuth")
+    ResponseEntity<ApiResponse<Void>> updateComments(
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long commentId,
+            @Valid @RequestBody CommentRequest request);
+
+    @Operation(summary = "댓글 삭제 API", description = "댓글을 삭제합니다.")
+    @SecurityRequirement(name = "bearerAuth")
+    ResponseEntity<ApiResponse<Void>> deleteComments(
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long commentId);
 }
