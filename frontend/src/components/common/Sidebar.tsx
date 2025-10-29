@@ -14,10 +14,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const handleOpenStartModal = () => setIsStartModalOpen(true);
   const handleCloseStartModal = () => setIsStartModalOpen(false);
-  const handleStartMeetingSubmit = async (_data: {
-    name: string;
-    password?: string;
-  }) => {
+  const handleStartMeetingSubmit = async () => {
     setIsSubmitting(true);
     try {
       setIsStartModalOpen(false);

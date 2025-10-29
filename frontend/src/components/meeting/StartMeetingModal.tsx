@@ -1,4 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useMeetingStore } from '../../store/useMeetingStore';
 
 import { useCreateMeeting } from '../../hooks/meeting/useCreateMeeting';
 
@@ -8,7 +10,7 @@ import Button from '../common/Button';
 interface StartMeetingModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
-  readonly onSubmit: (data: { name: string; password?: string }) => void;
+  readonly onSubmit: () => void;
   readonly isSubmitting?: boolean;
 }
 
@@ -16,7 +18,7 @@ function StartMeetingModal({
   isOpen,
   onClose,
   onSubmit,
-  isSubmitting = false,
+  isSubmitting: _isSubmitting = false,
 }: StartMeetingModalProps) {
   const {
     formData,
@@ -24,6 +26,10 @@ function StartMeetingModal({
     handleCreateMeetingChange,
     isFormValid,
   } = useCreateMeeting();
+
+  const navigate = useNavigate();
+  const setConnection = useMeetingStore((s) => s.setConnection);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!isOpen) {
@@ -44,7 +50,7 @@ function StartMeetingModal({
       onClick={handleOverlayClick}
       tabIndex={0}
       onKeyDown={(e) => {
-        if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') onClose();
+        if (e.key === 'Escape') onClose();
       }}
     >
       <section className='w-full max-w-xl rounded-2xl border border-meethub-blue bg-white p-8 shadow-xl'>
@@ -78,16 +84,29 @@ function StartMeetingModal({
 
           <div className='space-y-3 pt-2'>
             <Button
-              onClick={() => {
-                onSubmit({
-                  name: (formData.displayName || '').trim(),
-                  password: (formData.password || '').trim() || undefined,
-                });
-                handleCreateMeeting();
+              onClick={async () => {
+                setSubmitting(true);
+                onSubmit();
+                try {
+                  const result = await handleCreateMeeting();
+                  if (result) {
+                    setConnection({
+                      roomId: result.roomId,
+                      displayName: result.displayName,
+                      serverUrl: result.serverUrl,
+                      token: result.token,
+                    });
+                    navigate(
+                      `/meeting?roomId=${encodeURIComponent(result.roomId)}`
+                    );
+                  }
+                } finally {
+                  setSubmitting(false);
+                }
               }}
-              disabled={!isFormValid() || isSubmitting}
+              disabled={!isFormValid() || submitting}
             >
-              회의 시작
+              {submitting ? '회의 시작 중' : '회의 시작'}
             </Button>
             <button
               type='button'
