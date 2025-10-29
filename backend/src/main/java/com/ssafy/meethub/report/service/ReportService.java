@@ -36,7 +36,7 @@ public class ReportService {
                 .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_NOT_FOUND));
 
         return ReportResponse.builder()
-                .id(report.getId().intValue())
+                .id(report.getId())
                 .name(report.getName())
                 .duration(report.getDuration())
                 .videoUrl(report.getVideoPath())
