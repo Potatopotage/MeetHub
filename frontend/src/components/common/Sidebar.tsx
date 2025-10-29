@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useSignOut } from '../../hooks/auth/useSignOut';
+import StartMeetingModal from '../meeting/StartMeetingModal';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -7,6 +9,22 @@ interface SidebarProps {
 
 function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { handleSignOut } = useSignOut();
+  const [isStartModalOpen, setIsStartModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleOpenStartModal = () => setIsStartModalOpen(true);
+  const handleCloseStartModal = () => setIsStartModalOpen(false);
+  const handleStartMeetingSubmit = async (_data: {
+    name: string;
+    password?: string;
+  }) => {
+    setIsSubmitting(true);
+    try {
+      setIsStartModalOpen(false);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <>
@@ -31,6 +49,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
             </p>
 
             <button
+              onClick={handleOpenStartModal}
               className={`${
                 isOpen ? 'block' : 'hidden'
               } h-10 w-full rounded bg-black font-medium text-white transition-colors hover:bg-gray-800 lg:block`}
@@ -59,6 +78,12 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </button>
         </div>
       </aside>
+      <StartMeetingModal
+        isOpen={isStartModalOpen}
+        onClose={handleCloseStartModal}
+        onSubmit={handleStartMeetingSubmit}
+        isSubmitting={isSubmitting}
+      />
     </>
   );
 }
