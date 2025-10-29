@@ -7,13 +7,13 @@ import java.time.LocalDateTime;
 import lombok.Builder;
 
 @Builder
-@Schema(description = "회의록 상세 조회")
+@Schema(description = "회의록 상세 조회 응답")
 public record ReportResponse(
         @Schema(description = "회의록 고유 ID", requiredMode = RequiredMode.REQUIRED)
-        Integer id,
+        Long id,
         @Schema(description = "회의록 이름", requiredMode = RequiredMode.REQUIRED)
         String name,
-        @Schema(description = "영상 길이", requiredMode = RequiredMode.REQUIRED)
+        @Schema(description = "영상 길이(초)", requiredMode = RequiredMode.REQUIRED)
         Integer duration,
         @Schema(description = "S3 영상 경로", requiredMode = RequiredMode.REQUIRED)
         String videoUrl,
