@@ -1,0 +1,99 @@
+stages:
+  - build
+  - test
+  - static-analysis
+  - deploy
+
+# Code Quality 템플릿을 가장 먼저 포함시킵니다.
+include:
+  - template: Code-Quality.gitlab-ci.yml
+
+build_frontend:
+  stage: build
+  image: node:21-alpine
+  script:
+    - cd frontend
+    - echo "Building the frontend project..."
+    - npm install 
+    - npm run build
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      changes:
+        - frontend/**/*
+    - if: '$CI_COMMIT_BRANCH == "product"'
+  artifacts:
+    paths:
+      - frontend/build/
+    expire_in: 1 hour
+
+build-backend:
+  stage: build
+  image: gradle:8.9.0-jdk21
+  script:
+    - cd backend
+    - echo "Building the backend project..."
+    - gradle build -x test # 빌드 시 테스트는 실행하지 않음
+  artifacts:
+    paths:
+      - backend/build/
+    expire_in: 1 hour
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      changes:
+        - backend/**/*
+    - if: '$CI_COMMIT_BRANCH == "product"' # product 브랜치에서도 빌드되도록 추가
+
+code_quality:
+  stage: static-analysis
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      changes:
+        - backend/**/*
+
+
+# 프론트엔드 정적 분석 작업
+lint_frontend:
+  stage: static-analysis
+  image: node:21-alpine
+  script:
+    - cd frontend
+    - npm install
+    - npm run lint
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      changes:
+        - frontend/**/*
+
+test-backend:
+  stage: test
+  image: gradle:8.9.0-jdk21
+  needs:
+    - job: build-backend
+      artifacts: true
+  script:
+    - cd backend
+    - echo "Running backend tests..."
+    - gradle test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      changes:
+        - backend/**/*
+
+deploy_to_s3:
+  stage: deploy
+  image:
+    name: amazon/aws-cli:latest
+    entrypoint: [""]
+  variables:
+    AWS_ACCESS_KEY_ID: $S3_AWS_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY: $S3_AWS_SECRET_ACCESS_KEY
+    AWS_DEFAULT_REGION: $S3_AWS_DEFAULT_REGION
+  needs:
+    - job: build_frontend
+      artifacts: true
+  script:
+    - echo "S3에 배포를 시작합니다..."
+    - aws s3 sync ./frontend/build s3://$S3_BUCKET_NAME --delete
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "product"'
+
