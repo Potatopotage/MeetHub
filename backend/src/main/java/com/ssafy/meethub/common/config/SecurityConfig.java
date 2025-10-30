@@ -57,7 +57,8 @@ public class SecurityConfig {
                         "/auth/signin",
                         "/auth/signup",
                         "/auth/refresh",
-                        "/auth/check-email"
+                        "/auth/check-email",
+                        "/actuator/prometheus"
                 )
                 .permitAll()
                 .anyRequest()
