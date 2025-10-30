@@ -20,15 +20,15 @@ const SignUp = () => {
   const [isPrivacyAgreed, setIsPrivacyAgreed] = useState(false);
 
   return (
-    <main className='grid min-h-screen w-screen place-items-center bg-gray-200 px-4'>
-      <section className='m-6 w-full max-w-xl rounded-2xl border border-meethub-blue bg-white p-8'>
+    <main className='grid min-h-screen w-full max-w-[100vw] place-items-center bg-gray-200 px-4 overflow-x-hidden overflow-y-hidden'>
+      <section className='mx-4 my-0 w-full max-w-lg rounded-2xl border border-meethub-blue bg-white p-6 overflow-hidden'>
         <header className='mb-8 text-center'>
-          <h1 className='text-5xl font-extrabold italic tracking-tight text-meethub-blue'>
+          <h1 className='text-4xl font-extrabold italic tracking-tight text-meethub-blue'>
             MeetHub
           </h1>
         </header>
 
-        <div className='space-y-5 p-7'>
+        <div className='space-y-4 p-5'>
           <div>
             <div className='flex items-stretch gap-3'>
               <Input

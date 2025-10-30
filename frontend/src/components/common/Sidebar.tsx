@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSignOut } from '../../hooks/auth/useSignOut';
 import StartMeetingModal from '../home/StartMeetingModal';
 import EnterMeetingModal from '../home/EnterMeetingModal';
@@ -14,6 +14,30 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
   // 회의 생성 모달 관리
   const [isStartModalOpen, setIsStartModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // 사용자 이름 표시를 위한 상태 및 동기화
+  const [userName, setUserName] = useState<string>('');
+
+  useEffect(() => {
+    const loadUserFromStorage = () => {
+      try {
+        const raw = localStorage.getItem('user');
+        if (!raw) {
+          setUserName('');
+          return;
+        }
+        const parsed = JSON.parse(raw) as { name?: string };
+        setUserName(parsed?.name ?? '');
+      } catch {
+        setUserName('');
+      }
+    };
+
+    loadUserFromStorage();
+    const handler = () => loadUserFromStorage();
+    window.addEventListener('profileUpdated', handler as EventListener);
+    return () => window.removeEventListener('profileUpdated', handler as EventListener);
+  }, []);
 
   const handleOpenStartModal = () => setIsStartModalOpen(true);
   const handleCloseStartModal = () => setIsStartModalOpen(false);
@@ -60,7 +84,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
                 isOpen ? 'block' : 'hidden'
               } lg:block`}
             >
-              000 님 환영합니다
+              {userName ? `${userName} 님 환영합니다` : '환영합니다'}
             </p>
 
             <button

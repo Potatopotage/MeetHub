@@ -10,6 +10,12 @@ export interface SignInRequest {
   password: string;
 }
 
+// 사용자 정보 타입
+export interface UserProfile {
+  email: string;
+  name: string;
+}
+
 // API 응답 타입
 export interface SignInResponse {
   accessToken: string;

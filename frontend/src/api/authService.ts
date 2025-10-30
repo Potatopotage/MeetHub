@@ -6,6 +6,7 @@ import type {
   SignInRequest,
   SignInResponse,
   ReissuanceTokenResponse,
+  UserProfile
 } from '../types/auth';
 
 // 회원가입 API
@@ -27,6 +28,24 @@ export const signIn = async (
     '/auth/signin',
     signInData
   );
+  return response.data;
+};
+
+// 사용자 프로필 조회 API
+export const getUserProfile = async (): Promise<UserProfile> => {
+  const response = await apiClient.get<ApiResponse<UserProfile>>('/me');
+  return response.data.content; 
+};
+
+// 프로필 수정 API
+export const profileEdit = async (name: string): Promise<ApiResponse<null>> => {
+  const response = await apiClient.patch<ApiResponse<null>>('/me', { name });
+  return response.data;
+};
+
+// 탈퇴 API
+export const withdraw = async (): Promise<ApiResponse<null>> => {
+  const response = await apiClient.delete<ApiResponse<null>>('/me');
   return response.data;
 };
 
@@ -52,3 +71,16 @@ export const refreshAccessToken = async (): Promise<ApiResponse<ReissuanceTokenR
   const response = await apiClient.post<ApiResponse<ReissuanceTokenResponse>>('/auth/refresh');
   return response.data;
 };
+
+// 비밀번호 변경 API
+export const changePassword = async (
+  currentPassword: string,
+  newPassword: string
+): Promise<ApiResponse<null>> => {
+  const response = await apiClient.post<ApiResponse<null>>('/auth/password', {
+    current_password: currentPassword,
+    new_password: newPassword
+  });
+  return response.data;
+};
+

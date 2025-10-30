@@ -5,6 +5,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { validateEmail } from './useAuthValidation';
 import { useToast } from '../common/useToast';
 import type { SignInFormData, SignInErrors } from '../../types/auth';
+import { fetchUserProfile } from './useProfile';
 
 // 훅 반환 타입
 interface UseSignInReturn {
@@ -77,14 +78,16 @@ export const useSignIn = (): UseSignInReturn => {
       };
 
       const response = await callSignInAPI(signInData);
-
       if (response.success) {
+        // 토큰 
         const token =
           (response as any)?.content?.accessToken ??
           (typeof (response as any)?.content === 'string'
             ? (response as any).content
             : null);
         signIn(token ?? null);
+        // 로그인 후 사용자 정보 가져와 로컬 스토리지에 저장하는 함수 
+        await fetchUserProfile();
         showSuccess('로그인이 완료되었습니다.');
 
         navigate('/');
@@ -97,6 +100,7 @@ export const useSignIn = (): UseSignInReturn => {
       // resetForm();
     }
   };
+
 
   // 폼 초기화
   const resetForm = (): void => {
