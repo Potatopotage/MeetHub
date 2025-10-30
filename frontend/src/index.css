@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 가로 스크롤 전역 차단 */
+html, body, #root {
+  overflow-x: hidden;
+}
+
 @font-face {
   font-family: 'Pretendard-Regular';
   font-weight: normal;

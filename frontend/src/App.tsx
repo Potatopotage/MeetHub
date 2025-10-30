@@ -7,7 +7,7 @@ import Home from './pages/Home';
 import SignIn from './pages/auth/Signin';
 import SignUp from './pages/auth/Signup';
 import Meeting from './pages/Meeting';
-
+import UserInfo from './pages/UserInfo';
 import Report from './pages/Report';
 
 function App() {
@@ -20,6 +20,7 @@ function App() {
           {/* auth 관련 라우터 */}
           <Route path='/signin' element={<SignIn />} />
           <Route path='/signup' element={<SignUp />} />
+          <Route path='userinfo' element={<UserInfo/>}></Route>
           {/* meeting 페이지 라우터 */}
           <Route path='/meeting' element={<Meeting />} />
           {/* 회의 리포터 */}
