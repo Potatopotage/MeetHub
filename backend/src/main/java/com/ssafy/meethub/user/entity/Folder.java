@@ -8,6 +8,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -15,6 +17,8 @@ import lombok.NoArgsConstructor;
 @Table(name = "folder")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Builder
+@AllArgsConstructor
 public class Folder extends BaseEntity {
 
     @Id
@@ -29,4 +33,12 @@ public class Folder extends BaseEntity {
 
     @Column(name = "user_id", nullable = false)
     private Long userId;
+
+    public void updateName(String name) {
+        this.name = name;
+    }
+
+    public void updateParentId(Long parentId) {
+        this.parentId = parentId;
+    }
 }

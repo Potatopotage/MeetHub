@@ -44,4 +44,12 @@ public class Report extends BaseEntity {
     public void updateSummary(Summary summary) {
         this.summary = summary;
     }
+
+    public void updateName(String name) {
+        this.name = name;
+    }
+
+    public void updateFolderId(Long folderId) {
+        this.folderId = folderId;
+    }
 }

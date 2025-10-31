@@ -9,6 +9,7 @@ import com.ssafy.meethub.auth.dto.response.SigninResponse;
 import com.ssafy.meethub.common.response.ApiResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -52,7 +53,7 @@ public interface AuthApi {
             description = "토큰을 재발급합니다."
     )
     ResponseEntity<ApiResponse<ReissuanceTokenResponse>> reissuanceToken(
-            @CookieValue(name = "refreshToken") String refreshToken,
+            @CookieValue(name = "refreshToken") @Parameter(hidden = true) String refreshToken,
             HttpServletRequest request,
             HttpServletResponse response);
 
