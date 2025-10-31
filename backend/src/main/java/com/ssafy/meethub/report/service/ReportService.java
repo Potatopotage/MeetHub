@@ -2,18 +2,25 @@ package com.ssafy.meethub.report.service;
 
 import com.ssafy.meethub.common.exception.BusinessException;
 import com.ssafy.meethub.report.dto.request.CommentRequest;
+import com.ssafy.meethub.report.dto.request.ReportShareRequest;
+import com.ssafy.meethub.report.dto.request.UpdatePermissionRequest;
 import com.ssafy.meethub.report.dto.request.UpdateReportRequest;
 import com.ssafy.meethub.report.dto.request.UpdateScriptRequest;
-import com.ssafy.meethub.report.dto.response.CommentListResponse;
+import com.ssafy.meethub.report.dto.response.CommentResponse;
+import com.ssafy.meethub.report.dto.response.ReportPermissionResponse;
 import com.ssafy.meethub.report.dto.response.ReportResponse;
 import com.ssafy.meethub.report.dto.response.ScriptResponse;
 import com.ssafy.meethub.report.entity.Comment;
 import com.ssafy.meethub.report.entity.Report;
+import com.ssafy.meethub.report.entity.ReportShare;
 import com.ssafy.meethub.report.entity.Script;
 import com.ssafy.meethub.report.exception.ReportErrorCode;
 import com.ssafy.meethub.report.repository.CommentRepository;
 import com.ssafy.meethub.report.repository.ReportRepository;
+import com.ssafy.meethub.report.repository.ReportShareRepository;
 import com.ssafy.meethub.report.repository.ScriptRepository;
+import com.ssafy.meethub.user.entity.User;
+import com.ssafy.meethub.user.service.UserService;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -32,6 +39,8 @@ public class ReportService {
     private final ReportRepository reportRepository;
     private final ScriptRepository scriptRepository;
     private final CommentRepository commentRepository;
+    private final UserService userService;
+    private final ReportShareRepository reportShareRepository;
 
     @Transactional(readOnly = true)
     @PreAuthorize("@reportSecurity.canAccess(#reportId, #userId)")
@@ -58,6 +67,55 @@ public class ReportService {
                 .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_NOT_FOUND));
 
         report.delete();
+    }
+
+    @Transactional
+    @PreAuthorize("@reportSecurity.canEdit(#reportId, #userId)")
+    public void shareReport(Long userId, Long reportId, ReportShareRequest request) {
+        validateReport(reportId);
+        if (!reportRepository.isOwner(reportId, userId)) {
+            throw new BusinessException(ReportErrorCode.NOT_REPORT_OWNER);
+        }
+        User user = userService.findByEmail(request.email());
+        if (reportShareRepository.existsByReportIdAndUserId(reportId, user.getId())) {
+            throw new BusinessException(ReportErrorCode.ALREADY_SHARED_REPORT);
+        }
+
+        ReportShare reportShare = ReportShare.create(reportId, user, request.permission());
+        reportShareRepository.save(reportShare);
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("@reportSecurity.canEdit(#reportId, #userId)")
+    public List<ReportPermissionResponse> getAllPermissions(Long userId, Long reportId) {
+        validateReportOwner(reportId, userId);
+
+        List<ReportShare> reportShares = reportShareRepository.findAllWithUserByReportId(reportId);
+        return reportShares.stream()
+                .map(ReportPermissionResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    @PreAuthorize("@reportSecurity.canEdit(#reportId, #userId)")
+    public void updatePermission(Long userId, Long reportId, Long shareId, UpdatePermissionRequest request) {
+        validateReportOwner(reportId, userId);
+
+        ReportShare reportShare = reportShareRepository.findById(shareId)
+                .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_PERMISSION_NOT_FOUND));
+
+        reportShare.updatePermission(request.permission());
+    }
+
+    @Transactional
+    @PreAuthorize("@reportSecurity.canEdit(#reportId, #userId)")
+    public void deletePermission(Long userId, Long reportId, Long shareId) {
+        validateReportOwner(reportId, userId);
+
+        ReportShare reportShare = reportShareRepository.findById(shareId)
+                .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_PERMISSION_NOT_FOUND));
+
+        reportShareRepository.delete(reportShare);
     }
 
     @Transactional(readOnly = true)
@@ -91,12 +149,14 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     @PreAuthorize("@reportSecurity.canAccess(#reportId, #userId)")
-    public CommentListResponse getAllComments(Long userId, Long reportId, Long scriptId) {
+    public List<CommentResponse> getAllComments(Long userId, Long reportId, Long scriptId) {
         validateReport(reportId);
         validateScript(scriptId);
 
         List<Comment> comments = commentRepository.findAllByScriptIdAndIsDeletedFalse(scriptId);
-        return CommentListResponse.from(comments);
+        return comments.stream()
+                .map(CommentResponse::from)
+                .toList();
     }
 
     @Transactional
@@ -123,6 +183,13 @@ public class ReportService {
         validateReport(reportId);
         Comment comment = validateComment(commentId, userId);
         comment.delete();
+    }
+
+    private void validateReportOwner(Long reportId, Long userId) {
+        validateReport(reportId);
+        if (!reportRepository.isOwner(reportId, userId)) {
+            throw new BusinessException(ReportErrorCode.NOT_REPORT_OWNER);
+        }
     }
 
     private void validateReport(Long reportId) {

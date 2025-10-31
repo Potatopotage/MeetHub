@@ -4,13 +4,17 @@ import com.ssafy.meethub.common.response.ApiResponse;
 import com.ssafy.meethub.common.response.PageResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import com.ssafy.meethub.report.dto.request.CommentRequest;
+import com.ssafy.meethub.report.dto.request.ReportShareRequest;
+import com.ssafy.meethub.report.dto.request.UpdatePermissionRequest;
 import com.ssafy.meethub.report.dto.request.UpdateReportRequest;
 import com.ssafy.meethub.report.dto.request.UpdateScriptRequest;
-import com.ssafy.meethub.report.dto.response.CommentListResponse;
+import com.ssafy.meethub.report.dto.response.CommentResponse;
+import com.ssafy.meethub.report.dto.response.ReportPermissionResponse;
 import com.ssafy.meethub.report.dto.response.ReportResponse;
 import com.ssafy.meethub.report.dto.response.ScriptResponse;
 import com.ssafy.meethub.report.service.ReportService;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -20,6 +24,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.Mapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -60,6 +65,42 @@ public class ReportController implements ReportApi {
         return ResponseEntity.ok(ApiResponse.success("회의록 삭제에 성공하였습니다."));
     }
 
+    @PostMapping("/{id}/shares")
+    public ResponseEntity<ApiResponse<Void>> shareReport(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable(value = "id") Long reportId,
+            @Valid @RequestBody ReportShareRequest request) {
+        reportService.shareReport(userDetails.getUserId(), reportId, request);
+        return ResponseEntity.ok(ApiResponse.success("회의록 공유에 성공하였습니다."));
+    }
+
+    @GetMapping("/{id}/shares")
+    public ResponseEntity<ApiResponse<List<ReportPermissionResponse>>> getAllPermissions(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable(value = "id") Long reportId) {
+        List<ReportPermissionResponse> response = reportService.getAllPermissions(userDetails.getUserId(), reportId);
+        return ResponseEntity.ok(ApiResponse.success("회의록 권한 목록 조회에 성공하였습니다.", response));
+    }
+
+    @PutMapping("/{reportId}/shares/{shareId}")
+    public ResponseEntity<ApiResponse<Void>> updatePermissions(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long shareId,
+            @Valid @RequestBody UpdatePermissionRequest request) {
+        reportService.updatePermission(userDetails.getUserId(), reportId, shareId, request);
+        return ResponseEntity.ok(ApiResponse.success("회의록 권한 수정을 완료하였습니다."));
+    }
+
+    @DeleteMapping("/{reportId}/shares/{shareId}")
+    public ResponseEntity<ApiResponse<Void>> deletePermissions(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long shareId) {
+        reportService.deletePermission(userDetails.getUserId(), reportId, shareId);
+        return ResponseEntity.ok(ApiResponse.success("회의록 권한 삭제를 완료하였습니다."));
+    }
+
     @GetMapping("/{id}/scripts")
     public ResponseEntity<ApiResponse<PageResponse<ScriptResponse>>> getAllScripts(
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -83,11 +124,11 @@ public class ReportController implements ReportApi {
     }
 
     @GetMapping("/{reportId}/scripts/{scriptId}/comments")
-    public ResponseEntity<ApiResponse<CommentListResponse>> getAllComments(
+    public ResponseEntity<ApiResponse<List<CommentResponse>>> getAllComments(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long reportId,
             @PathVariable Long scriptId) {
-        CommentListResponse response = reportService.getAllComments(userDetails.getUserId(), reportId, scriptId);
+        List<CommentResponse> response = reportService.getAllComments(userDetails.getUserId(), reportId, scriptId);
         return ResponseEntity.ok(ApiResponse.success("댓글 조회에 성공하였습니다.", response));
     }
 
