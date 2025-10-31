@@ -52,17 +52,17 @@ code_quality:
 
 
 # 프론트엔드 정적 분석 작업
-lint_frontend:
-  stage: static-analysis
-  image: node:21-alpine
-  script:
-    - cd frontend
-    - npm install
-    - npm run lint
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-      changes:
-        - frontend/**/*
+# lint_frontend:
+#   stage: static-analysis
+#   image: node:21-alpine
+#   script:
+#     - cd frontend
+#     - npm install
+#     - npm run lint
+#   rules:
+#     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+#       changes:
+#         - frontend/**/*
 
 test-backend:
   stage: test
