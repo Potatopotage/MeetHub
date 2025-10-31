@@ -50,7 +50,7 @@ public class AuthService {
         String accessToken = jwtTokenProvider.createAccessToken(user.getId());
         String refreshToken = jwtTokenProvider.createRefreshToken(user.getId());
 
-        return new SigninResponse(accessToken, "Bearer", accessTokenValidity / 1000);
+        return new SigninResponse(user.getId(), accessToken, "Bearer", accessTokenValidity / 1000);
     }
 
     public Long getUserIdFromAccessToken(String accessToken) {
