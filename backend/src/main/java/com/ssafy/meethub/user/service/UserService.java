@@ -80,4 +80,10 @@ public class UserService {
 
         user.updateName(name);
     }
+
+    @Transactional(readOnly = true)
+    public User findByEmail(String email) {
+        return userRepository.findByEmailAndIsDeletedFalse(email)
+                .orElseThrow(() -> new BusinessException(UserErrorCode.NOT_FOUND_USER));
+    }
 }

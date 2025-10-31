@@ -4,9 +4,12 @@ import com.ssafy.meethub.common.response.ApiResponse;
 import com.ssafy.meethub.common.response.PageResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import com.ssafy.meethub.report.dto.request.CommentRequest;
+import com.ssafy.meethub.report.dto.request.ReportShareRequest;
+import com.ssafy.meethub.report.dto.request.UpdatePermissionRequest;
 import com.ssafy.meethub.report.dto.request.UpdateReportRequest;
 import com.ssafy.meethub.report.dto.request.UpdateScriptRequest;
-import com.ssafy.meethub.report.dto.response.CommentListResponse;
+import com.ssafy.meethub.report.dto.response.CommentResponse;
+import com.ssafy.meethub.report.dto.response.ReportPermissionResponse;
 import com.ssafy.meethub.report.dto.response.ReportResponse;
 import com.ssafy.meethub.report.dto.response.ScriptResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,6 +17,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,6 +46,34 @@ public interface ReportApi {
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long reportId);
 
+    @Operation(summary = "회의록 공유 API", description = "회의록을 공유합니다.")
+    @SecurityRequirement(name = "bearerAuth")
+    ResponseEntity<ApiResponse<Void>> shareReport(
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @Valid @RequestBody ReportShareRequest request);
+
+    @Operation(summary = "회의록 권한 목록 조회 API", description = "회의록 권한 목록을 조회합니다.")
+    @SecurityRequirement(name = "bearerAuth")
+    ResponseEntity<ApiResponse<List<ReportPermissionResponse>>> getAllPermissions(
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId);
+
+    @Operation(summary = "회의록 권한 수정 API", description = "회의록 권한을 수정합니다.")
+    @SecurityRequirement(name = "bearerAuth")
+    ResponseEntity<ApiResponse<Void>> updatePermissions(
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long shareId,
+            @Valid @RequestBody UpdatePermissionRequest request);
+
+    @Operation(summary = "회의록 권한 삭제 API", description = "회의록 권한을 삭제합니다.")
+    @SecurityRequirement(name = "bearerAuth")
+    ResponseEntity<ApiResponse<Void>> deletePermissions(
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long shareId);
+
     @Operation(summary = "발언 스크립트 전체 조회 API", description = "전체 스크립트를 페이징 처리하여 조회합니다.")
     @SecurityRequirement(name = "bearerAuth")
     ResponseEntity<ApiResponse<PageResponse<ScriptResponse>>> getAllScripts(
@@ -62,7 +94,7 @@ public interface ReportApi {
 
     @Operation(summary = "댓글 조회 API", description = "댓글을 조회합니다.")
     @SecurityRequirement(name = "bearerAuth")
-    ResponseEntity<ApiResponse<CommentListResponse>> getAllComments(
+    ResponseEntity<ApiResponse<List<CommentResponse>>> getAllComments(
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long reportId,
             @PathVariable Long scriptId);
