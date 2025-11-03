@@ -177,4 +177,17 @@ public class FilesystemService {
             throw new BusinessException(UserErrorCode.EXCEED_MAX_DEPTH_LIMIT);
         }
     }
+
+    @Transactional
+    public Folder getRootFolder(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(UserErrorCode.NOT_FOUND_USER));
+        return folderRepository.findByUserIdAndParentIdIsNull(user.getId())
+                .orElseGet(() -> createRootFolder(userId));
+    }
+
+    private Folder createRootFolder(Long userId) {
+        Folder rootFolder = Folder.generateRootFolder(userId);
+        return folderRepository.save(rootFolder);
+    }
 }

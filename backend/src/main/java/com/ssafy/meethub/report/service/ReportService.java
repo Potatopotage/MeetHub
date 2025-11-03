@@ -1,7 +1,10 @@
 package com.ssafy.meethub.report.service;
 
 import com.ssafy.meethub.common.exception.BusinessException;
+import com.ssafy.meethub.meeting.model.RoomInfo;
+import com.ssafy.meethub.meeting.service.MeetingService;
 import com.ssafy.meethub.report.dto.request.CommentRequest;
+import com.ssafy.meethub.report.dto.request.CreateReportRequest;
 import com.ssafy.meethub.report.dto.request.ReportShareRequest;
 import com.ssafy.meethub.report.dto.request.UpdatePermissionRequest;
 import com.ssafy.meethub.report.dto.request.UpdateReportRequest;
@@ -19,28 +22,51 @@ import com.ssafy.meethub.report.repository.CommentRepository;
 import com.ssafy.meethub.report.repository.ReportRepository;
 import com.ssafy.meethub.report.repository.ReportShareRepository;
 import com.ssafy.meethub.report.repository.ScriptRepository;
+import com.ssafy.meethub.user.entity.Folder;
 import com.ssafy.meethub.user.entity.User;
+import com.ssafy.meethub.user.service.FilesystemService;
 import com.ssafy.meethub.user.service.UserService;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ReportService {
 
+    private final RedisTemplate<String, Object> redisObjectTemplate;
+
     private final ReportRepository reportRepository;
     private final ScriptRepository scriptRepository;
     private final CommentRepository commentRepository;
-    private final UserService userService;
     private final ReportShareRepository reportShareRepository;
+    private final UserService userService;
+    private final FilesystemService filesystemService;
+    private final MeetingService meetingService;
+
+
+    @Transactional
+    public void createReport(CreateReportRequest request) {
+        String roomKey = MeetingService.ROOM_INFO_PREFIX + request.roomId();
+        RoomInfo roomInfo = (RoomInfo) redisObjectTemplate.opsForValue().get(roomKey);
+        validateRoomAgent(roomInfo, request);
+
+        Folder rootFolder = filesystemService.getRootFolder(roomInfo.getHostId());
+        Report report = Report.of(request, roomInfo, rootFolder.getId());
+        reportRepository.save(report);
+
+        meetingService.deleteRoom(roomInfo.getRoomId());
+    }
 
     @Transactional(readOnly = true)
     @PreAuthorize("@reportSecurity.canAccess(#reportId, #userId)")
@@ -183,6 +209,19 @@ public class ReportService {
         validateReport(reportId);
         Comment comment = validateComment(commentId, userId);
         comment.delete();
+    }
+
+    private void validateRoomAgent(RoomInfo roomInfo, CreateReportRequest request) {
+        if (roomInfo == null) {
+            log.warn("Report creation failed - Room Not Found: roomId= {}", request.roomId());
+            throw new BusinessException(ReportErrorCode.ROOM_ACCESS_DENIED);
+        }
+
+        if (!roomInfo.getAgentDispatchId().equals(request.agentDispatchId())) {
+            log.warn("Report creation failed - Not Room Agent: roomId= {}, hostAgentId= {}, requestAgentId= {}",
+                    roomInfo.getRoomId(), roomInfo.getAgentDispatchId(), request.agentDispatchId());
+            throw new BusinessException(ReportErrorCode.ROOM_ACCESS_DENIED);
+        }
     }
 
     private void validateReportOwner(Long reportId, Long userId) {

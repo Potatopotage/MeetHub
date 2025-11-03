@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface FolderRepository extends JpaRepository<Folder, Long> {
+    Optional<Folder> findByUserIdAndParentIdIsNull(Long userId);
+
     Optional<Folder> findByIdAndIsDeletedFalse(Long id);
 
     boolean existsByParentIdAndUserId(Long parentId, Long userId);
@@ -19,9 +21,9 @@ public interface FolderRepository extends JpaRepository<Folder, Long> {
                 SELECT id, parent_id, 0 AS depth
                 FROM folder
                 WHERE id = :folderId AND is_deleted = false
-            
+
                 UNION ALL
-            
+
                 SELECT f.id, f.parent_id, fh.depth + 1
                 FROM folder f
                 INNER JOIN folder_hierarchy fh ON f.id = fh.parent_id

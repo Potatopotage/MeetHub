@@ -6,6 +6,7 @@ import com.ssafy.meethub.common.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -53,14 +54,14 @@ public class SecurityConfig {
                     .AuthorizeHttpRequestsConfigurer<HttpSecurity>
                     .AuthorizationManagerRequestMatcherRegistry auth
     ) {
-        auth.requestMatchers(
+        auth.requestMatchers(HttpMethod.POST,
                         "/auth/signin",
                         "/auth/signup",
                         "/auth/refresh",
-                        "/auth/check-email",
-                        "/actuator/prometheus"
-                )
-                .permitAll()
+                        "/auth/check-email"
+                ).permitAll()
+                .requestMatchers(HttpMethod.GET, "/actuator/prometheus").permitAll()
+                .requestMatchers(HttpMethod.POST, "/reports").permitAll()
                 .anyRequest()
                 .authenticated();
     }
