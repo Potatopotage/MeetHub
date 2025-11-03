@@ -13,7 +13,7 @@ build_frontend:
   script:
     - cd frontend
     - echo "Building the frontend project..."
-    - npm install 
+    - npm install
     - npm run build
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
@@ -40,7 +40,6 @@ build-backend:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
       changes:
         - backend/**/*
-    - if: '$CI_COMMIT_BRANCH == "product"'
 
 code_quality:
   stage: static-analysis
@@ -48,7 +47,6 @@ code_quality:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
       changes:
         - backend/**/*
-
 
 # 프론트엔드 정적 분석 작업
 # lint_frontend:
@@ -92,7 +90,6 @@ deploy_to_s3:
       artifacts: true
   script:
     - echo "S3에 배포를 시작합니다..."
-    - aws s3 sync ./frontend/dist s3://$S3_BUCKET_NAME --delete
+    - aws s3 sync ./frontend/dist s3://$S3_BUCKET_NAME/frontend/ --delete
   rules:
     - if: '$CI_COMMIT_BRANCH == "product"'
-
