@@ -13,6 +13,8 @@ public record CommentResponse(
         Long id,
         @Schema(description = "사용자 고유 ID", requiredMode = RequiredMode.REQUIRED)
         Long userId,
+        @Schema(description = "사용자 이름", requiredMode = RequiredMode.REQUIRED)
+        String userName,
         @Schema(description = "해결 여부", requiredMode = RequiredMode.REQUIRED)
         Boolean isSolved,
         @Schema(description = "댓글 내용", requiredMode = RequiredMode.REQUIRED)
@@ -25,7 +27,8 @@ public record CommentResponse(
     public static CommentResponse from(Comment comment) {
         return CommentResponse.builder()
                 .id(comment.getId())
-                .userId(comment.getUserId())
+                .userId(comment.getUser().getId())
+                .userName(comment.getUser().getName())
                 .isSolved(comment.getIsSolved())
                 .content(comment.getContent())
                 .createdAt(comment.getCreatedAt())

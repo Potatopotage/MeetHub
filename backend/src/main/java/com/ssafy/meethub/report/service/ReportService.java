@@ -179,7 +179,7 @@ public class ReportService {
         validateReport(reportId);
         validateScript(scriptId);
 
-        List<Comment> comments = commentRepository.findAllByScriptIdAndIsDeletedFalse(scriptId);
+        List<Comment> comments = commentRepository.findAllWithUserByScriptIdAndIsDeletedFalse(scriptId);
         return comments.stream()
                 .map(CommentResponse::from)
                 .toList();
@@ -191,7 +191,8 @@ public class ReportService {
         validateReport(reportId);
         validateScript(scriptId);
 
-        Comment comment = Comment.create(request.content(), scriptId, userId);
+        User user = userService.getReferenceById(userId);
+        Comment comment = Comment.create(request.content(), scriptId, user);
         commentRepository.save(comment);
     }
 
@@ -247,7 +248,7 @@ public class ReportService {
         Comment comment = commentRepository.findByIdAndIsDeletedFalse(commentId)
                 .orElseThrow(() -> new BusinessException(ReportErrorCode.COMMENT_NOT_FOUND));
 
-        if (!Objects.equals(comment.getUserId(), userId)) {
+        if (!Objects.equals(comment.getUser().getId(), userId)) {
             throw new BusinessException(ReportErrorCode.NOT_COMMENT_OWNER);
         }
         return comment;
