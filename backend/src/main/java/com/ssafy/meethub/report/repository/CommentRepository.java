@@ -13,7 +13,8 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             "WHERE c.scriptId IN :scriptIds AND c.isDeleted = false")
     List<Long> findScriptIdsWithComments(@Param("scriptIds") List<Long> scriptIds);
 
-    List<Comment> findAllByScriptIdAndIsDeletedFalse(Long scriptId);
+    @Query("SELECT c FROM Comment c JOIN FETCH c.user WHERE c.scriptId = :scriptId AND c.isDeleted = false")
+    List<Comment> findAllWithUserByScriptIdAndIsDeletedFalse(@Param("scriptId") Long scriptId);
 
     Optional<Comment> findByIdAndIsDeletedFalse(Long id);
 }

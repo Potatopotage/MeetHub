@@ -86,4 +86,8 @@ public class UserService {
         return userRepository.findByEmailAndIsDeletedFalse(email)
                 .orElseThrow(() -> new BusinessException(UserErrorCode.NOT_FOUND_USER));
     }
+
+    public User getReferenceById(Long userId) {
+        return userRepository.getReferenceById(userId);
+    }
 }
