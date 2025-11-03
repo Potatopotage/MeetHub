@@ -4,7 +4,6 @@ stages:
   - static-analysis
   - deploy
 
-# Code Quality 템플릿을 가장 먼저 포함시킵니다.
 include:
   - template: Code-Quality.gitlab-ci.yml
 
@@ -23,7 +22,7 @@ build_frontend:
     - if: '$CI_COMMIT_BRANCH == "product"'
   artifacts:
     paths:
-      - frontend/build/
+      - frontend/dist/
     expire_in: 1 hour
 
 build-backend:
@@ -32,7 +31,7 @@ build-backend:
   script:
     - cd backend
     - echo "Building the backend project..."
-    - gradle build -x test # 빌드 시 테스트는 실행하지 않음
+    - gradle build -x test
   artifacts:
     paths:
       - backend/build/
@@ -41,7 +40,7 @@ build-backend:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
       changes:
         - backend/**/*
-    - if: '$CI_COMMIT_BRANCH == "product"' # product 브랜치에서도 빌드되도록 추가
+    - if: '$CI_COMMIT_BRANCH == "product"'
 
 code_quality:
   stage: static-analysis
