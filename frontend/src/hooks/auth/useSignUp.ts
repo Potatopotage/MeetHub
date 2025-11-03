@@ -9,6 +9,7 @@ import type { SignUpFormData, SignUpErrors } from '../../types/auth';
 import { useToast } from '../common/useToast';
 
 import { useAuthStore } from '../../store/useAuthStore';
+import { fetchUserProfile } from './useProfile';
 
 import {
   validateEmail,
@@ -97,13 +98,12 @@ export const useSignUp = (): UseSignUpReturn => {
           });
 
           if (signInResponse.success) {
-            const token =
-              (signInResponse as any)?.content?.accessToken ??
-              (typeof (signInResponse as any)?.content === 'string'
-                ? (signInResponse as any).content
-                : null);
-
-            signIn(token ?? null);
+            const content = (signInResponse as any)?.content;
+            const token = content?.accessToken ?? null;
+            const userId = content?.userId ?? null;
+            signIn(token ?? null, userId ?? null);
+            // 로그인 후 사용자 정보 가져와 로컬 스토리지에 저장하는 함수
+            await fetchUserProfile();
 
             showSuccess('회원가입이 완료되었습니다.');
 

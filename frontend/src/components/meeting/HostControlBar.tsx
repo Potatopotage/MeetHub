@@ -92,13 +92,13 @@ function MeetingControlBar() {
               className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
               disabled={!room}
             >
-              {isMuted ? (
+              {!isMuted ? (
                 <MicOff className='h-4 w-4 text-white md:h-5 md:w-5' />
               ) : (
                 <Mic className='h-4 w-4 text-white md:h-5 md:w-5' />
               )}
               <span className='hidden text-sm font-medium text-white md:inline'>
-                {isMuted ? '음소거 해제' : '음소거'}
+                {!isMuted ? '음소거 해제' : '음소거'}
               </span>
             </button>
 
@@ -160,7 +160,7 @@ function MeetingControlBar() {
               open={isModalOpen}
               onClose={() => setIsModalOpen(false)}
               urlToShare={
-                storedRoomId || '룸 아이디가 없습니다. 새로고침해주세요.'
+                storedRoomId || '방 아이디가 없습니다. 새로고침해주세요.'
               }
             />
             {/* 회의 화면 종료 버튼*/}

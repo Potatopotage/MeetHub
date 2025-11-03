@@ -24,7 +24,13 @@ const SignIn = () => {
           </h1>
         </header>
 
-        <div className='space-y-4 p-5'>
+        <form
+          className='space-y-4 p-5'
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSignIn();
+          }}
+        >
           <Input
             label='이메일'
             placeholder='이메일을 입력해주세요'
@@ -57,7 +63,7 @@ const SignIn = () => {
               회원가입
             </Link>
             <span className='mx-1'>/</span>
-            비밀번호 찾기
+            {' '}비밀번호 찾기
           </p>
 
           <div className='pt-2'>
@@ -65,7 +71,7 @@ const SignIn = () => {
               <span className='sr-only'>Google로 로그인</span>
             </button>
           </div>
-        </div>
+        </form>
       </section>
     </main>
   );

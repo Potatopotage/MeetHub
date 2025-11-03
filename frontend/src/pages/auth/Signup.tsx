@@ -28,7 +28,13 @@ const SignUp = () => {
           </h1>
         </header>
 
-        <div className='space-y-4 p-5'>
+        <form
+          className='space-y-4 p-5'
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSignUp();
+          }}
+        >
           <div>
             <div className='flex items-stretch gap-3'>
               <Input
@@ -106,7 +112,6 @@ const SignUp = () => {
 
           <Button
             disabled={!isFormValid() || !isPrivacyAgreed}
-            onClick={handleSignUp}
           >
             회원가입
           </Button>
@@ -123,7 +128,7 @@ const SignUp = () => {
               <span className='sr-only'>Google로 가입</span>
             </button>
           </div>
-        </div>
+        </form>
       </section>
     </main>
   );

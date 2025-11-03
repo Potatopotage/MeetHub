@@ -79,14 +79,11 @@ export const useSignIn = (): UseSignInReturn => {
 
       const response = await callSignInAPI(signInData);
       if (response.success) {
-        // 토큰 
-        const token =
-          (response as any)?.content?.accessToken ??
-          (typeof (response as any)?.content === 'string'
-            ? (response as any).content
-            : null);
-        signIn(token ?? null);
-        // 로그인 후 사용자 정보 가져와 로컬 스토리지에 저장하는 함수 
+        const content = (response as any)?.content;
+        const token = content?.accessToken ?? null;
+        const userId = content?.userId ?? null;
+        signIn(token ?? null, userId ?? null);
+        // 로그인 후 사용자 정보 가져와 로컬 스토리지에 저장하는 함수
         await fetchUserProfile();
         showSuccess('로그인이 완료되었습니다.');
 
@@ -95,12 +92,10 @@ export const useSignIn = (): UseSignInReturn => {
     } catch (err) {
       const msg = (err as any)?.response?.data?.message;
       showError(msg || '로그인 중 오류가 발생했습니다. 다시 시도해주세요.');
-      // 오류 후 로그인 버튼이 활성화 되지 않아 강제 새로고침(후에 여유가 생기면 다른 방법을 생각해봄)
-      window.location.reload();
-      // resetForm();
+      resetForm();
+      setIsLoading(false);
     }
   };
-
 
   // 폼 초기화
   const resetForm = (): void => {

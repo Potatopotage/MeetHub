@@ -10,7 +10,7 @@ function CameraTilesPrimary() {
   if (!room) return null;
 
   const cameraTracks =
-    useTracks([{ source: Track.Source.Camera, withPlaceholder: true }]) || [];
+    useTracks([{ source: Track.Source.Camera, withPlaceholder: false }]) || [];
 
   if (cameraTracks.length === 0) {
     return <div className='m-auto text-gray-400'>카메라 없음</div>;

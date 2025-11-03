@@ -40,6 +40,24 @@ h3 {
   scrollbar-width: none;
 }
 
+/* PresentationSlide: 공유 화면 크기에 맞춘 박스(콘텐츠=박스) */
+.lk-share-fit {
+  --lk-video-fit: contain; /* 원본 비율 유지 */
+  display: grid;
+  place-items: center; /* 중앙 정렬 */
+}
+.lk-share-fit > * {
+  border-radius: 0.75rem;
+  overflow: hidden;
+  box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+}
+.lk-share-fit video {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  background: white; /* 비디오 외곽이 박스로 보이도록 */
+}
+
 /* :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
