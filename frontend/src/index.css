@@ -10,13 +10,13 @@ html, body, #root {
 @font-face {
   font-family: 'Pretendard-Regular';
   font-weight: normal;
-  src: url('./fonts/Pretendard-Regular.ttf') format('truetype');
+  src: url('./fonts/Pretendard-Regular.otf') format('truetype');
 }
 
 @font-face {
   font-family: 'Pretendard-Bold';
   font-weight: normal;
-  src: url('./fonts/Pretendard-Bold.ttf') format('truetype');
+  src: url('./fonts/Pretendard-Bold.otf') format('truetype');
 }
 
 /* 전체 바디에 pretendard-regular, h 태그에 pretendard-bold */

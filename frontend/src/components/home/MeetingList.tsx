@@ -7,9 +7,9 @@ const dummyFolders = [
     id: 'folder-7',
     name: '7조 회의록',
     meetings: [
-      { id: 'a1b2-c3d4-e5f6', title: '겁나 멋있는 회의' },
-      { id: 'g1h2-i3j4-k5l6', title: '맛있는 점심 메뉴...' },
-      { id: 'm1n2-o3p4-q5r6', title: '오늘은 10층이...' },
+      { id: '123', title: '겁나 멋있는 회의' },
+      { id: '123', title: '맛있는 점심 메뉴...' },
+      { id: '123', title: '오늘은 10층이...' },
     ],
   },
   {
