@@ -7,8 +7,7 @@ import MeetingControlBar from '../components/meeting/HostControlBar';
 import Sidebar from '../components/meeting/Sidebar';
 import MeetingRoom from '../components/meeting/MeetingRoom';
 import { useMeetingStore } from '../store/useMeetingStore';
-// import { useAuthStore } from '../store/useAuthStore';
-import { fetchMe } from '../api/userService';
+import { useAuthStore } from '../store/useAuthStore';
 
 function Meeting() {
   const [params] = useSearchParams();
@@ -25,30 +24,9 @@ function Meeting() {
    * 호스트 여부 판단
    * (로그인할 때 userId 받아오게 되면 주석 해제 예정)
    */
-  // const myUserId = useAuthStore((s) => s.userId);
-  // const hostId = useMeetingStore((s) => s.hostId)
-  // const isHost = myUserId === hostId
-
-  /**
-   * 호스트 여부 판단 테스트용
-   * 임시로 특정 이메일이 host가 되도록 설정
-   */
-  const [myEmail, setMyEmail] = useState<string | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const meRes = await fetchMe();
-        if (meRes.success && meRes.content) {
-          setMyEmail(meRes.content.email);
-        }
-      } catch (_) {
-        setMyEmail(null);
-      }
-    })();
-  }, []);
-
-  const isHost = myEmail === 'mnmrtwg@gmail.com';
+  const myUserId = useAuthStore((s) => s.userId);
+  const hostId = useMeetingStore((s) => s.hostId);
+  const isHost = myUserId === hostId;
 
   // URL 접근 로직
   useEffect(() => {

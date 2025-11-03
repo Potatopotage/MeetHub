@@ -21,6 +21,7 @@ export interface SignInResponse {
   accessToken: string;
   tokenType: string;
   expiresIn: number;
+  userId: number;
 }
 
 // 토큰 재발급 응답 타입

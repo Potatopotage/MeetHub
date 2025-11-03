@@ -4,9 +4,10 @@ import { persist } from 'zustand/middleware';
 interface AuthState {
   accessToken: string | null;
   isSignedIn: boolean;
-  signIn: (token?: string | null) => void;
+  signIn: (token?: string | null, userId?: number | null) => void;
   signOut: () => void;
   setAccessToken: (token: string | null) => void;
+  userId: number | null;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -15,10 +16,14 @@ export const useAuthStore = create<AuthState>()(
       // 기본값
       accessToken: null,
       isSignedIn: false,
+      userId: null,
 
-      signIn: (token?: string | null) => {
+      signIn: (token?: string | null, userId?: number | null) => {
         if (typeof token !== 'undefined') {
           set({ accessToken: token ?? null });
+        }
+        if (typeof userId !== 'undefined') {
+          set({ userId: userId ?? null });
         }
         set({ isSignedIn: true });
       },
@@ -27,6 +32,7 @@ export const useAuthStore = create<AuthState>()(
         set({
           accessToken: null,
           isSignedIn: false,
+          userId: null,
         });
       },
 
@@ -42,6 +48,7 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         accessToken: state.accessToken,
         isSignedIn: state.isSignedIn,
+        userId: state.userId,
       }),
     }
   )

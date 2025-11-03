@@ -1,6 +1,11 @@
+import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { useRoomContext } from '@livekit/components-react';
+import { useRoomContext, useDisconnectButton } from '@livekit/components-react';
+
 import MeetingShareModal from './MeetingShareModal';
+
+import { useMeetingStore } from '../../store/useMeetingStore';
+
 import { Mic, MicOff, Upload, X, ClosedCaption } from 'lucide-react';
 
 function ParticipantControlBar() {
@@ -9,6 +14,9 @@ function ParticipantControlBar() {
   const [isMuted, setIsMuted] = useState(false);
   // 공유 모달창 상태관리
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const navigate = useNavigate();
+  const storedRoomId = useMeetingStore((s) => s.roomId);
 
   // 초기 상태 동기화
   useEffect(() => {
@@ -22,6 +30,16 @@ function ParticipantControlBar() {
     const next = !room.localParticipant.isMicrophoneEnabled;
     await room.localParticipant.setMicrophoneEnabled(next);
     setIsMuted(!next);
+  };
+
+  const { buttonProps } = useDisconnectButton({ stopTracks: true });
+
+  const clear = useMeetingStore((s) => s.clear);
+
+  const handleClick = async () => {
+    await buttonProps.onClick?.();
+    clear();
+    navigate('/');
   };
 
   return (
@@ -38,13 +56,13 @@ function ParticipantControlBar() {
               className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
               disabled={!room}
             >
-              {isMuted ? (
+              {!isMuted ? (
                 <MicOff className='h-4 w-4 text-white md:h-5 md:w-5' />
               ) : (
                 <Mic className='h-4 w-4 text-white md:h-5 md:w-5' />
               )}
               <span className='hidden text-sm font-medium text-white md:inline'>
-                {isMuted ? '음소거 해제' : '음소거'}
+                {!isMuted ? '음소거 해제' : '음소거'}
               </span>
             </button>
 
@@ -58,10 +76,15 @@ function ParticipantControlBar() {
             <MeetingShareModal
               open={isModalOpen}
               onClose={() => setIsModalOpen(false)}
-              urlToShare={'https://example.com'} // 실제 공유할 URL 링크
+              urlToShare={
+                storedRoomId || '방 아이디가 없습니다. 새로고침해주세요.'
+              }
             />
             {/* 회의 화면 종료 버튼*/}
-            <button className='flex h-9 w-9 items-center justify-center rounded-full bg-red-600 transition-colors hover:bg-red-700 md:h-10 md:w-10'>
+            <button
+              onClick={handleClick}
+              className='flex h-9 w-9 items-center justify-center rounded-full bg-red-600 transition-colors hover:bg-red-700 md:h-10 md:w-10'
+            >
               <X className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
             </button>
           </div>
