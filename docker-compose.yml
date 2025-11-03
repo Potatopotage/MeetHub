@@ -14,15 +14,6 @@ services:
     environment:
       TZ: Asia/Seoul
 
-  frontend:
-    build: ./frontend
-    image: meethub-frontend:web
-    container_name: meethub-frontend
-    ports:
-      - "10080:80"
-    networks:
-      - meethub_network
-
   nginx:
     build: ./nginx
     container_name: nginx
@@ -36,7 +27,6 @@ services:
       - certbot-webroot:/var/www/certbot
     depends_on:
       - certbot
-      - frontend
       - backend
 
     networks:
