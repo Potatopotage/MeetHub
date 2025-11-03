@@ -34,6 +34,13 @@ public class Folder extends BaseEntity {
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
+    public static Folder generateRootFolder(Long userId) {
+        return Folder.builder()
+                .name("root")
+                .userId(userId)
+                .build();
+    }
+
     public void updateName(String name) {
         this.name = name;
     }

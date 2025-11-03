@@ -40,7 +40,7 @@ import retrofit2.Response;
 @Slf4j
 public class MeetingService {
 
-    private static final String ROOM_INFO_PREFIX = "meeting:room:";
+    public static final String ROOM_INFO_PREFIX = "meeting:room:";
     private static final String USER_ACTIVE_ROOM_PREFIX = "meeting:user:";
     private static final long ROOM_EXPIRATION_HOURS = 24;
     private static final long TOKEN_TTL_HOURS = 1;
@@ -288,5 +288,10 @@ public class MeetingService {
             );
             log.debug("Updated agent status for room {}: hasAgent={}, dispatchId={}", roomId, hasAgent, dispatchId);
         }
+    }
+
+    public void deleteRoom(String roomId) {
+        String roomKey = ROOM_INFO_PREFIX + roomId;
+        redisObjectTemplate.delete(roomKey);
     }
 }
