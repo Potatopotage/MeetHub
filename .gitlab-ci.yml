@@ -92,7 +92,7 @@ deploy_to_s3:
       artifacts: true
   script:
     - echo "S3에 배포를 시작합니다..."
-    - aws s3 sync ./frontend/build s3://$S3_BUCKET_NAME --delete
+    - aws s3 sync ./frontend/dist s3://$S3_BUCKET_NAME --delete
   rules:
     - if: '$CI_COMMIT_BRANCH == "product"'
 
