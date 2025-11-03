@@ -1,33 +1,60 @@
-// 리포트 링크 공유 타입
+// 리포트 요약 타입
+export interface ReportSummary {
+  keyword: string[];
+  content: string;
+}
+
+// 리포트 상세 데이터 전체 타입
+export interface ReportDetailContent {
+  id: number;
+  name: string;
+  duration: number;
+  videoUrl: string;
+  summary: ReportSummary;
+  createdAt: string;
+}
+
+// 리포트 링크 타입
 export interface ShareContent {
   shareUrl: string;
 }
 
-// 댓글 타입
-export interface Comment {
-  time: string;
-  text: string;
+// 단일 댓글 타입
+export interface CommentDetail {
+  id: number;
+  userId: number;
+  isSolved: boolean;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
-// 회의 내용 타입
-export interface TranscriptItem {
+// 댓글 조회 API 응답 타입
+export interface CommentListContent {
+  comments: CommentDetail[];
+}
+
+// 개별 스크립트 상세 정보 타입
+export interface ScriptItemDetail {
+  id: number;
   speaker: string;
-  text: string;
-  highlighted?: boolean;
-  start_time: number;
-  end_time: number;
+  content: string;
+  startTime: number;
+  endTime: number;
+  hasComments: boolean;
 }
 
-// 리포트 상세 데이터 전체 타입
-export interface ReportData {
-  title: string;
-  presenter: string;
-  date: string;
-  duration: string;
-  screenShareImage: string;
-  summary: string;
-  videoUrl: string;
-  keywords: string[];
-  comments: Comment[];
-  transcript: TranscriptItem[];
+//페이징 정보 타입
+export interface PaginationInfo {
+  currentPage: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
+// 스크립트 조회 API 응답 타입
+export interface ScriptPageContent extends PaginationInfo {
+  content: ScriptItemDetail[];
 }
