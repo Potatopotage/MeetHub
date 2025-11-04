@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSignOut } from '../../hooks/auth/useSignOut';
 import StartMeetingModal from '../home/StartMeetingModal';
 import EnterMeetingModal from '../home/EnterMeetingModal';
-
-interface SidebarProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
+import type { SidebarProps } from '../../types/sidebar';
 
 function Sidebar({ isOpen, onClose }: SidebarProps) {
+  const navigate = useNavigate();
   const { handleSignOut } = useSignOut();
 
   // 회의 생성 모달 관리
@@ -108,6 +106,10 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         <div className='space-y-2 border-t border-gray-300 p-4 text-sm'>
           <button
+            onClick={() => {
+              navigate('/userinfo');
+              onClose();
+            }}
             className={`flex w-full items-center justify-start rounded p-2 text-left hover:bg-gray-50`}
           >
             <span className={`${isOpen ? 'inline' : 'hidden'} lg:inline`}>
