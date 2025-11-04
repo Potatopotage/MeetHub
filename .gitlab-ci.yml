@@ -3,9 +3,26 @@ stages:
   - test
   - static-analysis
   - deploy
+  - promote
 
 include:
   - template: Code-Quality.gitlab-ci.yml
+  
+.aws_base:
+  image:
+    name: amazon/aws-cli:latest
+    entrypoint: [""]
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: "https://lab.ssafy.com"
+  before_script:
+    - |
+      export AWS_ROLE_ARN=${AWS_IAM_ROLE_ARN}
+      export AWS_WEB_IDENTITY_TOKEN=${GITLAB_OIDC_TOKEN}
+      CREDS=$(aws sts assume-role-with-web-identity --role-arn $AWS_ROLE_ARN --role-session-name "GitLabRunner" --web-identity-token $AWS_WEB_IDENTITY_TOKEN --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)
+      export AWS_ACCESS_KEY_ID=$(echo "$CREDS" | awk '{print $1}')
+      export AWS_SECRET_ACCESS_KEY=$(echo "$CREDS" | awk '{print $2}')
+      export AWS_SESSION_TOKEN=$(echo "$CREDS" | awk '{print $3}')
 
 build_frontend:
   stage: build
@@ -48,19 +65,6 @@ code_quality:
       changes:
         - backend/**/*
 
-# 프론트엔드 정적 분석 작업
-# lint_frontend:
-#   stage: static-analysis
-#   image: node:21-alpine
-#   script:
-#     - cd frontend
-#     - npm install
-#     - npm run lint
-#   rules:
-#     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-#       changes:
-#         - frontend/**/*
-
 test-backend:
   stage: test
   image: gradle:8.9.0-jdk21
@@ -76,20 +80,61 @@ test-backend:
       changes:
         - backend/**/*
 
-deploy_to_s3:
+deploy_green:
   stage: deploy
-  image:
-    name: amazon/aws-cli:latest
-    entrypoint: [""]
-  variables:
-    AWS_ACCESS_KEY_ID: $S3_AWS_ACCESS_KEY_ID
-    AWS_SECRET_ACCESS_KEY: $S3_AWS_SECRET_ACCESS_KEY
-    AWS_DEFAULT_REGION: $S3_AWS_DEFAULT_REGION
+  extends: .aws_base
   needs:
     - job: build_frontend
       artifacts: true
   script:
-    - echo "S3에 배포를 시작합니다..."
-    - aws s3 sync ./frontend/dist s3://$S3_BUCKET_NAME/frontend/ --delete
+    # 1. SSM에서 현재 Green 경로를 가져옴 (예: /green)
+    - CURRENT_GREEN_PATH=$(aws ssm get-parameter --name "${SSM_GREEN_PATH_PARAM}" --query "Parameter.Value" --output text | sed 's/^\///')
+    - echo "Current GREEN path is ${CURRENT_GREEN_PATH}"
+
+    # 2. 가져온 Green 경로에 빌드 파일 업로드
+    - echo "Deploying to S3 path s3://${S3_BUCKET_NAME}/${CURRENT_GREEN_PATH}/"
+    - aws s3 sync ./frontend/dist/ s3://${S3_BUCKET_NAME}/${CURRENT_GREEN_PATH}/ --delete
+
+    # (중요) 이 단계에서는 캐시 무효화를 하지 않음
+    - echo "✅ Deployment to Green path is complete. Ready for switching."
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "product"'
+promote:
+  stage: promote
+  extends: .aws_base
+  needs: 
+    - job: build_frontend
+      artifacts: true
+    - job: deploy_green
+  script:
+    - echo "🚀 Switching Production traffic to Green path..."
+    # 1. 현재 Blue/Green 경로 정보 가져오기
+    - CURRENT_BLUE_PATH=$(aws ssm get-parameter --name "${SSM_BLUE_PATH_PARAM}" --query "Parameter.Value" --output text)
+    - CURRENT_GREEN_PATH=$(aws ssm get-parameter --name "${SSM_GREEN_PATH_PARAM}" --query "Parameter.Value" --output text)
+    
+    # 2. Primary 배포의 오리진 경로를 Green 경로로 업데이트
+    # CloudFront 배포 업데이트는 시간이 다소 소요됩니다.
+    - |
+      aws cloudfront update-distribution \
+        --id ${PRIMARY_CLOUDFRONT_ID} \
+        --origin-path "${CURRENT_GREEN_PATH}" \
+        --if-match $(aws cloudfront get-distribution --id ${PRIMARY_CLOUDFRONT_ID} --query 'ETag' --output text)
+    
+    # 3. 배포가 적용될 때까지 대기
+    - echo "Waiting for CloudFront distribution to be deployed..."
+    - aws cloudfront wait distribution-deployed --id ${PRIMARY_CLOUDFRONT_ID}
+
+    # 4. 배포 완료 후 캐시 무효화 (트래픽 전환 후 실행해야 안전)
+    - echo "Invalidating CloudFront cache..."
+    - aws cloudfront create-invalidation --distribution-id ${PRIMARY_CLOUDFRONT_ID} --paths "/*"
+    - echo "✅ Production traffic is now on the new version."
+
+    - echo "🔄 Swapping Blue and Green roles for the next deployment..."
+    # 5. SSM 파라미터 값을 서로 교체 (Swap)
+    - aws ssm put-parameter --name "${SSM_BLUE_PATH_PARAM}" --value "${CURRENT_GREEN_PATH}" --type "String" --overwrite
+    - aws ssm put-parameter --name "${SSM_GREEN_PATH_PARAM}" --value "${CURRENT_BLUE_PATH}" --type "String" --overwrite
+    - echo "After swap New BLUE is ${CURRENT_GREEN_PATH}, New GREEN is ${CURRENT_BLUE_PATH}"
+    - echo "✅ CI/CD pipeline finished. Ready for the next deployment."
+  when: manual
   rules:
     - if: '$CI_COMMIT_BRANCH == "product"'
