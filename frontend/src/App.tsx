@@ -9,6 +9,7 @@ import SignUp from './pages/auth/Signup';
 import Meeting from './pages/Meeting';
 import UserInfo from './pages/UserInfo';
 import Report from './pages/Report';
+import Record from './pages/Record';
 
 function App() {
   return (
@@ -20,11 +21,13 @@ function App() {
           {/* auth 관련 라우터 */}
           <Route path='/signin' element={<SignIn />} />
           <Route path='/signup' element={<SignUp />} />
-          <Route path='/userinfo' element={<UserInfo/>}></Route>
+          <Route path='/userinfo' element={<UserInfo />}></Route>
           {/* meeting 페이지 라우터 */}
           <Route path='/meeting' element={<Meeting />} />
           {/* 회의 리포트 라우터 */}
           <Route path='/reports/:meetingId' element={<Report />} />
+          {/* 녹화 전용 페이지 라우터 */}
+          <Route path='/record' element={<Record />} />
         </Routes>
       </BrowserRouter>
 

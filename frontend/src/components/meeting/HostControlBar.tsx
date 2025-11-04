@@ -15,7 +15,7 @@ import {
   ScreenShare,
   ScreenShareOff,
 } from 'lucide-react';
-
+import { useRecording } from '../../hooks/meeting/useRecording';
 import { useMeetingStore } from '../../store/useMeetingStore';
 
 interface HostControlBarProps {
@@ -29,12 +29,21 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
   const [isMuted, setIsMuted] = useState(false);
   // 사용자 웹캠 상태관리
   const [isVideoOn, setIsVideoOn] = useState(false);
-  // 화면 녹화 상태관리
-  const [isRecordOn, setIsRecordOn] = useState(false);
   // 화면공유 상태관리
   const [isScreenOn, setIsScreenOn] = useState(false);
   // 공유 모달창 상태관리
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const { start, stop, isRecording, loading } = useRecording('/api/recordings');
+  const storedRoomId = useMeetingStore((s) => s.roomId);
+  const serverUrl = useMeetingStore((s) => s.serverUrl);
+
+  const handleRecordToggle = async () => {
+    if (loading) return;
+    if (!storedRoomId || !serverUrl) return;
+    if (isRecording) await stop();
+    else await start({ roomId: storedRoomId!, serverUrl: serverUrl! });
+  };
 
   // 초기 상태 동기화
   useEffect(() => {
@@ -59,19 +68,12 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
     setIsVideoOn(next);
   };
 
-  const handleRecordToggle = () => {
-    setIsRecordOn(!isRecordOn);
-  };
-
   const handleScreenToggle = async () => {
     if (!room) return;
     const next = !room.localParticipant.isScreenShareEnabled;
     await room.localParticipant.setScreenShareEnabled(next);
     setIsScreenOn(next);
   };
-
-  // 공유할 room id 스토에서 꺼내오기
-  const storedRoomId = useMeetingStore((s) => s.roomId);
 
   // 연결 종료를 위한 훅 호출
   const { buttonProps: rawButtonProps } = useDisconnectButton({
@@ -87,8 +89,11 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
   const navigate = useNavigate();
   const clear = useMeetingStore((s) => s.clear);
 
-  const handleClick = async () => {
+  const handleLeave = async () => {
     await livekitOnClick?.();
+    try {
+      if (isRecording) await stop();
+    } catch {}
     clear();
     navigate('/');
   };
@@ -158,15 +163,23 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
             {/* 녹화버튼 */}
             <button
               onClick={handleRecordToggle}
+              disabled={loading !== null || !storedRoomId || !serverUrl}
+              aria-pressed={isRecording}
               className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 bg-gray-800 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
             >
-              {isRecordOn ? (
+              {isRecording ? (
                 <Square className='h-4 w-4 text-white md:h-5 md:w-5' />
               ) : (
                 <CircleSmall className='h-4 w-4 text-white md:h-5 md:w-5' />
               )}
               <span className='hidden text-sm font-medium text-white md:inline'>
-                {isRecordOn ? '녹화 중지' : '녹화 시작'}
+                {loading === 'start'
+                  ? '시작 중…'
+                  : loading === 'stop'
+                    ? '중지 중…'
+                    : isRecording
+                      ? '녹화 중지'
+                      : '녹화 시작'}
               </span>
             </button>
 
@@ -187,7 +200,7 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
             {/* 회의 화면 종료 버튼*/}
             <button
               {...disconnectProps}
-              onClick={handleClick}
+              onClick={handleLeave}
               className='flex h-9 w-9 items-center justify-center rounded-full bg-red-600 transition-colors hover:bg-red-700 md:h-10 md:w-10'
             >
               <X className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />

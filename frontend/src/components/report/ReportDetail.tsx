@@ -15,7 +15,7 @@ import CommentPopover from './CommentPopover';
 import ShareReportModal from './ShareReportModal';
 import { useToast } from '../../hooks/common/useToast';
 import { useShareReport } from '../../hooks/report/useShareReport';
-
+import PaginationBar from '../common/PaginationBar';
 import type { ScriptItemDetail } from '../../types/report';
 
 type OpenCommentsState = { script: ScriptItemDetail; rect: DOMRect } | null;
@@ -34,7 +34,9 @@ const formatDuration = (seconds: number): string => {
 const ReportDetail = () => {
   const { meetingId } = useParams<{ meetingId: string }>();
   const [openComments, setOpenComments] = useState<OpenCommentsState>(null);
-  const [activeScriptId, setActiveScriptId] = useState<number | undefined>(undefined);
+  const [activeScriptId, setActiveScriptId] = useState<number | undefined>(
+    undefined
+  );
 
   const {
     data: reportData,
@@ -70,11 +72,11 @@ const ReportDetail = () => {
   // 댓글 데이터 로딩 훅 (팝오버 열릴 때만 활성화)
   const commentsEnabled = !!openComments && !!meetingId;
   const openScriptId = openComments ? String(openComments.script.id) : '';
-  const { data: commentData, addComment, isCreating } = useScriptComments(
-    meetingId ?? '',
-    openScriptId,
-    commentsEnabled
-  );
+  const {
+    data: commentData,
+    addComment,
+    isCreating,
+  } = useScriptComments(meetingId ?? '', openScriptId, commentsEnabled);
 
   // 로딩 및 에러 UI
   if (isLoading) {
@@ -108,14 +110,18 @@ const ReportDetail = () => {
     setIsShareModalOpen(true);
   };
 
-  const handleShareSubmit = async (payload: { email: string; permission: 'VIEWER' | 'EDITOR' }) => {
+  const handleShareSubmit = async (payload: {
+    email: string;
+    permission: 'VIEWER' | 'EDITOR';
+  }) => {
     if (!meetingId || isGranting) return;
     try {
       await grant(meetingId, payload);
       showSuccess('공유가 완료되었습니다.');
       setIsShareModalOpen(false);
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || '공유에 실패했습니다.';
+      const msg =
+        err?.response?.data?.message || err?.message || '공유에 실패했습니다.';
       showError(msg);
     }
   };
@@ -129,9 +135,7 @@ const ReportDetail = () => {
   const handleVideoTimeUpdate = (currentTimeSec: number) => {
     if (!scripts || scripts.length === 0) return;
     const tMs = Math.floor(currentTimeSec * 1000);
-    const current = scripts.find(
-      (s) => s.startTime <= tMs && tMs < s.endTime
-    );
+    const current = scripts.find((s) => s.startTime <= tMs && tMs < s.endTime);
     if (current && current.id !== activeScriptId) {
       setActiveScriptId(current.id);
     }
@@ -156,8 +160,8 @@ const ReportDetail = () => {
           <ReportVideo
             videoUrl={reportData.videoUrl}
             title={reportData.name}
-          jumpTime={jumpTime}
-          onTimeUpdate={handleVideoTimeUpdate}
+            jumpTime={jumpTime}
+            onTimeUpdate={handleVideoTimeUpdate}
           />
         </div>
 
@@ -186,34 +190,17 @@ const ReportDetail = () => {
           />
         </div>
         {/* 페이지네이션 바 */}
+        {/* 페이지네이션 바 */}
         {pageInfo && pageInfo.totalPages > 0 && (
           <div className='lg:col-span-2'>
-            <div className='mt-4 flex justify-center'>
-              <nav className='flex items-center gap-2'>
-                {Array.from({ length: pageInfo.totalPages }, (_, idx) => {
-                  const page = idx + 1;
-                  const isActive = pageInfo.currentPage === page;
-                  return (
-                    <button
-                      key={page}
-                      onClick={() => goToPage(page)}
-                      disabled={
-                        isActive ||
-                        isLoadingTranscriptFirstPage ||
-                        isLoadingTranscriptNextPage
-                      }
-                      className={`inline-flex h-8 min-w-8 items-center justify-center rounded border px-3 text-sm ${
-                        isActive
-                          ? 'border-blue-600 bg-blue-600 text-white'
-                          : 'border-gray-300 bg-white text-gray-700'
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  );
-                })}
-              </nav>
-            </div>
+            <PaginationBar
+              totalPages={pageInfo.totalPages}
+              currentPage={pageInfo.currentPage}
+              isBusy={
+                isLoadingTranscriptFirstPage || isLoadingTranscriptNextPage
+              }
+              onGo={(page) => goToPage(page)}
+            />
           </div>
         )}
       </div>
@@ -241,7 +228,11 @@ const ReportDetail = () => {
           <section className='m-6 w-full max-w-md rounded-2xl border border-meethub-blue bg-white p-8'>
             <div className='text-center'>
               <h3 className='mb-4 text-lg font-bold text-black'>회의록 삭제</h3>
-              <p className='mb-6 text-gray-600'>정말로 삭제하시겠습니까?<br/>삭제 후에는 복구할 수 없습니다.</p>
+              <p className='mb-6 text-gray-600'>
+                정말로 삭제하시겠습니까?
+                <br />
+                삭제 후에는 복구할 수 없습니다.
+              </p>
               <div className='flex space-x-3'>
                 <button
                   onClick={() => setShowDeleteModal(false)}
@@ -253,7 +244,9 @@ const ReportDetail = () => {
                 <button
                   onClick={async () => {
                     if (!meetingId || isDeleting) return;
-                    const ok = await deleteReport(meetingId, { skipConfirm: true });
+                    const ok = await deleteReport(meetingId, {
+                      skipConfirm: true,
+                    });
                     if (ok) setShowDeleteModal(false);
                   }}
                   className='flex-1 rounded-md bg-red-500 px-6 py-3 font-medium text-white shadow-md transition-colors duration-200 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-opacity-50 disabled:opacity-70'

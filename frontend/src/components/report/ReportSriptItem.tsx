@@ -2,10 +2,9 @@ import type { ScriptItemDetail } from '../../types/report';
 import { useEffect, useRef } from 'react';
 import { MessageSquareDot, MessageSquarePlus } from 'lucide-react';
 
-const formatMsToTime = (ms: number) => {
-  const totalSeconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
+const formatSecToTime = (sec: number) => {
+  const minutes = Math.floor(sec / 60);
+  const seconds = Math.floor(sec % 60);
   return `${minutes.toString().padStart(2, '0')}:${seconds
     .toString()
     .padStart(2, '0')}`;
@@ -72,7 +71,7 @@ function ReportScriptItem({
         <p className='text-sm font-semibold text-gray-800'>
           {script.speaker}
           <span className='ml-2 text-xs font-normal text-gray-500'>
-            {formatMsToTime(script.startTime)}
+            {formatSecToTime(script.startTime)}
           </span>
         </p>
 
