@@ -53,6 +53,7 @@ public class ReportService {
     private final UserService userService;
     private final FilesystemService filesystemService;
     private final MeetingService meetingService;
+    private final ReportPermissionService reportPermissionService;
 
 
     @Transactional
@@ -93,22 +94,24 @@ public class ReportService {
                 .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_NOT_FOUND));
 
         report.delete();
+
+        reportPermissionService.evictCacheForReport(reportId);
     }
 
     @Transactional
     @PreAuthorize("@reportSecurity.canEdit(#reportId, #userId)")
     public void shareReport(Long userId, Long reportId, ReportShareRequest request) {
-        validateReport(reportId);
-        if (!reportRepository.isOwner(reportId, userId)) {
-            throw new BusinessException(ReportErrorCode.NOT_REPORT_OWNER);
-        }
+        validateReportOwner(reportId, userId);
         User user = userService.findByEmail(request.email());
-        if (reportShareRepository.existsByReportIdAndUserId(reportId, user.getId())) {
+        if (reportShareRepository.existsByReportIdAndUserId(reportId, user.getId())
+                || userId.equals(user.getId())) {
             throw new BusinessException(ReportErrorCode.ALREADY_SHARED_REPORT);
         }
 
         ReportShare reportShare = ReportShare.create(reportId, user, request.permission());
         reportShareRepository.save(reportShare);
+
+        reportPermissionService.evictCache(reportId, userId);
     }
 
     @Transactional(readOnly = true)
@@ -131,6 +134,8 @@ public class ReportService {
                 .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_PERMISSION_NOT_FOUND));
 
         reportShare.updatePermission(request.permission());
+
+        reportPermissionService.evictCache(reportId, userId);
     }
 
     @Transactional
@@ -142,6 +147,8 @@ public class ReportService {
                 .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_PERMISSION_NOT_FOUND));
 
         reportShareRepository.delete(reportShare);
+
+        reportPermissionService.evictCache(reportId, userId);
     }
 
     @Transactional(readOnly = true)

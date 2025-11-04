@@ -29,4 +29,33 @@ public interface ReportShareRepository extends JpaRepository<ReportShare, Long> 
     List<ReportShare> findAllWithUserByReportId(@Param("reportId") Long reportId);
 
     Optional<ReportShare> findById(Long id);
+
+    // 기존 + 추가
+    @Query(value = """
+            WITH RECURSIVE folder_hierarchy AS (
+                SELECT f.id, f.parent_id
+                FROM folder f
+                JOIN record_file r ON r.folder_id = f.id
+                WHERE r.id = :reportId
+
+                UNION ALL
+
+                SELECT f.id, f.parent_id
+                FROM folder f
+                JOIN folder_hierarchy fh ON f.id = fh.parent_id
+            )
+            SELECT COALESCE(
+                MAX(CASE
+                    WHEN rfs.permission = 'EDITOR' THEN 'EDITOR'
+                    WHEN fs.permission = 'EDITOR' THEN 'EDITOR'
+                    WHEN rfs.permission = 'VIEWER' THEN 'VIEWER'
+                    WHEN fs.permission = 'VIEWER' THEN 'VIEWER'
+                END),
+                NULL
+            )
+            FROM folder_hierarchy fh
+            LEFT JOIN record_file_share rfs ON rfs.record_file_id = :reportId AND rfs.user_id = :userId
+            LEFT JOIN folder_share fs ON fs.folder_id = fh.id AND fs.user_id = :userId
+            """, nativeQuery = true)
+    Permission findEffectivePermission(@Param("reportId") Long reportId, @Param("userId") Long userId);
 }
