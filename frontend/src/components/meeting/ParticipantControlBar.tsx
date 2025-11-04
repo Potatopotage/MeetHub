@@ -8,7 +8,12 @@ import { useMeetingStore } from '../../store/useMeetingStore';
 
 import { Mic, MicOff, Upload, X, ClosedCaption } from 'lucide-react';
 
-function ParticipantControlBar() {
+interface ParticipantControlBarProps {
+  captionsOn: boolean;
+  onToggleCaptions: () => void;
+}
+
+function ParticipantControlBar({ captionsOn, onToggleCaptions }: ParticipantControlBarProps) {
   const room = useRoomContext();
   //사용자 마이크 상태관리
   const [isMuted, setIsMuted] = useState(false);
@@ -55,7 +60,13 @@ function ParticipantControlBar() {
       <div className='mx-auto flex h-full max-w-6xl items-center'>
         <div className='flex w-full items-center justify-between gap-2'>
           <div className='flex flex-1 items-center justify-center space-x-1 overflow-x-auto md:space-x-4'>
-            <button className='flex h-9 w-9 items-center justify-center rounded-full border border-gray-600 bg-gray-800 transition-colors hover:bg-gray-700 md:h-10 md:w-10'>
+            <button
+              onClick={onToggleCaptions}
+              aria-pressed={captionsOn}
+              className={`flex h-9 w-9 items-center justify-center rounded-full border border-gray-600 transition-colors md:h-10 md:w-10 ${
+                captionsOn ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'
+              }`}
+            >
               <ClosedCaption className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
             </button>
             {/* 마이크 버튼 */}

@@ -1,9 +1,15 @@
 import { useParticipants } from '@livekit/components-react';
 
+import { useEffect } from 'react';
+
 import { Mic, MicOff, Video, VideoOff } from 'lucide-react';
 
 const ParticipantsPanel = () => {
   const participants = useParticipants();
+
+  useEffect(() => {
+    console.log(participants);
+  }, []);
 
   // 발표자(identity가 1인 참여자 = 가장 먼저 들어온 참여자)
   const host = participants.find((p) => p.identity === '1');

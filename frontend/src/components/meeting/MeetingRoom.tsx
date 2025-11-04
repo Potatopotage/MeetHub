@@ -4,6 +4,8 @@ import HostControlBar from './HostControlBar';
 import ParticipantControlBar from './ParticipantControlBar';
 import Sidebar from './Sidebar';
 import StageLayout from './StageLayout';
+import CaptionsOverlay from '../captions/CaptionsOverlay';
+import { useCaptionsState } from '../../hooks/useCaptions';
 
 export interface MeetingRoomProps {
   serverUrl: string;
@@ -12,6 +14,7 @@ export interface MeetingRoomProps {
 }
 
 const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
+  const { enabled: captionsOn, toggle: toggleCaptions } = useCaptionsState(false);
   return (
     <LiveKitRoom
       serverUrl={serverUrl!}
@@ -35,8 +38,15 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
           <StageLayout sidebarPx={88} />
         </div>
 
-        <div className='relative z-0 flex-shrink-0'>
-          {isHost ? <HostControlBar /> : <ParticipantControlBar />}
+		{/* 실시간 자막 표시 */}
+		{captionsOn ? <CaptionsOverlay text={'자막 데모 문장입니다.'} /> : null}
+
+		<div className='relative z-0 flex-shrink-0'>
+			{isHost ? (
+				<HostControlBar captionsOn={captionsOn} onToggleCaptions={toggleCaptions} />
+			) : (
+				<ParticipantControlBar captionsOn={captionsOn} onToggleCaptions={toggleCaptions} />
+			)}
         </div>
         <RoomAudioRenderer />
       </div>
