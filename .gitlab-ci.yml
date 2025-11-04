@@ -88,7 +88,7 @@ deploy_green:
       artifacts: true
   script:
     # 1. SSM에서 현재 Green 경로를 가져옴 (예: /green)
-    - CURRENT_GREEN_PATH=$(aws ssm get-parameter --name "${SSM_GREEN_PATH_PARAM}" --query "Parameter.Value" --output text | sed 's/^\///')
+    - CURRENT_GREEN_PATH=$(aws ssm get-parameter --name "${SSM_GREEN_PATH_PARAM}" --region us-west-2 --query "Parameter.Value" --output text | sed 's/^\///')
     - echo "Current GREEN path is ${CURRENT_GREEN_PATH}"
 
     # 2. 가져온 Green 경로에 빌드 파일 업로드
