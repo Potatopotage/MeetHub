@@ -1,13 +1,7 @@
 import { X } from 'lucide-react';
 import { useToast } from '../../hooks/common/useToast';
+import type { ShareModalProps } from '../../hooks/meeting/useShareMeeting';
 
-// 타입 => 여쭤보고 나중에 옮기기
-interface ShareModalProps {
-  open: boolean;
-  onClose: () => void;
-  urlToShare: string;
-  onCopySuccess?: () => void;
-}
 
 function MeetingShareModal({ open, onClose, urlToShare }: ShareModalProps) {
   // 토스트 상태 관리
