@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import Header from '../components/common/Header';
-import Sidebar from '../components/common/Sidebar';
+import Header from '../../components/common/Header';
+import Sidebar from '../../components/common/Sidebar';
 
 interface MainLayoutProps {
   readonly children: React.ReactNode;

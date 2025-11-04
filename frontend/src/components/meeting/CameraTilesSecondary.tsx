@@ -10,16 +10,22 @@ function CameraTilesSecondary() {
   if (!room) return null;
 
   const cameraTracks =
-    useTracks([{ source: Track.Source.Camera, withPlaceholder: true }]) || [];
+    useTracks([{ source: Track.Source.Camera, withPlaceholder: false }]) || [];
 
-  if (cameraTracks.length === 0 || cameraTracks.length === 1) {
-    return <div className='m-auto text-gray-400'>카메라 없음</div>;
+  if (cameraTracks.length <= 1) {
+    return (
+      <div className='grid aspect-[4/3] w-full place-items-center rounded-lg bg-white shadow-lg'>
+        <div className='m-auto text-gray-400'>카메라 없음</div>
+      </div>
+    );
   }
 
   const second = cameraTracks[1];
   return (
-    <div className='grid h-full w-full grid-cols-1 gap-2'>
-      <ParticipantTile trackRef={second} />
+    <div className='aspect-[4/3] w-full'>
+      <div className='h-full w-full'>
+        <ParticipantTile trackRef={second} />
+      </div>
     </div>
   );
 }

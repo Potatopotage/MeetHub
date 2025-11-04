@@ -4,22 +4,28 @@ import {
   useTracks,
 } from '@livekit/components-react';
 import { Track } from 'livekit-client';
+import { isLiveVideo } from '../../utils/livekitUtils';
 
 function CameraTilesPrimary() {
   const room = useRoomContext();
   if (!room) return null;
 
-  const cameraTracks =
-    useTracks([{ source: Track.Source.Camera, withPlaceholder: false }]) || [];
+  const cameraRefs = useTracks([
+    { source: Track.Source.Camera, withPlaceholder: false },
+  ]);
 
-  if (cameraTracks.length === 0) {
-    return <div className='m-auto text-gray-400'>카메라 없음</div>;
+  const liveCams = cameraRefs.filter(isLiveVideo);
+
+  if (liveCams.length === 0) {
+    return null;
   }
-  const first = cameraTracks[0];
 
+  const first = liveCams[0];
   return (
-    <div className='grid h-full w-full grid-cols-1 gap-2'>
-      <ParticipantTile trackRef={first} />
+    <div className='aspect-[4/3] w-full'>
+      <div className='h-full w-full'>
+        <ParticipantTile trackRef={first} />
+      </div>
     </div>
   );
 }

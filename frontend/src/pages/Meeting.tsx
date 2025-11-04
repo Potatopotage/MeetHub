@@ -3,7 +3,7 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import '@livekit/components-styles';
 
 import MeetingHeader from '../components/meeting/MeetingHeader';
-import MeetingControlBar from '../components/meeting/HostControlBar';
+import HostControlBar from '../components/meeting/HostControlBar';
 import Sidebar from '../components/meeting/Sidebar';
 import MeetingRoom from '../components/meeting/MeetingRoom';
 import { useMeetingStore } from '../store/useMeetingStore';
@@ -61,8 +61,8 @@ function Meeting() {
             </div>
           </div>
         </div>
-        <div className='relative z-0 flex-shrink-0'>
-          <MeetingControlBar />
+        <div className='fixed bottom-0 left-0 right-0 z-50 bg-gray-900/80 backdrop-blur-sm'>
+          <HostControlBar />
         </div>
       </div>
     );

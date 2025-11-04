@@ -18,7 +18,7 @@ import {
 
 import { useMeetingStore } from '../../store/useMeetingStore';
 
-function MeetingControlBar() {
+function HostControlBar() {
   const room = useRoomContext();
   //사용자 마이크 상태관리
   const [isMuted, setIsMuted] = useState(false);
@@ -68,28 +68,38 @@ function MeetingControlBar() {
   // 공유할 room id 스토에서 꺼내오기
   const storedRoomId = useMeetingStore((s) => s.roomId);
 
-  const { buttonProps } = useDisconnectButton({ stopTracks: true });
+  // 연결 종료를 위한 훅 호출
+  const { buttonProps: rawButtonProps } = useDisconnectButton({
+    stopTracks: true,
+  });
+
+  const {
+    onClick: livekitOnClick,
+    stopTracks,
+    ...disconnectProps
+  } = rawButtonProps;
+
   const navigate = useNavigate();
   const clear = useMeetingStore((s) => s.clear);
 
   const handleClick = async () => {
-    await buttonProps.onClick?.();
+    await livekitOnClick?.();
     clear();
     navigate('/');
   };
 
   return (
-    <div className='h-16 bg-gray-800 px-3 py-3 md:h-auto md:px-6'>
+    <div className='h-16 bg-black px-3 py-3 md:h-auto md:px-6'>
       <div className='mx-auto flex h-full max-w-6xl items-center'>
         <div className='flex w-full items-center justify-between gap-2'>
           <div className='flex flex-1 items-center justify-center space-x-1 overflow-x-auto md:space-x-4'>
-            <button className='flex h-9 w-9 items-center justify-center rounded-full border border-gray-600 transition-colors hover:bg-gray-700 md:h-10 md:w-10'>
+            <button className='borderbg-gray-800 flex h-9 w-9 items-center justify-center rounded-full border-gray-600 bg-gray-800 transition-colors hover:bg-gray-700 md:h-10 md:w-10'>
               <ClosedCaption className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
             </button>
             {/* 마이크 버튼 */}
             <button
               onClick={handleMuteToggle}
-              className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
+              className='bg-gray-800px-3 flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 bg-gray-800 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
               disabled={!room}
             >
               {!isMuted ? (
@@ -105,7 +115,7 @@ function MeetingControlBar() {
             {/* 비디오 버튼 */}
             <button
               onClick={handleVideoToggle}
-              className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
+              className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 bg-gray-800 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
               disabled={!room}
             >
               {isVideoOn ? (
@@ -121,7 +131,7 @@ function MeetingControlBar() {
             {/* 화면 공유 버튼 */}
             <button
               onClick={handleScreenToggle}
-              className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
+              className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 bg-gray-800 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
               disabled={!room}
             >
               {isScreenOn ? (
@@ -137,7 +147,7 @@ function MeetingControlBar() {
             {/* 녹화버튼 */}
             <button
               onClick={handleRecordToggle}
-              className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
+              className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 bg-gray-800 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
             >
               {isRecordOn ? (
                 <Square className='h-4 w-4 text-white md:h-5 md:w-5' />
@@ -151,7 +161,7 @@ function MeetingControlBar() {
 
             {/* Room Id 공유 버튼*/}
             <button
-              className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-colors hover:bg-gray-700 md:h-10 md:w-10'
+              className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-gray-800 transition-colors hover:bg-gray-700 md:h-10 md:w-10'
               onClick={() => setIsModalOpen(true)}
             >
               <Upload className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
@@ -165,7 +175,7 @@ function MeetingControlBar() {
             />
             {/* 회의 화면 종료 버튼*/}
             <button
-              {...buttonProps}
+              {...disconnectProps}
               onClick={handleClick}
               className='flex h-9 w-9 items-center justify-center rounded-full bg-red-600 transition-colors hover:bg-red-700 md:h-10 md:w-10'
             >
@@ -178,4 +188,4 @@ function MeetingControlBar() {
   );
 }
 
-export default MeetingControlBar;
+export default HostControlBar;
