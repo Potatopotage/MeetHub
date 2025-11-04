@@ -1,71 +1,86 @@
 import { useState, useEffect } from 'react';
-import type { CommentListContent, CommentDetail } from '../../types/report';
+import type { CommentListContent } from '../../types/report';
+import { getScriptComments, createComment as requestCreateComment } from '../../api/reportService';
+import { useToast } from '../common/useToast';
 
 /**
- * (임시 데이터) 특정 스크립트의 댓글 목록을 조회하는 커스텀 훅
- * @param scriptId - 댓글을 조회할 스크립트 ID
- * @param enabled - true일 때만 API를 호출 (댓글 창 열기)
+ * 특정 스크립트의 댓글 목록을 조회하는 커스텀 훅
+ * @param reportId - 리포트 ID
+ * @param scriptId - 스크립트 ID
+ * @param enabled - true일 때만 API 호출 (예: 팝오버 열렸을 때)
  */
-function useScriptComments(scriptId: string, enabled: boolean) {
+function useScriptComments(reportId: string, scriptId: string, enabled: boolean) {
   const [data, setData] = useState<CommentListContent | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [isCreating, setIsCreating] = useState(false);
+  const { showError, showSuccess } = useToast();
 
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || !reportId || !scriptId) {
       setData(null);
       setIsLoading(false);
       setError(null);
       return;
     }
 
-    if (enabled && !data && !isLoading) {
-      setIsLoading(true);
-      setError(null);
-      console.log(`[Mock API] 스크립트 ${scriptId}의 댓글을 불러옵니다...`);
+    let cancelled = false;
 
-      setTimeout(() => {
-        try {
-          const mockComments: CommentDetail[] = [
-            {
-              id: 101,
-              userId: 1,
-              isSolved: false,
-              content: `[Mock] 스크립트 ${scriptId}에 대한 첫 번째 테스트 댓글입니다.  Lorem ipsum dolor sit amet.`,
-              createdAt: '2025-10-30T13:30:00.123Z',
-              updatedAt: '2025-10-30T13:30:00.123Z',
-            },
-            {
-              id: 102,
-              userId: 2,
-              isSolved: true,
-              content: `[Mock] 두 번째 댓글입니다. 이 문제는 해결되었습니다.`,
-              createdAt: '2025-10-30T13:31:00.123Z',
-              updatedAt: '2025-10-30T13:31:00.123Z',
-            },
-          ];
+    (async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
 
-          const mockData: CommentListContent = {
-            comments: mockComments,
-          };
+        const response = await getScriptComments(reportId, scriptId);
+        if (cancelled) return;
 
-          setData(mockData);
-        } catch (err: any) {
-          setError(err.message);
-        } finally {
-          setIsLoading(false);
+        if (response.success && response.content) {
+          const comments = Array.isArray(response.content)
+            ? response.content
+            : [];
+          setData({ comments });
+        } else {
+          throw new Error(response.message || '댓글을 불러오지 못했습니다.');
         }
-      }, 800);
-    }
-  }, [scriptId, enabled]);
+      } catch (err: any) {
+        if (cancelled) return;
+        const msg = err?.response?.data?.message || err?.message || '댓글 로딩 중 오류가 발생했습니다.';
+        setError(msg);
+        showError(msg);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    })();
 
-  const refetch = () => {
-    console.log(`[Mock API] 스크립트 ${scriptId} 댓글 새로고침...`);
-    setData(null);
-    setIsLoading(true);
+    return () => {
+      cancelled = true;
+    };
+  }, [reportId, scriptId, enabled, refreshKey]);
+
+  const refetch = () => setRefreshKey((k) => k + 1);
+
+  const addComment = async (content: string) => {
+    if (!reportId || !scriptId) return;
+    if (!content || !content.trim()) return;
+    try {
+      setIsCreating(true);
+      const response = await requestCreateComment(reportId, scriptId, content.trim());
+      if (!response.success) {
+        throw new Error(response.message || '댓글 등록에 실패했습니다.');
+      }
+      // 성공 시 목록 갱신
+      refetch();
+      showSuccess('댓글이 등록되었습니다.');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || '댓글 등록 중 오류가 발생했습니다.';
+      showError(msg);
+    } finally {
+      setIsCreating(false);
+    }
   };
 
-  return { data, isLoading, error, refetch };
+  return { data, isLoading, error, refetch, addComment, isCreating };
 }
 
 export default useScriptComments;

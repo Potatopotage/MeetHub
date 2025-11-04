@@ -37,10 +37,17 @@ function useReportScript(reportId: string | undefined) {
         if (response.success && response.content) {
           const { content: newScripts, ...pagination } = response.content;
 
-          setScripts((prev) =>
-            currentPage === 1 ? newScripts : [...prev, ...newScripts]
-          );
-          setPageInfo(pagination);
+          // 새로운 페이지(이동)의 스크립트로 갱신
+          setScripts(() => newScripts);
+          // UI는 항상 1부터 시작
+          const normalizedPagination = {
+            ...pagination,
+            currentPage:
+              typeof pagination.currentPage === 'number'
+                ? pagination.currentPage
+                : currentPage,
+          } as typeof pagination;
+          setPageInfo(normalizedPagination as any);
         } else {
           throw new Error(
             response.message || '스크립트 목록을 불러오는 데 실패했습니다.'
@@ -64,6 +71,19 @@ function useReportScript(reportId: string | undefined) {
     }
   }, [pageInfo, isFetchingNextPage]);
 
+  const goToPage = useCallback(
+    (page: number) => {
+      if (!pageInfo) return;
+      if (page === pageInfo.currentPage) return;
+      if (page < 1 || page > pageInfo.totalPages) return;
+      setScripts([]);
+      setCurrentPage(page);
+    },
+    [pageInfo]
+  );
+
+  const totalPages = pageInfo?.totalPages;
+
   return {
     data: scripts,
     isLoading,
@@ -71,6 +91,8 @@ function useReportScript(reportId: string | undefined) {
     error,
     pageInfo,
     loadNextPage,
+    goToPage,
+    totalPages,
   };
 }
 

@@ -15,9 +15,11 @@ function useDeleteReport() {
   const navigate = useNavigate();
 
   const mutate = useCallback(
-    async (reportId: string) => {
-      if (!window.confirm('정말로 이 리포트를 삭제하시겠습니까?')) {
-        return false;
+    async (reportId: string, options?: { skipConfirm?: boolean }) => {
+      if (!options?.skipConfirm) {
+        if (!window.confirm('정말로 이 리포트를 삭제하시겠습니까?')) {
+          return false;
+        }
       }
 
       setIsDeleting(true);

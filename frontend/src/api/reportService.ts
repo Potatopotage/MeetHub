@@ -5,6 +5,7 @@ import type {
   ReportSummary,
   CommentListContent,
   ScriptPageContent,
+  PermissionsResponse,
 } from '../types/report';
 import type { ApiResponse } from '../types/api';
 
@@ -109,6 +110,56 @@ export const getScriptComments = async (
   const url = `/reports/${reportId}/scripts/${scriptId}/comments`;
 
   const response = await apiClient.get<ApiResponse<CommentListContent>>(url);
+
+  return response.data;
+};
+
+/**
+ * 댓글 생성 API
+ * @param reportId - 리포트 ID
+ * @param scriptId - 스크립트 ID
+ * @param content - 댓글 내용
+ */
+export const createComment = async (
+  reportId: string,
+  scriptId: string,
+  content: string
+): Promise<ApiResponse<null>> => {
+  const url = `/reports/${reportId}/scripts/${scriptId}/comments`;
+  const response = await apiClient.post<ApiResponse<null>>(url, { content });
+
+  return response.data;
+};
+
+/**
+ * 회의록 공유 API
+ * @param id - 리포트 ID
+ * @param email - 이메일
+ * @param permission - 권한 종류
+ */
+export const grantPermission = async (
+  id: number,
+  email: string,
+  permission: string
+): Promise<ApiResponse<null>> => {
+  const url = `/reports/${id}/shares`;
+  const response = await apiClient.post<ApiResponse<null>>(url, {
+    email,
+    permission,
+  });
+
+  return response.data;
+};
+
+/**
+ * 회의록 공유 권한 조회 API
+ * @param id - 리포트 ID
+ */
+export const viewPermission = async (
+  id: number
+): Promise<ApiResponse<PermissionsResponse>> => {
+  const url = `/reports/${id}/shares`;
+  const response = await apiClient.get<ApiResponse<PermissionsResponse>>(url);
 
   return response.data;
 };

@@ -1,132 +1,24 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 // import { shareReport } from '../../api/reportService';
 import { useToastStore } from '../../store/useToastStore';
 import useReportDetail from '../../hooks/report/useReportDetail';
 import useReportScript from '../../hooks/report/useReportScript';
 import useDeleteReport from '../../hooks/report/useDeleteReport';
+import useScriptComments from '../../hooks/report/useScriptComments';
 
 import ReportHeader from './ReportHeader';
 import ReportVideo from './ReportVideo';
 import ReportAnalysis from './ReportAnalysis';
 import ReportScriptList from './ReportScriptList';
+import CommentPopover from './CommentPopover';
+import ShareReportModal from './ShareReportModal';
+import { useToast } from '../../hooks/common/useToast';
+import { useShareReport } from '../../hooks/report/useShareReport';
 
-import type { ScriptItemDetail, CommentDetail } from '../../types/report';
-import { createPortal } from 'react-dom';
+import type { ScriptItemDetail } from '../../types/report';
 
 type OpenCommentsState = { script: ScriptItemDetail; rect: DOMRect } | null;
-
-const DUMMY_COMMENTS: CommentDetail[] = [
-  {
-    id: 101,
-    userId: 1,
-    isSolved: false,
-    content: '더미 댓글 #1',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: 102,
-    userId: 2,
-    isSolved: true,
-    content: '더미 댓글 #2',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-function CommentPopover({
-  target,
-  onClose,
-  comments,
-}: {
-  target: { script: ScriptItemDetail; rect: DOMRect };
-  onClose: () => void;
-  comments: CommentDetail[];
-}) {
-  // 뷰포트 기준 위치 (오른쪽 8px 벌리고, 화면 밖 안나가게 보정)
-  const left = Math.min(target.rect.right + 8, window.innerWidth - 340);
-  const top = Math.min(target.rect.top, window.innerHeight - 300);
-
-  // 스크롤/리사이즈 시 닫기 (간단 처리)
-  useEffect(() => {
-    const close = () => onClose();
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    return () => {
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-    };
-  }, [onClose]);
-
-  return createPortal(
-    <div className='fixed inset-0 z-[100]' onClick={onClose}>
-      <div className='absolute inset-0 bg-transparent' />
-      <div
-        className='absolute w-80 rounded-lg border border-gray-200 bg-white shadow-xl'
-        style={{ left, top }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className='flex items-center justify-between border-b border-gray-200 p-3'>
-          <h3 className='text-sm font-semibold'>
-            댓글 — 스크립트 #{target.script.id}
-          </h3>
-          <button
-            onClick={onClose}
-            className='rounded p-1 text-gray-500 hover:bg-gray-100'
-          >
-            닫기
-          </button>
-        </div>
-
-        <div className='max-h-60 space-y-3 overflow-y-auto p-3'>
-          {comments.length === 0 ? (
-            <p className='text-sm text-gray-500'>아직 댓글이 없습니다.</p>
-          ) : (
-            comments.map((c) => (
-              <div key={c.id} className='text-sm'>
-                <p className='font-semibold text-gray-800'>
-                  사용자 {c.userId}
-                  <span className='ml-2 text-xs font-normal text-gray-400'>
-                    {new Date(c.createdAt).toLocaleString()}
-                  </span>
-                </p>
-                <p className='mt-1 break-words text-gray-700'>{c.content}</p>
-              </div>
-            ))
-          )}
-        </div>
-
-        <div className='border-t border-gray-200 p-3'>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = e.target as HTMLFormElement;
-              const content = (
-                f.elements.namedItem('comment') as HTMLInputElement
-              ).value;
-              console.log('post comment', {
-                scriptId: target.script.id,
-                content,
-              });
-              f.reset();
-            }}
-          >
-            <input
-              name='comment'
-              placeholder='댓글 작성...'
-              className='w-full rounded border border-gray-300 p-2 text-sm'
-            />
-            <button className='mt-2 w-full rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700'>
-              등록
-            </button>
-          </form>
-        </div>
-      </div>
-    </div>,
-    document.body
-  );
-}
 
 // duration(초)을 "O분 O초" 문자열로 변환
 const formatDuration = (seconds: number): string => {
@@ -142,6 +34,7 @@ const formatDuration = (seconds: number): string => {
 const ReportDetail = () => {
   const { meetingId } = useParams<{ meetingId: string }>();
   const [openComments, setOpenComments] = useState<OpenCommentsState>(null);
+  const [activeScriptId, setActiveScriptId] = useState<number | undefined>(undefined);
 
   const {
     data: reportData,
@@ -156,19 +49,32 @@ const ReportDetail = () => {
     error: transcriptError,
     loadNextPage,
     pageInfo,
+    goToPage,
   } = useReportScript(meetingId);
 
   const { deleteReport, isDeleting } = useDeleteReport();
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
-  const [isSharing, setIsSharing] = useState(false);
+  const { grant, isGranting } = useShareReport();
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
   const addToast = useToastStore((state) => state.addToast);
+  const { showSuccess, showError } = useToast();
 
   // 비디오 시간 이동 상태
   const [jumpTime, setJumpTime] = useState<number | null>(null);
 
   const isLoading = isLoadingDetail || isLoadingTranscriptFirstPage;
   const error = detailError || transcriptError;
+
+  // 댓글 데이터 로딩 훅 (팝오버 열릴 때만 활성화)
+  const commentsEnabled = !!openComments && !!meetingId;
+  const openScriptId = openComments ? String(openComments.script.id) : '';
+  const { data: commentData, addComment, isCreating } = useScriptComments(
+    meetingId ?? '',
+    openScriptId,
+    commentsEnabled
+  );
 
   // 로딩 및 에러 UI
   if (isLoading) {
@@ -190,70 +96,45 @@ const ReportDetail = () => {
   // 삭제 버튼 핸들러 (헤더에서 사용)
   const handleDeleteClick = async () => {
     if (!meetingId || isDeleting) return;
-
-    await deleteReport(meetingId);
+    setShowDeleteModal(true);
   };
 
-  // 링크 공유 버튼 핸들러
-  const handleShareClick = async () => {
+  // 공유 버튼 클릭 시: 공유 모달 열기 (API 연동 없음)
+  const handleShareClick = () => {
     if (!meetingId) {
       addToast({ type: 'error', message: '미팅 ID를 찾을 수 없습니다.' });
       return;
     }
-    if (isSharing) return;
-    if (!navigator.clipboard) {
-      addToast({
-        type: 'error',
-        message: '이 브라우저에서는 클립보드 복사를 지원하지 않습니다.',
-      });
-      return;
-    }
+    setIsShareModalOpen(true);
+  };
 
-    setIsSharing(true);
+  const handleShareSubmit = async (payload: { email: string; permission: 'VIEWER' | 'EDITOR' }) => {
+    if (!meetingId || isGranting) return;
     try {
-      // 추후 API 연동 예정
-      // const response = await shareReport(meetingId);
-
-      const mockApiCall = () =>
-        new Promise<{ success: boolean; content: { shareUrl: string } }>(
-          (resolve) => {
-            setTimeout(() => {
-              resolve({
-                success: true,
-                content: {
-                  shareUrl: window.location.href,
-                },
-              });
-            }, 500);
-          }
-        );
-
-      const response = await mockApiCall();
-
-      if (response.success && response.content) {
-        await navigator.clipboard.writeText(response.content.shareUrl);
-        addToast({
-          message: '링크가 복사되었습니다.',
-        });
-      } else {
-        addToast({
-          type: 'error',
-          message: '링크 공유에 실패했습니다.',
-        });
-      }
+      await grant(meetingId, payload);
+      showSuccess('공유가 완료되었습니다.');
+      setIsShareModalOpen(false);
     } catch (err: any) {
-      addToast({
-        type: 'error',
-        message: err.message || '알 수 없는 오류가 발생했습니다.',
-      });
-    } finally {
-      setIsSharing(false);
+      const msg = err?.response?.data?.message || err?.message || '공유에 실패했습니다.';
+      showError(msg);
     }
   };
 
   // 스크립트 클릭 핸들러
   const handleScriptClick = (startTimeInMs: number) => {
     setJumpTime(startTimeInMs / 1000);
+  };
+
+  // 비디오 재생 시간 업데이트 → 스크립트 자동 동기화
+  const handleVideoTimeUpdate = (currentTimeSec: number) => {
+    if (!scripts || scripts.length === 0) return;
+    const tMs = Math.floor(currentTimeSec * 1000);
+    const current = scripts.find(
+      (s) => s.startTime <= tMs && tMs < s.endTime
+    );
+    if (current && current.id !== activeScriptId) {
+      setActiveScriptId(current.id);
+    }
   };
 
   return (
@@ -263,7 +144,7 @@ const ReportDetail = () => {
         // presenter={reportData.presenter}
         date={new Date(reportData.createdAt).toLocaleString()}
         duration={formatDuration(reportData.duration)}
-        isSharing={isSharing}
+        isSharing={isGranting}
         onShareClick={handleShareClick}
         isDeleting={isDeleting}
         onDeleteClick={handleDeleteClick}
@@ -275,7 +156,8 @@ const ReportDetail = () => {
           <ReportVideo
             videoUrl={reportData.videoUrl}
             title={reportData.name}
-            jumpTime={jumpTime}
+          jumpTime={jumpTime}
+          onTimeUpdate={handleVideoTimeUpdate}
           />
         </div>
 
@@ -291,6 +173,7 @@ const ReportDetail = () => {
         {/* 스크립트 리스트 */}
         <div className='lg:col-span-2'>
           <ReportScriptList
+            key={pageInfo?.currentPage}
             scripts={scripts || []}
             isLoading={isLoadingTranscriptNextPage}
             // error={transcriptError}
@@ -299,16 +182,89 @@ const ReportDetail = () => {
             onLoadMore={loadNextPage}
             hasMore={!pageInfo?.last}
             onOpenComments={(payload) => setOpenComments(payload)}
+            activeScriptId={openComments?.script.id ?? activeScriptId}
           />
         </div>
+        {/* 페이지네이션 바 */}
+        {pageInfo && pageInfo.totalPages > 0 && (
+          <div className='lg:col-span-2'>
+            <div className='mt-4 flex justify-center'>
+              <nav className='flex items-center gap-2'>
+                {Array.from({ length: pageInfo.totalPages }, (_, idx) => {
+                  const page = idx + 1;
+                  const isActive = pageInfo.currentPage === page;
+                  return (
+                    <button
+                      key={page}
+                      onClick={() => goToPage(page)}
+                      disabled={
+                        isActive ||
+                        isLoadingTranscriptFirstPage ||
+                        isLoadingTranscriptNextPage
+                      }
+                      className={`inline-flex h-8 min-w-8 items-center justify-center rounded border px-3 text-sm ${
+                        isActive
+                          ? 'border-blue-600 bg-blue-600 text-white'
+                          : 'border-gray-300 bg-white text-gray-700'
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          </div>
+        )}
       </div>
 
       {openComments && (
         <CommentPopover
           target={openComments}
           onClose={() => setOpenComments(null)}
-          comments={DUMMY_COMMENTS} // 실제로는 useScriptComments(openComments.script.id) 결과
+          comments={commentData?.comments ?? []}
+          onSubmit={addComment}
+          submitting={isCreating}
         />
+      )}
+
+      <ShareReportModal
+        open={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        onSubmit={handleShareSubmit}
+        submitting={isGranting}
+        reportId={meetingId!}
+      />
+
+      {showDeleteModal && (
+        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50'>
+          <section className='m-6 w-full max-w-md rounded-2xl border border-meethub-blue bg-white p-8'>
+            <div className='text-center'>
+              <h3 className='mb-4 text-lg font-bold text-black'>회의록 삭제</h3>
+              <p className='mb-6 text-gray-600'>정말로 삭제하시겠습니까?<br/>삭제 후에는 복구할 수 없습니다.</p>
+              <div className='flex space-x-3'>
+                <button
+                  onClick={() => setShowDeleteModal(false)}
+                  className='flex-1 rounded-md bg-gray-300 px-6 py-3 font-medium text-black shadow-md transition-colors duration-200 hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-opacity-50'
+                  disabled={isDeleting}
+                >
+                  취소
+                </button>
+                <button
+                  onClick={async () => {
+                    if (!meetingId || isDeleting) return;
+                    const ok = await deleteReport(meetingId, { skipConfirm: true });
+                    if (ok) setShowDeleteModal(false);
+                  }}
+                  className='flex-1 rounded-md bg-red-500 px-6 py-3 font-medium text-white shadow-md transition-colors duration-200 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-opacity-50 disabled:opacity-70'
+                  disabled={isDeleting}
+                >
+                  삭제하기
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );
