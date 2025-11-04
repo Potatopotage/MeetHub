@@ -28,6 +28,10 @@ function Meeting() {
   const hostId = useMeetingStore((s) => s.hostId);
   const isHost = myUserId === hostId;
 
+  // 자막 토글 상태
+  const [captionsOn, setCaptionsOn] = useState(false);
+  const onToggleCaptions = () => setCaptionsOn((prev) => !prev);
+
   // URL 접근 로직
   useEffect(() => {
     if (!roomId) return;
@@ -62,7 +66,7 @@ function Meeting() {
           </div>
         </div>
         <div className='fixed bottom-0 left-0 right-0 z-50 bg-gray-900/80 backdrop-blur-sm'>
-          <HostControlBar />
+          <HostControlBar captionsOn={captionsOn} onToggleCaptions={onToggleCaptions} />
         </div>
       </div>
     );

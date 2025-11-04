@@ -164,9 +164,7 @@ function MeetingList() {
     const currentFiles = folderFiles?.[folder.id];
     // 현재 폴더에 파일이 있는지 여부
     const hasFiles =
-      filesLoaded &&
-      Array.isArray(currentFiles) &&
-      currentFiles.length > 0;
+      filesLoaded && Array.isArray(currentFiles) && currentFiles.length > 0;
     // 현재 폴더에 자식 폴더나 파일이 있는지 여부
     const hasChildren = childFolders.length > 0 || hasFiles;
 
@@ -277,7 +275,7 @@ function MeetingList() {
                   }
                 }}
                 className='mr-2 flex items-center text-left hover:bg-gray-50 disabled:hover:bg-transparent'
-                disabled={!hasChildren}
+                // disabled={!hasChildren}
                 draggable={false}
                 onMouseDown={(e) => e.stopPropagation()}
               >
@@ -302,7 +300,9 @@ function MeetingList() {
               >
                 <path d='M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z' />
               </svg>
-              <span className='flex-1 font-medium'>{folder.name || '이름 없음'}</span>
+              <span className='flex-1 font-medium'>
+                {folder.name || '이름 없음'}
+              </span>
               {maxDepthWarning === folder.id && isEditMode && (
                 <span className='ml-2 text-xs font-semibold text-red-600'>
                   최대 깊이 제한입니다.
@@ -384,7 +384,9 @@ function MeetingList() {
                     );
                   })}
                 {/* 파일 목록 */}
-                {filesLoaded && Array.isArray(currentFiles) && currentFiles.length > 0
+                {filesLoaded &&
+                Array.isArray(currentFiles) &&
+                currentFiles.length > 0
                   ? currentFiles.map((file) => {
                       if (!file || !file.id) return null;
                       return (
@@ -404,7 +406,9 @@ function MeetingList() {
                                 clipRule='evenodd'
                               />
                             </svg>
-                            <span className='text-sm'>{file.name || '이름 없음'}</span>
+                            <span className='text-sm'>
+                              {file.name || '이름 없음'}
+                            </span>
                           </div>
                           <button
                             onClick={(e) => {
@@ -414,7 +418,10 @@ function MeetingList() {
                                   openFileEditModal(file.id, file.name || '');
                                 }
                               } catch (error) {
-                                console.error('Open file edit modal error:', error);
+                                console.error(
+                                  'Open file edit modal error:',
+                                  error
+                                );
                               }
                             }}
                             className='rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100'
@@ -430,7 +437,10 @@ function MeetingList() {
                                   openFileMoveModal(file.id);
                                 }
                               } catch (error) {
-                                console.error('Open file move modal error:', error);
+                                console.error(
+                                  'Open file move modal error:',
+                                  error
+                                );
                               }
                             }}
                             className='rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100'

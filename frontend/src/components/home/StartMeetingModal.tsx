@@ -97,6 +97,7 @@ function StartMeetingModal({
                       serverUrl: result.serverUrl,
                       token: result.token,
                     });
+                    onClose();
                     navigate(`/meeting?roomId=${result.roomId}`);
                   }
                 } finally {

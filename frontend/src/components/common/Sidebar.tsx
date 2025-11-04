@@ -39,14 +39,12 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
   }, []);
 
   const handleOpenStartModal = () => setIsStartModalOpen(true);
-  const handleCloseStartModal = () => setIsStartModalOpen(false);
+  const handleCloseStartModal = () => {
+    setIsStartModalOpen(false);
+    setIsSubmitting(false);
+  };
   const handleStartMeetingSubmit = async () => {
     setIsSubmitting(true);
-    try {
-      setIsStartModalOpen(false);
-    } finally {
-      setIsSubmitting(false);
-    }
   };
 
   // 회의 입장 모달 관리
