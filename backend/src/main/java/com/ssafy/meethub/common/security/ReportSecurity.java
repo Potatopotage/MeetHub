@@ -1,8 +1,7 @@
 package com.ssafy.meethub.common.security;
 
 import com.ssafy.meethub.common.domain.Permission;
-import com.ssafy.meethub.report.repository.ReportRepository;
-import com.ssafy.meethub.report.repository.ReportShareRepository;
+import com.ssafy.meethub.report.service.ReportPermissionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -10,22 +9,13 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ReportSecurity {
 
-    private final ReportRepository reportRepository;
-    private final ReportShareRepository reportShareRepository;
+    private final ReportPermissionService reportPermissionService;
 
     public boolean canAccess(Long reportId, Long userId) {
-        return isOwner(reportId, userId)
-                || reportShareRepository.existsByReportIdAndUserId(reportId, userId);
+        return reportPermissionService.getPermission(reportId, userId) != null;
     }
 
     public boolean canEdit(Long reportId, Long userId) {
-        return isOwner(reportId, userId)
-                || reportShareRepository.existsByReportIdAndUserIdAndPermission(
-                reportId, userId, Permission.EDITOR
-        );
-    }
-
-    private boolean isOwner(Long reportId, Long userId) {
-        return reportRepository.isOwner(reportId, userId);
+        return reportPermissionService.getPermission(reportId, userId) == Permission.EDITOR;
     }
 }

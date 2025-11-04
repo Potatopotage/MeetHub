@@ -25,15 +25,16 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
             FROM record_file r
             JOIN record_file_share s
             ON r.id = s.record_file_id
-            WHERE r.folder_id = :folderId AND s.user_id = :userId
+            WHERE r.folder_id = :folderId AND s.user_id = :userId AND r.is_deleted = false
             UNION ALL
             SELECT r.*
             FROM record_file r
             JOIN folder f
             ON r.folder_id = f.id
-            WHERE r.folder_id = :folderId AND f.user_id = :userId;
+            WHERE r.folder_id = :folderId AND f.user_id = :userId AND r.is_deleted = false;
             """, nativeQuery = true)
-    List<Report> findAllByFolderIdAndUserId(@Param("folderId") Long folderId, @Param("userId") Long userId);
+    List<Report> findAllByFolderIdAndUserIdAndIsDeletedFalse(@Param("folderId") Long folderId,
+                                                             @Param("userId") Long userId);
 
     @Query("""
             SELECT r.id

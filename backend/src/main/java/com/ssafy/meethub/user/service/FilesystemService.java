@@ -102,7 +102,7 @@ public class FilesystemService {
     @Transactional(readOnly = true)
     @PreAuthorize("@filesystemSecurity.canAccess(#folderId, #userId)")
     public List<FileResponse> readFiles(Long userId, Long folderId) {
-        return reportRepository.findAllByFolderIdAndUserId(folderId, userId).stream()
+        return reportRepository.findAllByFolderIdAndUserIdAndIsDeletedFalse(folderId, userId).stream()
                 .map(report -> FileResponse.builder()
                         .id(report.getId())
                         .name(report.getName())
