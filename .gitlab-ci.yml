@@ -109,8 +109,8 @@ promote:
   script:
     - echo "🚀 Switching Production traffic to Green path..."
     # 1. 현재 Blue/Green 경로 정보 가져오기
-    - CURRENT_BLUE_PATH=$(aws ssm get-parameter --name "${SSM_BLUE_PATH_PARAM}" --query "Parameter.Value" --output text)
-    - CURRENT_GREEN_PATH=$(aws ssm get-parameter --name "${SSM_GREEN_PATH_PARAM}" --query "Parameter.Value" --output text)
+    - CURRENT_BLUE_PATH=$(aws ssm get-parameter --name "${SSM_BLUE_PATH_PARAM}" --region us-west-2 --query "Parameter.Value" --output text)
+    - CURRENT_GREEN_PATH=$(aws ssm get-parameter --name "${SSM_GREEN_PATH_PARAM}" --region us-west-2 --query "Parameter.Value" --output text)
     
     # 2. Primary 배포의 오리진 경로를 Green 경로로 업데이트
     # CloudFront 배포 업데이트는 시간이 다소 소요됩니다.
