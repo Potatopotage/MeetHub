@@ -1,4 +1,4 @@
-import MainLayout from '../layout/MainLayout';
+import MainLayout from '../layout/common/MainLayout';
 import MeetingList from '../components/home/MeetingList';
 
 const Home = () => {

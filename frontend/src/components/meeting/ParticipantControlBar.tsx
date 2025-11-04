@@ -32,28 +32,36 @@ function ParticipantControlBar() {
     setIsMuted(!next);
   };
 
-  const { buttonProps } = useDisconnectButton({ stopTracks: true });
+  const { buttonProps: rawButtonProps } = useDisconnectButton({
+    stopTracks: true,
+  });
+
+  const {
+    onClick: livekitOnClick,
+    stopTracks,
+    ...disconnectProps
+  } = rawButtonProps;
 
   const clear = useMeetingStore((s) => s.clear);
 
   const handleClick = async () => {
-    await buttonProps.onClick?.();
+    await livekitOnClick?.();
     clear();
     navigate('/');
   };
 
   return (
-    <div className='h-16 bg-gray-800 px-3 py-3 md:h-auto md:px-6'>
+    <div className='h-16 bg-black px-3 py-3 md:h-auto md:px-6'>
       <div className='mx-auto flex h-full max-w-6xl items-center'>
         <div className='flex w-full items-center justify-between gap-2'>
           <div className='flex flex-1 items-center justify-center space-x-1 overflow-x-auto md:space-x-4'>
-            <button className='flex h-9 w-9 items-center justify-center rounded-full border border-gray-600 transition-colors hover:bg-gray-700 md:h-10 md:w-10'>
+            <button className='flex h-9 w-9 items-center justify-center rounded-full border border-gray-600 bg-gray-800 transition-colors hover:bg-gray-700 md:h-10 md:w-10'>
               <ClosedCaption className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
             </button>
             {/* 마이크 버튼 */}
             <button
               onClick={handleMuteToggle}
-              className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
+              className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 bg-gray-800 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
               disabled={!room}
             >
               {!isMuted ? (
@@ -68,7 +76,7 @@ function ParticipantControlBar() {
 
             {/* id 공유 버튼 */}
             <button
-              className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-colors hover:bg-gray-700 md:h-10 md:w-10'
+              className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-gray-800 transition-colors hover:bg-gray-700 md:h-10 md:w-10'
               onClick={() => setIsModalOpen(true)}
             >
               <Upload className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
@@ -82,6 +90,7 @@ function ParticipantControlBar() {
             />
             {/* 회의 화면 종료 버튼*/}
             <button
+              {...disconnectProps}
               onClick={handleClick}
               className='flex h-9 w-9 items-center justify-center rounded-full bg-red-600 transition-colors hover:bg-red-700 md:h-10 md:w-10'
             >

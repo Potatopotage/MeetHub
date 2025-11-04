@@ -23,7 +23,7 @@ function App() {
           <Route path='/userinfo' element={<UserInfo/>}></Route>
           {/* meeting 페이지 라우터 */}
           <Route path='/meeting' element={<Meeting />} />
-          {/* 회의 리포터 */}
+          {/* 회의 리포트 라우터 */}
           <Route path='/reports/:meetingId' element={<Report />} />
         </Routes>
       </BrowserRouter>

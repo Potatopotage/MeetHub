@@ -34,7 +34,8 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
     loadUserFromStorage();
     const handler = () => loadUserFromStorage();
     window.addEventListener('profileUpdated', handler as EventListener);
-    return () => window.removeEventListener('profileUpdated', handler as EventListener);
+    return () =>
+      window.removeEventListener('profileUpdated', handler as EventListener);
   }, []);
 
   const handleOpenStartModal = () => setIsStartModalOpen(true);
