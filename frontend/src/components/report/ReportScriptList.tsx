@@ -12,6 +12,7 @@ interface ReportScriptListProps {
     script: ScriptItemDetail;
     rect: DOMRect;
   }) => void;
+  activeScriptId?: number;
 }
 
 function ReportScriptList({
@@ -22,6 +23,7 @@ function ReportScriptList({
   // onLoadMore,
   // hasMore,
   onOpenComments,
+  activeScriptId,
 }: ReportScriptListProps) {
   // 더미데이터 확인
   if (!scripts || scripts.length === 0) {
@@ -79,6 +81,7 @@ function ReportScriptList({
             script={script}
             onScriptClick={onScriptClick}
             onOpenComments={onOpenComments}
+            activeScriptId={activeScriptId}
           />
         ))}
       </div>

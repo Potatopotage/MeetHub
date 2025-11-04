@@ -1,4 +1,5 @@
 import type { ScriptItemDetail } from '../../types/report';
+import { useEffect, useRef } from 'react';
 import { MessageSquareDot, MessageSquarePlus } from 'lucide-react';
 
 const formatMsToTime = (ms: number) => {
@@ -17,13 +18,26 @@ interface ReportScriptItemProps {
     script: ScriptItemDetail;
     rect: DOMRect;
   }) => void;
+  activeScriptId?: number;
 }
 
 function ReportScriptItem({
   script,
   onScriptClick,
   onOpenComments,
+  activeScriptId,
 }: ReportScriptItemProps) {
+  const isActive = activeScriptId === script.id;
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (isActive) {
+      containerRef.current?.scrollIntoView({
+        block: 'center',
+        behavior: 'smooth',
+      });
+    }
+  }, [isActive]);
   const handleCardClick = () => {
     // 카드 전체 클릭 → 비디오 시간 이동
     onScriptClick(script.startTime);
@@ -38,6 +52,7 @@ function ReportScriptItem({
 
   return (
     <div
+      ref={containerRef}
       role='button'
       tabIndex={0}
       onClick={handleCardClick}
@@ -47,7 +62,9 @@ function ReportScriptItem({
           handleCardClick();
         }
       }}
-      className='px-5.5 cursor-pointer rounded-lg py-3.5 transition-colors hover:bg-gray-100'
+      className={`px-5.5 cursor-pointer rounded-lg py-3.5 transition-colors ${
+        isActive ? '' : 'hover:bg-gray-100'
+      }`}
       title='클릭하면 해당 시점으로 이동합니다'
     >
       {/* 상단 행: 좌측(화자/시간) ↔ 우측(댓글 아이콘) */}
@@ -85,7 +102,15 @@ function ReportScriptItem({
       </div>
 
       {/* 본문 */}
-      <p className='mt-1 text-gray-700'>{script.content}</p>
+      <p className={`mt-1 ${isActive ? 'font-semibold' : 'text-gray-700'}`}>
+        {isActive ? (
+          <span className='inline-block rounded bg-yellow-300 px-1'>
+            {script.content}
+          </span>
+        ) : (
+          script.content
+        )}
+      </p>
     </div>
   );
 }

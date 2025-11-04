@@ -23,6 +23,7 @@ export interface ShareContent {
 export interface CommentDetail {
   id: number;
   userId: number;
+  userName: string;
   isSolved: boolean;
   content: string;
   createdAt: string;
@@ -57,4 +58,12 @@ export interface PaginationInfo {
 // 스크립트 조회 API 응답 타입
 export interface ScriptPageContent extends PaginationInfo {
   content: ScriptItemDetail[];
+}
+
+// 권한 조회 API 응답 타입
+export interface PermissionsResponse {
+  id: number;
+  userId: number;
+  userName: string;
+  permission: string;
 }
