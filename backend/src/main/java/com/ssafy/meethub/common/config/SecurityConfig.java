@@ -60,7 +60,7 @@ public class SecurityConfig {
                         "/auth/refresh",
                         "/auth/check-email"
                 ).permitAll()
-                .requestMatchers(HttpMethod.GET, "/actuator/prometheus").permitAll()
+                .requestMatchers(HttpMethod.GET, "/actuator/prometheus","/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/reports").permitAll()
                 .anyRequest()
                 .authenticated();
