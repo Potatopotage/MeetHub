@@ -89,8 +89,9 @@ trigger_deployment_job:
     - job: build-backend
       artifacts: true
   script:
-    - >
-      curl -X POST "https://k13s103.p.ssafy.io/jenkins/job/meethub/build?token=deploygogo"
+    - | 
+      CRUMB=$(curl -s -u "admin:$JENKINS_DEPLOY_TOKEN" "https://k13s103.p.ssafy.io/jenkins/crumbIssuer/api/xml?xpath=concat(//crumbRequestField,%22:%22,//crumb)")
+      curl -X POST -u "admin:$JENKINS_DEPLOY_TOKEN" -H "$CRUMB" "https://k13s103.p.ssafy.io/jenkins/job/meethub/build?token=deploygogo"
   rules:
     - if: '$CI_COMMIT_BRANCH == "product"'
 
