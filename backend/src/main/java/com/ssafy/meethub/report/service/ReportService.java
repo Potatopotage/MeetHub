@@ -4,6 +4,7 @@ import com.ssafy.meethub.common.exception.BusinessException;
 import com.ssafy.meethub.meeting.model.RoomInfo;
 import com.ssafy.meethub.meeting.service.MeetingService;
 import com.ssafy.meethub.report.dto.request.CommentRequest;
+import com.ssafy.meethub.report.dto.request.CommentSolveRequest;
 import com.ssafy.meethub.report.dto.request.CreateReportRequest;
 import com.ssafy.meethub.report.dto.request.ReportShareRequest;
 import com.ssafy.meethub.report.dto.request.UpdatePermissionRequest;
@@ -183,8 +184,7 @@ public class ReportService {
     @Transactional(readOnly = true)
     @PreAuthorize("@reportSecurity.canAccess(#reportId, #userId)")
     public List<CommentResponse> getAllComments(Long userId, Long reportId, Long scriptId) {
-        validateReport(reportId);
-        validateScript(scriptId);
+        validateReportScript(reportId, scriptId);
 
         List<Comment> comments = commentRepository.findAllWithUserByScriptIdAndIsDeletedFalse(scriptId);
         return comments.stream()
@@ -195,8 +195,7 @@ public class ReportService {
     @Transactional
     @PreAuthorize("@reportSecurity.canEdit(#reportId, #userId)")
     public void createComment(Long userId, Long reportId, Long scriptId, CommentRequest request) {
-        validateReport(reportId);
-        validateScript(scriptId);
+        validateReportScript(reportId, scriptId);
 
         User user = userService.getReferenceById(userId);
         Comment comment = Comment.create(request.content(), scriptId, user);
@@ -207,15 +206,23 @@ public class ReportService {
     @PreAuthorize("@reportSecurity.canEdit(#reportId, #userId)")
     public void updateComment(Long userId, Long reportId, Long commentId, CommentRequest request) {
         validateReport(reportId);
-        Comment comment = validateComment(commentId, userId);
+        Comment comment = validateCommentOwner(reportId, commentId, userId);
         comment.updateContent(request);
+    }
+
+    @Transactional
+    @PreAuthorize("@reportSecurity.canEdit(#reportId, #userId)")
+    public void updateCommentSolve(Long userId, Long reportId, Long commentId, CommentSolveRequest request) {
+        validateReport(reportId);
+        Comment comment = validateCommentOwner(reportId, commentId, userId);
+        comment.updateSolved(request);
     }
 
     @Transactional
     @PreAuthorize("@reportSecurity.canEdit(#reportId, #userId)")
     public void deleteComment(Long userId, Long reportId, Long commentId) {
         validateReport(reportId);
-        Comment comment = validateComment(commentId, userId);
+        Comment comment = validateCommentOwner(reportId, commentId, userId);
         comment.delete();
     }
 
@@ -245,15 +252,20 @@ public class ReportService {
         }
     }
 
-    private void validateScript(Long scriptId) {
-        if (!scriptRepository.existsByIdAndIsDeletedFalse(scriptId)) {
-            throw new BusinessException(ReportErrorCode.SCRIPT_NOT_FOUND);
+    private void validateReportScript(Long reportId, Long scriptId) {
+        validateReport(reportId);
+        Script script = scriptRepository.findByIdAndIsDeletedFalse(scriptId)
+                .orElseThrow(() -> new BusinessException(ReportErrorCode.SCRIPT_NOT_FOUND));
+        if (!Objects.equals(script.getReportId(), reportId)) {
+            throw new BusinessException(ReportErrorCode.INVALID_SCRIPT_FOR_REPORT);
         }
     }
 
-    private Comment validateComment(Long commentId, Long userId) {
+    private Comment validateCommentOwner(Long reportId, Long commentId, Long userId) {
         Comment comment = commentRepository.findByIdAndIsDeletedFalse(commentId)
                 .orElseThrow(() -> new BusinessException(ReportErrorCode.COMMENT_NOT_FOUND));
+
+        validateReportScript(reportId, comment.getScriptId());
 
         if (!Objects.equals(comment.getUser().getId(), userId)) {
             throw new BusinessException(ReportErrorCode.NOT_COMMENT_OWNER);
