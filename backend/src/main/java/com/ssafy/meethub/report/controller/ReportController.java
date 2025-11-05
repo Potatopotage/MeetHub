@@ -4,6 +4,7 @@ import com.ssafy.meethub.common.response.ApiResponse;
 import com.ssafy.meethub.common.response.PageResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import com.ssafy.meethub.report.dto.request.CommentRequest;
+import com.ssafy.meethub.report.dto.request.CommentSolveRequest;
 import com.ssafy.meethub.report.dto.request.CreateReportRequest;
 import com.ssafy.meethub.report.dto.request.ReportShareRequest;
 import com.ssafy.meethub.report.dto.request.UpdatePermissionRequest;
@@ -140,7 +141,7 @@ public class ReportController implements ReportApi {
     }
 
     @PostMapping("/{reportId}/scripts/{scriptId}/comments")
-    public ResponseEntity<ApiResponse<Void>> createComments(
+    public ResponseEntity<ApiResponse<Void>> createComment(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long reportId,
             @PathVariable Long scriptId,
@@ -150,7 +151,7 @@ public class ReportController implements ReportApi {
     }
 
     @PutMapping("/{reportId}/comments/{commentId}")
-    public ResponseEntity<ApiResponse<Void>> updateComments(
+    public ResponseEntity<ApiResponse<Void>> updateComment(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long reportId,
             @PathVariable Long commentId,
@@ -159,8 +160,18 @@ public class ReportController implements ReportApi {
         return ResponseEntity.ok(ApiResponse.success("댓글 수정을 완료하였습니다."));
     }
 
+    @PutMapping("/{reportId}/comments/{commentId}/solved")
+    public ResponseEntity<ApiResponse<Void>> updateCommentSolved(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long commentId,
+            @Valid @RequestBody CommentSolveRequest request) {
+        reportService.updateCommentSolve(userDetails.getUserId(), reportId, commentId, request);
+        return ResponseEntity.ok(ApiResponse.success("댓글 해결여부 수정을 완료하였습니다."));
+    }
+
     @DeleteMapping("/{reportId}/comments/{commentId}")
-    public ResponseEntity<ApiResponse<Void>> deleteComments(
+    public ResponseEntity<ApiResponse<Void>> deleteComment(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long reportId,
             @PathVariable Long commentId) {

@@ -2,6 +2,7 @@ package com.ssafy.meethub.report.entity;
 
 import com.ssafy.meethub.common.domain.BaseEntity;
 import com.ssafy.meethub.report.dto.request.CommentRequest;
+import com.ssafy.meethub.report.dto.request.CommentSolveRequest;
 import com.ssafy.meethub.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -54,5 +55,9 @@ public class Comment extends BaseEntity {
 
     public void updateContent(CommentRequest request) {
         this.content = request.content();
+    }
+
+    public void updateSolved(CommentSolveRequest request) {
+        this.isSolved = request.isSolved();
     }
 }

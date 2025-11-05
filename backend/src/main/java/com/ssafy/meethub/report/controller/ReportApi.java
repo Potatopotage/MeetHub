@@ -4,6 +4,7 @@ import com.ssafy.meethub.common.response.ApiResponse;
 import com.ssafy.meethub.common.response.PageResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import com.ssafy.meethub.report.dto.request.CommentRequest;
+import com.ssafy.meethub.report.dto.request.CommentSolveRequest;
 import com.ssafy.meethub.report.dto.request.CreateReportRequest;
 import com.ssafy.meethub.report.dto.request.ReportShareRequest;
 import com.ssafy.meethub.report.dto.request.UpdatePermissionRequest;
@@ -106,7 +107,7 @@ public interface ReportApi {
 
     @Operation(summary = "댓글 생성 API", description = "댓글을 생성합니다.")
     @SecurityRequirement(name = "bearerAuth")
-    ResponseEntity<ApiResponse<Void>> createComments(
+    ResponseEntity<ApiResponse<Void>> createComment(
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long reportId,
             @PathVariable Long scriptId,
@@ -114,15 +115,23 @@ public interface ReportApi {
 
     @Operation(summary = "댓글 수정 API", description = "댓글을 수정합니다.")
     @SecurityRequirement(name = "bearerAuth")
-    ResponseEntity<ApiResponse<Void>> updateComments(
+    ResponseEntity<ApiResponse<Void>> updateComment(
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long reportId,
             @PathVariable Long commentId,
             @Valid @RequestBody CommentRequest request);
 
+    @Operation(summary = "댓글 해결여부 수정 API", description = "댓글 해결여부를 수정합니다.")
+    @SecurityRequirement(name = "bearerAuth")
+    ResponseEntity<ApiResponse<Void>> updateCommentSolved(
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long reportId,
+            @PathVariable Long commentId,
+            @Valid @RequestBody CommentSolveRequest request);
+
     @Operation(summary = "댓글 삭제 API", description = "댓글을 삭제합니다.")
     @SecurityRequirement(name = "bearerAuth")
-    ResponseEntity<ApiResponse<Void>> deleteComments(
+    ResponseEntity<ApiResponse<Void>> deleteComment(
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long reportId,
             @PathVariable Long commentId);
