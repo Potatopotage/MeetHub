@@ -19,30 +19,30 @@ export const useFolderMake = (onFolderCreated?: () => void | Promise<void>) => {
       return;
     }
 
-    // 루트 폴더 찾기 (parentId가 null인 폴더)
-    let rootFolderId: number | null = null;
+    setIsCreating(true);
     try {
-      const response: ApiResponse<Folder[]> = await getFolders();
-      if (response.success && response.content) {
-        const rootFolder = response.content.find(
-          (folder) => folder.parentId === null
-        );
-        if (rootFolder) {
-          rootFolderId = rootFolder.id;
+      // 루트 폴더 찾기 (parentId가 null인 폴더)
+      let rootFolderId: number | null = null;
+      try {
+        const response: ApiResponse<Folder[]> = await getFolders();
+        if (response.success && response.content) {
+          const rootFolder = response.content.find(
+            (folder) => folder.parentId === null
+          );
+          if (rootFolder) {
+            rootFolderId = rootFolder.id;
+          }
         }
+      } catch (error) {
+        console.error('폴더 목록 조회 실패:', error);
       }
-    } catch (error) {
-      console.error('폴더 목록 조회 실패:', error);
-    }
 
-    // 루트 폴더가 없으면 생성 필요하지만, 일단 루트 폴더를 parentId로 설정
-    const folderData: CreateFolderRequest = {
-      parentId: rootFolderId,
-      name: newFolderName.trim(),
-    };
+      // 루트 폴더가 없으면 생성 필요하지만, 일단 루트 폴더를 parentId로 설정
+      const folderData: CreateFolderRequest = {
+        parentId: rootFolderId,
+        name: newFolderName.trim(),
+      };
 
-    try {
-      setIsCreating(true);
       await createFolder(folderData);
       showSuccess('폴더가 생성되었습니다!');
       setNewFolderName('');
