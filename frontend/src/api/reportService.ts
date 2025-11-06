@@ -163,3 +163,105 @@ export const viewPermission = async (
 
   return response.data;
 };
+
+/**
+ * 회의록 공유 권한 수정 API
+ * @param reportId - 리포트 ID
+ * @param shareId - 공유 ID
+ * @param permission - 수정할 권한
+ *
+ */
+export const eidtPermission = async (
+  reportId: number,
+  shareId: number,
+  permission: string
+): Promise<ApiResponse<null>> => {
+  const url = `/reports/${reportId}/shares/${shareId}`;
+  const response = await apiClient.put<ApiResponse<null>>(url, {
+    permission: permission,
+  });
+
+  return response.data;
+};
+
+/**
+ * 회의록 공유 권한 삭제 API
+ * @param id - 리포트 ID
+ */
+export const deletePermission = async (
+  reportId: number,
+  shareId: number
+): Promise<ApiResponse<null>> => {
+  const url = `/reports/${reportId}/shares/${shareId}`;
+  const response = await apiClient.delete<ApiResponse<null>>(url);
+
+  return response.data;
+};
+
+/**
+ * 개별 스크립트 수정 API
+ * @param reportId - 리포트 ID
+ * @param scriptId - 수정할 스크립트의 ID
+ * @param content - 수정한 스크립트 내용
+ */
+export const editScript = async (
+  reportId: number,
+  scriptId: number,
+  content: string
+): Promise<ApiResponse<null>> => {
+  const url = `/reports/${reportId}/scripts/${scriptId}`;
+  const response = await apiClient.put<ApiResponse<null>>(url, { content });
+
+  return response.data;
+};
+
+/**
+ * 개별 댓글 수정 API
+ * @param reportId - 리포트 ID
+ * @param commentId - 수정할 댓글의 ID
+ * @param content - 수정한 댓글 내용
+ */
+export const editComment = async (
+  reportId: number,
+  commentId: number,
+  content: string
+): Promise<ApiResponse<null>> => {
+  const url = `/reports/${reportId}/scripts/${commentId}`;
+  const response = await apiClient.put<ApiResponse<null>>(url, { content });
+
+  return response.data;
+};
+
+/**
+ * 개별 댓글 삭제 API
+ * @param reportId - 리포트 ID
+ * @param commentId - 수정할 댓글의 ID
+ */
+export const deleteComment = async (
+  reportId: number,
+  commentId: number
+): Promise<ApiResponse<null>> => {
+  const url = `/reports/${reportId}/comments/${commentId}`;
+  const response = await apiClient.delete<ApiResponse<null>>(url);
+
+  return response.data;
+};
+
+/**
+ * 개별 해결 여부 수정 API
+ * @param reportId - 리포트 ID
+ * @param commentId - 수정할 댓글의 ID
+ * @param isSolved - 해결 여부
+ */
+export const editCommentSolved = async (
+  reportId: number,
+  commentId: number,
+  isSolved: boolean
+): Promise<ApiResponse<null>> => {
+  const url = `/reports/${reportId}/comments/${commentId}/solved`;
+  const response = await apiClient.put<ApiResponse<null>>(url, {
+    isSolved: isSolved,
+  });
+
+  return response.data;
+};

@@ -71,6 +71,14 @@ function useScriptComments(reportId: string, scriptId: string, enabled: boolean)
       }
       // 성공 시 목록 갱신
       refetch();
+      // 전역 이벤트로 알림 (아이콘 즉시 갱신 목적)
+      try {
+        window.dispatchEvent(
+          new CustomEvent('script-comment-added', {
+            detail: { reportId, scriptId },
+          })
+        );
+      } catch {}
       showSuccess('댓글이 등록되었습니다.');
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || '댓글 등록 중 오류가 발생했습니다.';

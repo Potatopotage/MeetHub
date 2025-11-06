@@ -55,7 +55,9 @@ function useReportScript(reportId: string | undefined) {
         }
       } catch (err: any) {
         console.error('useReportTranscript Error:', err);
-        setError(err.message);
+        const msg = (err as any)?.response?.data?.message;
+        const fallback = err?.message || '스크립트 목록을 불러오는 데 실패했습니다.';
+        setError(msg || fallback);
       } finally {
         setIsLoading(false);
         setIsFetchingNextPage(false);
@@ -76,7 +78,6 @@ function useReportScript(reportId: string | undefined) {
       if (!pageInfo) return;
       if (page === pageInfo.currentPage) return;
       if (page < 1 || page > pageInfo.totalPages) return;
-      setScripts([]);
       setCurrentPage(page);
     },
     [pageInfo]

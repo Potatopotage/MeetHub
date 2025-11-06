@@ -21,15 +21,17 @@ function useEditReport() {
 
         if (response.success) {
           console.log('Report updated successfully:', response.content);
-          addToast({ message: '수정이 완료되었습니다.' });
+
           return response.content;
         } else {
           throw new Error(response.message || '리포트 수정에 실패했습니다.');
         }
       } catch (err: any) {
         console.error('useEditReport Error:', err);
-        setError(err.message);
-        addToast({ type: 'error', message: `수정 실패: ${err.message}` });
+        const msg = (err as any)?.response?.data?.message;
+        const fallback = err?.message || '리포트 수정에 실패했습니다.';
+        setError(msg || fallback);
+        addToast({ type: 'error', message: msg || fallback });
       } finally {
         setIsEditing(false);
       }

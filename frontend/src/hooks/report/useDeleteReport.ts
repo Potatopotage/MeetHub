@@ -37,8 +37,10 @@ function useDeleteReport() {
         }
       } catch (err: any) {
         console.error('useDeleteReport Error:', err);
-        setError(err.message);
-        addToast({ type: 'error', message: `삭제 실패: ${err.message}` });
+        const msg = (err as any)?.response?.data?.message;
+        const fallback = err?.message || '리포트 삭제에 실패했습니다.';
+        setError(msg || fallback);
+        addToast({ type: 'error', message: msg || fallback });
         return false;
       } finally {
         setIsDeleting(false);

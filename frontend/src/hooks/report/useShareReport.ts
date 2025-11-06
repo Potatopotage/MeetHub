@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { validateEmail } from '../auth/useAuthValidation';
-import { viewPermission, grantPermission } from '../../api/reportService';
+import { viewPermission, grantPermission, deletePermission, eidtPermission } from '../../api/reportService';
 import type { PermissionsResponse } from '../../types/report';
 
 type Permission = 'VIEWER' | 'EDITOR';
@@ -29,6 +29,10 @@ export function useShareReport(defaults?: Partial<ShareFormData>) {
   const [permissionsError, setPermissionsError] = useState<string>('');
   const [isGranting, setIsGranting] = useState(false);
   const [grantError, setGrantError] = useState<string>('');
+  const [updatingShareId, setUpdatingShareId] = useState<number | null>(null);
+  const [updateError, setUpdateError] = useState<string>('');
+  const [deletingShareId, setDeletingShareId] = useState<number | null>(null);
+  const [deleteError, setDeleteError] = useState<string>('');
 
   // 권한 입력값 핸들러
   const handleInputChange = (field: keyof ShareFormData, value: string) => {
@@ -36,6 +40,31 @@ export function useShareReport(defaults?: Partial<ShareFormData>) {
 
     if (field === 'email') {
       setErrors((prev) => ({ ...prev, email: validateEmail(value) }));
+    }
+  };
+
+  // 권한 수정 API 호출
+  const updatePermission = async (
+    reportId: number | string,
+    shareId: number,
+    permission: Permission
+  ) => {
+    if (!reportId && reportId !== 0) return;
+    setUpdateError('');
+    setUpdatingShareId(shareId);
+    try {
+      const idNum = typeof reportId === 'string' ? Number(reportId) : reportId;
+      await eidtPermission(idNum, shareId, permission);
+      setPermissions((prev) =>
+        prev.map((p) => (p.id === shareId ? { ...p, permission } : p))
+      );
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message || err?.message || '권한 수정에 실패했습니다.';
+      setUpdateError(msg);
+      throw err;
+    } finally {
+      setUpdatingShareId(null);
     }
   };
 
@@ -90,12 +119,36 @@ export function useShareReport(defaults?: Partial<ShareFormData>) {
     try {
       const idNum = typeof reportId === 'string' ? Number(reportId) : reportId;
       await grantPermission(idNum, targetEmail, targetPermission);
+      resetForm();
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || '공유에 실패했습니다.';
+      const msg =
+        err?.response?.data?.message || err?.message || '공유에 실패했습니다.';
       setGrantError(msg);
       throw err;
     } finally {
       setIsGranting(false);
+    }
+  };
+
+  // 권한 삭제 API 호출
+  const removePermission = async (
+    reportId: number | string,
+    shareId: number
+  ) => {
+    if (!reportId && reportId !== 0) return;
+    setDeleteError('');
+    setDeletingShareId(shareId);
+    try {
+      const idNum = typeof reportId === 'string' ? Number(reportId) : reportId;
+      await deletePermission(idNum, shareId);
+      setPermissions((prev) => prev.filter((p) => p.id !== shareId));
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message || err?.message || '권한 삭제에 실패했습니다.';
+      setDeleteError(msg);
+      throw err;
+    } finally {
+      setDeletingShareId(null);
     }
   };
 
@@ -112,5 +165,11 @@ export function useShareReport(defaults?: Partial<ShareFormData>) {
     grant,
     isGranting,
     grantError,
+    updatePermission,
+    updatingShareId,
+    updateError,
+    removePermission,
+    deletingShareId,
+    deleteError,
   };
 }
