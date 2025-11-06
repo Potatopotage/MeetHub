@@ -40,6 +40,141 @@ h3 {
   scrollbar-width: none;
 }
 
+/* 사이드바 파티클 애니메이션 */
+.particles-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 오른쪽 끝 그라데이션 효과 */
+.particle-gradient {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: white;
+  border-radius: 50%;
+  opacity: 0.3;
+  right: -10px; /* 오른쪽에서 시작 */
+}
+
+.particle-1 {
+  top: 10%;
+  animation: floatLeft 4s ease-in-out infinite;
+  animation-delay: 0s;
+}
+
+.particle-2 {
+  top: 25%;
+  animation: floatLeft 5s ease-in-out infinite;
+  animation-delay: 0.5s;
+}
+
+.particle-3 {
+  top: 40%;
+  animation: floatLeft 4.5s ease-in-out infinite;
+  animation-delay: 1s;
+}
+
+.particle-4 {
+  top: 55%;
+  animation: floatLeft 5.5s ease-in-out infinite;
+  animation-delay: 1.5s;
+}
+
+.particle-5 {
+  top: 70%;
+  animation: floatLeft 4.2s ease-in-out infinite;
+  animation-delay: 2s;
+}
+
+.particle-6 {
+  top: 85%;
+  animation: floatLeft 5.2s ease-in-out infinite;
+  animation-delay: 2.5s;
+}
+
+.particle-7 {
+  top: 5%;
+  animation: floatLeft 4.3s ease-in-out infinite;
+  animation-delay: 0.2s;
+}
+
+.particle-8 {
+  top: 15%;
+  animation: floatLeft 5.3s ease-in-out infinite;
+  animation-delay: 0.7s;
+}
+
+.particle-9 {
+  top: 35%;
+  animation: floatLeft 4.7s ease-in-out infinite;
+  animation-delay: 1.2s;
+}
+
+.particle-10 {
+  top: 45%;
+  animation: floatLeft 5.7s ease-in-out infinite;
+  animation-delay: 1.7s;
+}
+
+.particle-11 {
+  top: 65%;
+  animation: floatLeft 4.4s ease-in-out infinite;
+  animation-delay: 2.2s;
+}
+
+.particle-12 {
+  top: 75%;
+  animation: floatLeft 5.4s ease-in-out infinite;
+  animation-delay: 2.7s;
+}
+
+.particle-13 {
+  top: 20%;
+  animation: floatLeft 4.6s ease-in-out infinite;
+  animation-delay: 0.3s;
+}
+
+.particle-14 {
+  top: 50%;
+  animation: floatLeft 5.6s ease-in-out infinite;
+  animation-delay: 0.8s;
+}
+
+.particle-15 {
+  top: 80%;
+  animation: floatLeft 4.8s ease-in-out infinite;
+  animation-delay: 1.3s;
+}
+
+@keyframes floatLeft {
+  0% {
+    transform: translateX(0) translateY(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.3;
+  }
+  90% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translateX(calc(-100vw - 50px)) translateY(10px);
+    opacity: 0;
+  }
+}
+
 /* PresentationSlide: 공유 화면 크기에 맞춘 박스(콘텐츠=박스) */
 .lk-share-fit {
   --lk-video-fit: contain; /* 원본 비율 유지 */

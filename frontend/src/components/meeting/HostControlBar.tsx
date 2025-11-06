@@ -1,22 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useRoomContext, useDisconnectButton } from '@livekit/components-react';
-import MeetingShareModal from './MeetingShareModal';
 import {
   Mic,
   MicOff,
   Video,
   VideoOff,
   CircleSmall,
-  Upload,
+  Ellipsis,
   Square,
   X,
   ClosedCaption,
   ScreenShare,
   ScreenShareOff,
+  Contact,
+  MessageSquare,
+  SquareChartGantt,
+  Share2,
 } from 'lucide-react';
 import { useRecording } from '../../hooks/meeting/useRecording';
 import { useMeetingStore } from '../../store/useMeetingStore';
+import { useToast } from '../../hooks/common/useToast';
 
 interface HostControlBarProps {
   captionsOn: boolean;
@@ -31,19 +36,10 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
   const [isVideoOn, setIsVideoOn] = useState(false);
   // 화면공유 상태관리
   const [isScreenOn, setIsScreenOn] = useState(false);
-  // 공유 모달창 상태관리
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const { start, stop, isRecording, loading } = useRecording('/api/recordings');
-  const storedRoomId = useMeetingStore((s) => s.roomId);
-  const serverUrl = useMeetingStore((s) => s.serverUrl);
-
-  const handleRecordToggle = async () => {
-    if (loading) return;
-    if (!storedRoomId || !serverUrl) return;
-    if (isRecording) await stop();
-    else await start({ roomId: storedRoomId!, serverUrl: serverUrl! });
-  };
+  // 드롭다운 메뉴 상태관리
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   // 초기 상태 동기화
   useEffect(() => {
@@ -75,6 +71,67 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
     setIsScreenOn(next);
   };
 
+  const handleRecordToggle = async () => {
+    if (isRecording) {
+      await stop();
+    } else {
+      if (storedRoomId && serverUrl) {
+        await start({ roomId: storedRoomId, serverUrl });
+      }
+    }
+  };
+
+  // 공유할 room id 스토에서 꺼내오기
+  const storedRoomId = useMeetingStore((s) => s.roomId);
+  const serverUrl = useMeetingStore((s) => s.serverUrl);
+  const setSidebarActiveItem = useMeetingStore((s) => s.setSidebarActiveItem);
+  const setHideDefaultSidebar = useMeetingStore((s) => s.setHideDefaultSidebar);
+  const sidebarActiveItem = useMeetingStore((s) => s.sidebarActiveItem);
+  const { showSuccess } = useToast();
+  
+  // 녹화 관련 훅
+  const { isRecording, loading, start, stop } = useRecording();
+
+  // 드롭다운 외부 클릭 감지
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node) &&
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsDropdownOpen(false);
+      }
+    };
+
+    if (isDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isDropdownOpen]);
+
+  // 드롭다운 위치 계산
+  const [dropdownPosition, setDropdownPosition] = useState<{
+    top: number;
+    right: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (isDropdownOpen && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setDropdownPosition({
+        top: rect.top - 8, // 버튼 위 8px
+        right: window.innerWidth - rect.right,
+      });
+    } else {
+      setDropdownPosition(null);
+    }
+  }, [isDropdownOpen]);
+
   // 연결 종료를 위한 훅 호출
   const { buttonProps: rawButtonProps } = useDisconnectButton({
     stopTracks: true,
@@ -99,15 +156,15 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
   };
 
   return (
-    <div className='h-16 bg-black px-3 py-3 md:h-auto md:px-6'>
+    <div className='relative h-16 bg-black px-3 py-3 md:h-auto md:px-6'>
       <div className='mx-auto flex h-full max-w-6xl items-center'>
         <div className='flex w-full items-center justify-between gap-2'>
           <div className='flex flex-1 items-center justify-center space-x-1 overflow-x-auto md:space-x-4'>
-            <button
+            {/* 왼쪽 컨트롤 버튼들 */}
+            <button 
               onClick={onToggleCaptions}
-              aria-pressed={captionsOn}
-              className={`borderbg-gray-800 flex h-9 w-9 items-center justify-center rounded-full border-gray-600 transition-colors md:h-10 md:w-10 ${
-                captionsOn ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'
+              className={`flex h-9 w-9 items-center justify-center rounded-full border border-gray-600 transition-colors hover:bg-gray-700 md:h-10 md:w-10 ${
+                captionsOn ? 'bg-gray-700' : 'bg-gray-800'
               }`}
             >
               <ClosedCaption className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
@@ -173,30 +230,63 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
                 <CircleSmall className='h-4 w-4 text-white md:h-5 md:w-5' />
               )}
               <span className='hidden text-sm font-medium text-white md:inline'>
-                {loading === 'start'
-                  ? '시작 중…'
-                  : loading === 'stop'
-                    ? '중지 중…'
-                    : isRecording
-                      ? '녹화 중지'
-                      : '녹화 시작'}
+                {isRecording ? '녹화 중지' : '녹화'}
               </span>
             </button>
 
-            {/* Room Id 공유 버튼*/}
-            <button
-              className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-gray-800 transition-colors hover:bg-gray-700 md:h-10 md:w-10'
-              onClick={() => setIsModalOpen(true)}
-            >
-              <Upload className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
-            </button>
-            <MeetingShareModal
-              open={isModalOpen}
-              onClose={() => setIsModalOpen(false)}
-              urlToShare={
-                storedRoomId || '방 아이디가 없습니다. 새로고침해주세요.'
-              }
-            />
+            {/* 더보기 메뉴 버튼*/}
+            <div className='relative'>
+              <button
+                ref={buttonRef}
+                className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-gray-800 transition-colors hover:bg-gray-700 md:h-10 md:w-10'
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+              >
+                <Ellipsis className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
+              </button>
+            </div>
+
+            {/* 드롭다운 메뉴 - Portal 사용 */}
+            {isDropdownOpen &&
+              dropdownPosition &&
+              createPortal(
+                <div
+                  ref={dropdownRef}
+                  className='fixed w-48 overflow-hidden rounded-lg border border-gray-700 bg-gray-800 shadow-xl'
+                  style={{
+                    top: `${dropdownPosition.top}px`,
+                    right: `${dropdownPosition.right}px`,
+                    zIndex: 9999,
+                    transform: 'translateY(-100%)',
+                  }}
+                >
+                  <button
+                    onClick={() => {
+                      if (storedRoomId) {
+                        navigator.clipboard.writeText(storedRoomId).then(() => {
+                          showSuccess('ID가 복사되었습니다!');
+                        });
+                      }
+                      setIsDropdownOpen(false);
+                    }}
+                    className='flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-white transition-colors hover:bg-gray-700'
+                  >
+                    <Share2 className='h-4 w-4 flex-shrink-0' />
+                    <span>회의 ID 복사</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSidebarActiveItem('summary');
+                      setHideDefaultSidebar(true);
+                      setIsDropdownOpen(false);
+                    }}
+                    className='flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-white transition-colors hover:bg-gray-700'
+                  >
+                    <SquareChartGantt className='h-4 w-4 flex-shrink-0' />
+                    <span>회의 요약</span>
+                  </button>
+                </div>,
+                document.body
+              )}
             {/* 회의 화면 종료 버튼*/}
             <button
               {...disconnectProps}
@@ -204,6 +294,45 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
               className='flex h-9 w-9 items-center justify-center rounded-full bg-red-600 transition-colors hover:bg-red-700 md:h-10 md:w-10'
             >
               <X className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
+            </button>
+          </div>
+
+          {/* 오른쪽 정렬 - 참가자, 채팅 버튼 */}
+          <div className='absolute right-2.5 flex items-center gap-2'>
+            {/* 참가자 버튼 */}
+            <button
+              onClick={() => {
+                if (sidebarActiveItem === 'contact') {
+                  setSidebarActiveItem('');
+                  setHideDefaultSidebar(false);
+                } else {
+                  setSidebarActiveItem('contact');
+                  setHideDefaultSidebar(true);
+                }
+              }}
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-colors hover:bg-gray-700 md:h-10 md:w-10 ${
+                sidebarActiveItem === 'contact' ? 'bg-gray-700' : 'bg-gray-800'
+              }`}
+            >
+              <Contact className='h-4 w-4 text-white md:h-5 md:w-5' />
+            </button>
+
+            {/* 채팅 버튼 */}
+            <button
+              onClick={() => {
+                if (sidebarActiveItem === 'chat') {
+                  setSidebarActiveItem('');
+                  setHideDefaultSidebar(false);
+                } else {
+                  setSidebarActiveItem('chat');
+                  setHideDefaultSidebar(true);
+                }
+              }}
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-colors hover:bg-gray-700 md:h-10 md:w-10 ${
+                sidebarActiveItem === 'chat' ? 'bg-gray-700' : 'bg-gray-800'
+              }`}
+            >
+              <MessageSquare className='h-4 w-4 text-white md:h-5 md:w-5' />
             </button>
           </div>
         </div>

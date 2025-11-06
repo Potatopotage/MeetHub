@@ -20,6 +20,12 @@ type SetConnectionInput = {
 type MeetingState = MeetingConnection & {
   setConnection: (payload: SetConnectionInput) => void;
   clear: () => void;
+  sidebarActiveItem: string;
+  sidebarExpanded: boolean;
+  hideDefaultSidebar: boolean;
+  setSidebarActiveItem: (item: string) => void;
+  setSidebarExpanded: (expanded: boolean) => void;
+  setHideDefaultSidebar: (hide: boolean) => void;
 };
 
 export const useMeetingStore = create<MeetingState>()(
@@ -51,12 +57,31 @@ export const useMeetingStore = create<MeetingState>()(
           hostId: null,
           serverUrl: null,
           token: null,
+          sidebarActiveItem: '',
+          sidebarExpanded: false,
+          hideDefaultSidebar: false,
         }),
+
+      sidebarActiveItem: '',
+      sidebarExpanded: false,
+      hideDefaultSidebar: false,
+      setSidebarActiveItem: (item: string) =>
+        set({ sidebarActiveItem: item, sidebarExpanded: item !== '' }),
+      setSidebarExpanded: (expanded: boolean) =>
+        set({ sidebarExpanded: expanded }),
+      setHideDefaultSidebar: (hide: boolean) =>
+        set({ hideDefaultSidebar: hide }),
     }),
     {
       name: 'meeting',
       storage: createJSONStorage(() => sessionStorage),
-      // 필요한 키만 저장하고 싶으면 partialize로 제한 가능
+      partialize: (state) => ({
+        roomId: state.roomId,
+        displayName: state.displayName,
+        hostId: state.hostId,
+        serverUrl: state.serverUrl,
+        token: state.token,
+      }),
     }
   )
 );
