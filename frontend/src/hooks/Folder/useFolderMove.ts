@@ -158,13 +158,9 @@ export const useFolderMove = (
     setTargetFolderId(null);
   };
 
-  // 드래그 시작 핸들러
-  const handleDragStart = (e: React.DragEvent, folderId: number) => {
-    setDraggedFolderId(folderId);
-    setIsEditMode(true);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', folderId.toString());
-    e.dataTransfer.setData('application/folder', folderId.toString());
+  // 드래그 시작 핸들러 (비활성화)
+  const handleDragStart = (_e: React.DragEvent, _folderId: number) => {
+    return; // drag 시작 동작 비활성화
   };
 
   // 드래그 종료 핸들러

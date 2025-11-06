@@ -59,17 +59,17 @@ function FileList() {
     rootDragOverMiddle,
     isEditMode,
     maxDepthWarning,
-    handleDragStart,
-    handleDragEnd,
-    handleTopBorderDragOver,
-    handleTopBorderDragLeave,
-    handleTopBorderDrop,
-    handleDropZoneDragOver,
-    handleDropZoneDragLeave,
-    handleDropZoneDrop,
-    handleRootMiddleDragOver,
-    handleRootMiddleDragLeave,
-    handleRootMiddleDrop,
+    // handleDragStart,
+    // handleDragEnd,
+    // handleTopBorderDragOver,
+    // handleTopBorderDragLeave,
+    // handleTopBorderDrop,
+    // handleDropZoneDragOver,
+    // handleDropZoneDragLeave,
+    // handleDropZoneDrop,
+    // handleRootMiddleDragOver,
+    // handleRootMiddleDragLeave,
+    // handleRootMiddleDrop,
   } = useFolderMove(loadFolders, folders);
 
   // 폴더 삭제 관리 훅 사용
@@ -163,7 +163,7 @@ function FileList() {
     level?: number;
   }) => {
     // 현재 폴더가 드래그 중인지 여부를 관리하는 상태
-    const [isDragging, setIsDragging] = useState(false);
+    const [isDragging, _setIsDragging] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
     const menuRef = useRef<HTMLDivElement>(null);
@@ -228,27 +228,6 @@ function FileList() {
         {/* 첫 번째 2단계 폴더 위쪽 테두리 (가장 바깥쪽으로 이동용) */}
         {isFirstSecondLevel && isEditMode && (
           <div
-            onDragOver={(e) => {
-              try {
-                handleTopBorderDragOver?.(e, isFirstSecondLevel);
-              } catch (error) {
-                console.error('Top border drag over error:', error);
-              }
-            }}
-            onDragLeave={(e) => {
-              try {
-                handleTopBorderDragLeave?.(e);
-              } catch (error) {
-                console.error('Top border drag leave error:', error);
-              }
-            }}
-            onDrop={(e) => {
-              try {
-                handleTopBorderDrop?.(e, isFirstSecondLevel);
-              } catch (error) {
-                console.error('Top border drop error:', error);
-              }
-            }}
             className={`relative mb-2 ml-8 h-1 transition-all ${
               rootDragOver ? 'bg-blue-500' : 'bg-blue-300'
             }`}
@@ -273,45 +252,7 @@ function FileList() {
             {/* 폴더 이름 영역 (드래그 및 드롭 가능) */}
             <div
               // draggable={true}
-              onDragStart={(e) => {
-                try {
-                  setIsDragging(true);
-                  handleDragStart?.(e, folder.id);
-                } catch (error) {
-                  console.error('Drag start error:', error);
-                  setIsDragging(false);
-                }
-              }}
-              onDragEnd={() => {
-                try {
-                  setIsDragging(false);
-                  handleDragEnd?.();
-                } catch (error) {
-                  console.error('Drag end error:', error);
-                }
-              }}
-              onDragOver={(e) => {
-                try {
-                  handleDropZoneDragOver?.(e, folder);
-                } catch (error) {
-                  console.error('Drag over error:', error);
-                }
-              }}
-              onDragLeave={(e) => {
-                try {
-                  handleDropZoneDragLeave?.(e);
-                } catch (error) {
-                  console.error('Drag leave error:', error);
-                }
-              }}
-              onDrop={(e) => {
-                try {
-                  handleDropZoneDrop?.(e, folder);
-                } catch (error) {
-                  console.error('Drop error:', error);
-                }
-              }}
-              className={`flex flex-1 cursor-move items-center rounded py-1 pl-2 pr-1 transition-all ${
+              className={`flex flex-1 cursor-default items-center rounded py-1 pl-2 pr-1 transition-all ${
                 maxDepthWarning === folder.id && isEditMode
                   ? 'border-2 border-red-500 bg-red-100'
                   : isDragOver &&
@@ -550,27 +491,6 @@ function FileList() {
             {/* 루트 레벨 드롭 영역 (3단계 → 2단계 이동용) - 2단계 폴더 목록 끝 - 편집 모드일 때만 표시 */}
             {isEditMode && (
               <div
-                onDragOver={(e) => {
-                  try {
-                    handleRootMiddleDragOver?.(e);
-                  } catch (error) {
-                    console.error('Root middle drag over error:', error);
-                  }
-                }}
-                onDragLeave={(e) => {
-                  try {
-                    handleRootMiddleDragLeave?.(e);
-                  } catch (error) {
-                    console.error('Root middle drag leave error:', error);
-                  }
-                }}
-                onDrop={(e) => {
-                  try {
-                    handleRootMiddleDrop?.(e);
-                  } catch (error) {
-                    console.error('Root middle drop error:', error);
-                  }
-                }}
                 className={`relative mb-4 ml-8 mt-4 h-1 transition-all ${
                   rootDragOverMiddle ? 'bg-blue-500' : 'bg-blue-300'
                 }`}
