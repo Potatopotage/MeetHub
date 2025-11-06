@@ -64,7 +64,7 @@ const SignIn = () => {
             </Link>
           </p>
 
-          <div className='pt-2'>
+          {/* <div className='pt-2'>
             <button className='mx-auto block flex h-11 w-11 items-center justify-center rounded-full border border-gray-500 bg-white shadow-sm transition-colors hover:bg-gray-50'>
               <span className='sr-only'>Google로 로그인</span>
               <svg
@@ -91,7 +91,7 @@ const SignIn = () => {
                 ></path>
               </svg>
             </button>
-          </div>
+          </div> */}
         </form>
       </section>
     </main>

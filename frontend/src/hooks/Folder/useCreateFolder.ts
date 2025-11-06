@@ -8,8 +8,8 @@ import { useToast } from '../common/useToast';
 export const useFolderMake = (onFolderCreated?: () => void | Promise<void>) => {
   const [newFolderName, setNewFolderName] = useState('');
   const [isCreating, setIsCreating] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false); // 모달 열림 상태
-  
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
   // 토스트 창
   const { showSuccess, showError, showWarning } = useToast();
 
@@ -24,7 +24,9 @@ export const useFolderMake = (onFolderCreated?: () => void | Promise<void>) => {
     try {
       const response: ApiResponse<Folder[]> = await getFolders();
       if (response.success && response.content) {
-        const rootFolder = response.content.find((folder) => folder.parentId === null);
+        const rootFolder = response.content.find(
+          (folder) => folder.parentId === null
+        );
         if (rootFolder) {
           rootFolderId = rootFolder.id;
         }
@@ -78,4 +80,3 @@ export const useFolderMake = (onFolderCreated?: () => void | Promise<void>) => {
     closeCreateModal,
   };
 };
-

@@ -29,18 +29,12 @@ function RelocateFileModal({
     <div className='fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50'>
       <div className='w-96 rounded-lg bg-white p-6 shadow-lg'>
         <h3 className='mb-4 text-lg font-semibold'>파일 이동</h3>
-        <p className='mb-4 text-sm text-gray-600'>
-          이동할 대상 폴더를 선택해주세요.
-        </p>
 
         <div className='mb-4 max-h-64 overflow-y-auto'>
-          <label className='mb-2 block text-sm font-medium'>
-            이동 대상 폴더
-          </label>
           <select
             value={targetFolderId || ''}
             onChange={(e) => onTargetChange(Number(e.target.value))}
-            className='w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black focus:border-black'
+            className='w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-black focus:outline-none focus:ring-1 focus:ring-black'
           >
             <option value=''>선택하세요</option>
             {folders
@@ -81,4 +75,3 @@ function RelocateFileModal({
 }
 
 export default RelocateFileModal;
-
