@@ -16,7 +16,8 @@ public enum UserErrorCode implements ErrorCode {
     EXCEED_MAX_DEPTH_LIMIT("U102", "폴더의 깊이가 제한을 초과했습니다.", HttpStatus.BAD_REQUEST),
     NOT_FOUND_PARENT_FOLDER("U103", "부모 폴더가 존재하지 않습니다.", HttpStatus.BAD_REQUEST),
     DUPLICATE_PERMISSION("U104", "권한이 중복됩니다.", HttpStatus.BAD_REQUEST),
-    CANNOT_BE_ANCESTOR_OF_TARGET("U105", "옮기려는 폴더의 하위 항목에는 타겟 폴더가 있을 수 없습니다.", HttpStatus.BAD_REQUEST);
+    CANNOT_BE_ANCESTOR_OF_TARGET("U105", "옮기려는 폴더의 하위 항목에는 타겟 폴더가 있을 수 없습니다.", HttpStatus.BAD_REQUEST),
+    CANNOT_DELETE_ROOT_FOLDER("U106", "루트 폴더는 삭제할 수 없습니다.", HttpStatus.BAD_REQUEST);
 
     private final String code;
     private final String message;

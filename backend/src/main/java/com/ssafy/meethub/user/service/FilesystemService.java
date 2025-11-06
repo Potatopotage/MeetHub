@@ -8,6 +8,8 @@ import com.ssafy.meethub.report.repository.ReportRepository;
 import com.ssafy.meethub.report.repository.ReportShareRepository;
 import com.ssafy.meethub.user.dto.response.FileResponse;
 import com.ssafy.meethub.user.dto.response.FolderResponse;
+import com.ssafy.meethub.user.dto.response.SharedFileResponse;
+import com.ssafy.meethub.user.dto.response.SharedFolderResponse;
 import com.ssafy.meethub.user.entity.Folder;
 import com.ssafy.meethub.user.entity.FolderShare;
 import com.ssafy.meethub.user.entity.User;
@@ -43,11 +45,7 @@ public class FilesystemService {
     public void createFolder(Long userId, Long parentId, String name) {
         validateFolderRules(userId, parentId);
 
-        folderRepository.save(Folder.builder()
-                .name(name)
-                .parentId(parentId)
-                .userId(userId)
-                .build());
+        folderRepository.save(Folder.builder().name(name).parentId(parentId).userId(userId).build());
     }
 
     @Transactional
@@ -71,13 +69,8 @@ public class FilesystemService {
     @Transactional(readOnly = true)
     public List<FolderResponse> readFolders(Long userId) {
         return folderRepository.findAllByUserIdInTreeOrder(userId).stream()
-                .map(projection -> new FolderResponse(
-                        projection.getId(),
-                        projection.getParentId(),
-                        projection.getName(),
-                        projection.getCreatedAt()
-                ))
-                .toList();
+                .map(projection -> new FolderResponse(projection.getId(), projection.getParentId(),
+                        projection.getName(), projection.getCreatedAt())).toList();
     }
 
     @Transactional
@@ -92,31 +85,23 @@ public class FilesystemService {
 
         removeUnnecessaryFolderShare(sharedUser.getId(), folderId, permission);
 
-        folderShareRepository.save(FolderShare.builder()
-                .userId(sharedUser.getId())
-                .folderId(folderId)
-                .permission(permission)
-                .build());
+        folderShareRepository.save(
+                FolderShare.builder().userId(sharedUser.getId()).folderId(folderId).permission(permission).build());
     }
 
     @Transactional(readOnly = true)
     @PreAuthorize("@filesystemSecurity.canAccess(#folderId, #userId)")
     public List<FileResponse> readFiles(Long userId, Long folderId) {
         return reportRepository.findAllByFolderIdAndUserIdAndIsDeletedFalse(folderId, userId).stream()
-                .map(report -> FileResponse.builder()
-                        .id(report.getId())
-                        .name(report.getName())
-                        .createdAt(report.getCreatedAt())
-                        .build()
-                )
-                .toList();
+                .map(report -> FileResponse.builder().id(report.getId()).name(report.getName())
+                        .createdAt(report.getCreatedAt()).build()).toList();
     }
 
     @Transactional
     @PreAuthorize("@filesystemSecurity.canEdit(#targetId, #userId) "
             + "and @filesystemSecurity.canRelocate(#folderRelocationInfos, #fileRelocationInfos, #userId)")
-    public void relocateItems(Long userId, Long targetId,
-                              List<Long> folderRelocationInfos, List<Long> fileRelocationInfos) {
+    public void relocateItems(Long userId, Long targetId, List<Long> folderRelocationInfos,
+                              List<Long> fileRelocationInfos) {
         validateBeforeRelocationFolders(userId, targetId, folderRelocationInfos);
 //        authorizeBeforeRelocationReports(userId, fileRelocationInfos);
 
@@ -129,6 +114,8 @@ public class FilesystemService {
     @Transactional
     @PreAuthorize("@filesystemSecurity.canDelete(#folderId, #userId)")
     public void deleteFolder(Long userId, Long folderId) {
+        validateRootFolder(folderId);
+
         List<Long> folderIds = folderRepository.findIdSubtreeById(folderId);
         if (folderIds.isEmpty()) {
             throw new BusinessException(UserErrorCode.FOLDER_NOT_FOUND);
@@ -143,6 +130,17 @@ public class FilesystemService {
         folderShareRepository.bulkDeleteByFolderIds(folderIds);
         Collections.reverse(folderIds);
         folderRepository.bulkSoftDeleteByIds(folderIds);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SharedFolderResponse> readSharedFolders(Long userId) {
+        return folderShareRepository.findSharedFoldersWithSubtree(userId).stream().map(SharedFolderResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SharedFileResponse> readSharedFiles(Long userId) {
+        return reportShareRepository.findSharedFilesByUserId(userId).stream().map(SharedFileResponse::from).toList();
     }
 
     public void validateBeforeRelocationFolders(Long userId, Long targetId, List<Long> folderInfos) {
@@ -186,8 +184,18 @@ public class FilesystemService {
                 .orElseGet(() -> createRootFolder(userId));
     }
 
-    private Folder createRootFolder(Long userId) {
+    @Transactional
+    public Folder createRootFolder(Long userId) {
         Folder rootFolder = Folder.generateRootFolder(userId);
         return folderRepository.save(rootFolder);
+    }
+
+    private void validateRootFolder(Long folderId) {
+        Folder folder = folderRepository.findByIdAndIsDeletedFalse(folderId)
+                .orElseThrow(() -> new BusinessException(UserErrorCode.FOLDER_NOT_FOUND));
+
+        if (folder.getParentId() == null) {
+            throw new BusinessException(UserErrorCode.CANNOT_DELETE_ROOT_FOLDER);
+        }
     }
 }
