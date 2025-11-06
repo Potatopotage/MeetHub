@@ -11,6 +11,8 @@ import com.ssafy.meethub.user.dto.request.RelocateItemsRequest;
 import com.ssafy.meethub.user.dto.response.FileResponse;
 import com.ssafy.meethub.user.dto.response.FolderResponse;
 import com.ssafy.meethub.user.dto.response.ProfileResponse;
+import com.ssafy.meethub.user.dto.response.SharedFileResponse;
+import com.ssafy.meethub.user.dto.response.SharedFolderResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -125,4 +127,20 @@ public interface UserApi {
     ResponseEntity<ApiResponse<Void>> deleteFolder(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long id);
+
+    @Operation(
+            summary = "공유받은 폴더 목록 조회 API",
+            description = "다른 사용자로부터 공유받은 폴더와 하위 폴더 목록을 조회합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    ResponseEntity<ApiResponse<List<SharedFolderResponse>>> getSharedFolders(
+            @AuthenticationPrincipal CustomUserDetails userDetails);
+
+    @Operation(
+            summary = "공유받은 파일 목록 조회 API",
+            description = "다른 사용자로부터 직접 공유받은 파일 목록을 조회합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    ResponseEntity<ApiResponse<List<SharedFileResponse>>> getSharedFiles(
+            @AuthenticationPrincipal CustomUserDetails userDetails);
 }

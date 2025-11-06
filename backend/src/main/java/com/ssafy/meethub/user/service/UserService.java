@@ -18,6 +18,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final FilesystemService filesystemService;
 
     @Transactional
     public void createUser(String email, String name, String password) {
@@ -25,11 +26,13 @@ public class UserService {
             throw new BusinessException(UserErrorCode.DUPLICATE_EMAIL);
         }
 
-        userRepository.save(User.builder()
+        User user = userRepository.save(User.builder()
                 .email(email)
                 .name(name)
                 .password(passwordEncoder.encode(password))
                 .build());
+
+        filesystemService.createRootFolder(user.getId());
     }
 
     @Transactional(readOnly = true)

@@ -11,9 +11,9 @@ import org.springframework.data.repository.query.Param;
 public interface ReportRepository extends JpaRepository<Report, Long> {
     Optional<Report> findByIdAndIsDeletedFalse(Long id);
 
-    @Query("SELECT CASE WHEN COUNT(r) > 0 THEN true ELSE false END " +
-            "FROM Report r JOIN Folder f ON r.folderId = f.id " +
-            "WHERE r.id = :reportId AND f.userId = :userId AND r.isDeleted = false")
+    @Query("SELECT CASE WHEN COUNT(r) > 0 THEN true ELSE false END "
+            + "FROM Report r JOIN Folder f ON r.folderId = f.id "
+            + "WHERE r.id = :reportId AND f.userId = :userId AND r.isDeleted = false")
     boolean isOwner(@Param("reportId") Long reportId, @Param("userId") Long userId);
 
     List<Report> findByFolderIdAndIsDeletedFalse(Long folderId);
@@ -21,17 +21,41 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
     boolean existsByIdAndIsDeletedFalse(Long id);
 
     @Query(value = """
-            SELECT r.*
+            WITH RECURSIVE folder_ancestors AS (
+                SELECT id, parent_id
+                FROM folder
+                WHERE id = :folderId AND is_deleted = false
+
+                UNION ALL
+
+                SELECT f.id, f.parent_id
+                FROM folder_ancestors fa
+                JOIN folder f ON f.id = fa.parent_id
+                WHERE f.is_deleted = false
+            )
+            SELECT DISTINCT r.*
             FROM record_file r
-            JOIN record_file_share s
-            ON r.id = s.record_file_id
-            WHERE r.folder_id = :folderId AND s.user_id = :userId AND r.is_deleted = false
-            UNION ALL
-            SELECT r.*
-            FROM record_file r
-            JOIN folder f
-            ON r.folder_id = f.id
-            WHERE r.folder_id = :folderId AND f.user_id = :userId AND r.is_deleted = false;
+            WHERE r.folder_id = :folderId AND r.is_deleted = false
+              AND (
+                  -- 소유자
+                  EXISTS (
+                      SELECT 1 FROM folder f
+                      WHERE f.id = r.folder_id AND f.user_id = :userId
+                  )
+                  -- 파일 직접 공유
+                  OR EXISTS (
+                      SELECT 1 FROM record_file_share rfs
+                      WHERE rfs.record_file_id = r.id AND rfs.user_id = :userId
+                  )
+                  -- 상위 폴더 중 하나라도 공유
+                  OR EXISTS (
+                      SELECT 1
+                      FROM folder_ancestors fa
+                      JOIN folder_share fs ON fs.folder_id = fa.id
+                      WHERE fs.user_id = :userId
+                  )
+              )
+            ORDER BY r.name
             """, nativeQuery = true)
     List<Report> findAllByFolderIdAndUserIdAndIsDeletedFalse(@Param("folderId") Long folderId,
                                                              @Param("userId") Long userId);
@@ -44,8 +68,7 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
     List<Long> findIdsByFolderIds(@Param("folderIds") List<Long> folderIds);
 
     @Modifying(clearAutomatically = true)
-    @Query("UPDATE Report r SET r.isDeleted = true " +
-            "WHERE r.folderId IN :folderIds AND r.isDeleted = false")
+    @Query("UPDATE Report r SET r.isDeleted = true " + "WHERE r.folderId IN :folderIds AND r.isDeleted = false")
     Integer bulkSoftDeleteByFolderIds(@Param("folderIds") List<Long> folderIds);
 
     @Query("""

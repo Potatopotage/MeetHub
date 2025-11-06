@@ -11,6 +11,8 @@ import com.ssafy.meethub.user.dto.request.RelocateItemsRequest;
 import com.ssafy.meethub.user.dto.response.FileResponse;
 import com.ssafy.meethub.user.dto.response.FolderResponse;
 import com.ssafy.meethub.user.dto.response.ProfileResponse;
+import com.ssafy.meethub.user.dto.response.SharedFileResponse;
+import com.ssafy.meethub.user.dto.response.SharedFolderResponse;
 import com.ssafy.meethub.user.service.FilesystemService;
 import com.ssafy.meethub.user.service.UserService;
 import jakarta.servlet.http.Cookie;
@@ -145,5 +147,21 @@ public class UserController implements UserApi {
             @PathVariable Long id) {
         filesystemService.deleteFolder(userDetails.getUserId(), id);
         return ResponseEntity.ok(ApiResponse.success("폴더 삭제에 성공하였습니다."));
+    }
+
+    @Override
+    @GetMapping("/filesystem/shared/folder")
+    public ResponseEntity<ApiResponse<List<SharedFolderResponse>>> getSharedFolders(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        List<SharedFolderResponse> response = filesystemService.readSharedFolders(userDetails.getUserId());
+        return ResponseEntity.ok(ApiResponse.success("공유받은 폴더 조회에 성공하였습니다.", response));
+    }
+
+    @Override
+    @GetMapping("/filesystem/shared/file")
+    public ResponseEntity<ApiResponse<List<SharedFileResponse>>> getSharedFiles(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        List<SharedFileResponse> response = filesystemService.readSharedFiles(userDetails.getUserId());
+        return ResponseEntity.ok(ApiResponse.success("공유받은 파일 조회에 성공하였습니다.", response));
     }
 }

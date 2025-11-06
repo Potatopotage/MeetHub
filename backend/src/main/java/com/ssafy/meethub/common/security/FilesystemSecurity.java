@@ -1,8 +1,11 @@
 package com.ssafy.meethub.common.security;
 
+import com.ssafy.meethub.common.domain.Permission;
 import com.ssafy.meethub.report.repository.ReportRepository;
+import com.ssafy.meethub.user.entity.Folder;
 import com.ssafy.meethub.user.repository.FolderRepository;
 import com.ssafy.meethub.user.repository.FolderShareRepository;
+import com.ssafy.meethub.user.service.FolderPermissionService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -12,20 +15,27 @@ import org.springframework.stereotype.Component;
 public class FilesystemSecurity {
     private final FolderRepository folderRepository;
     private final FolderShareRepository folderShareRepository;
+    private final FolderPermissionService folderPermissionService;
     private final ReportRepository reportRepository;
 
     public boolean canAccess(Long folderId, Long userId) {
-        return isOwner(folderId, userId)
-                || folderShareRepository.countCanAccess(folderId, userId) > 0;
+        Permission permission = folderPermissionService.getPermission(folderId, userId);
+        return permission != null;
     }
 
     public boolean canEdit(Long folderId, Long userId) {
-        return isOwner(folderId, userId)
-                || folderShareRepository.countCanEdit(folderId, userId) > 0;
+        Permission permission = folderPermissionService.getPermission(folderId, userId);
+        return Permission.EDITOR.equals(permission);
     }
 
     public boolean canDelete(Long folderId, Long userId) {
-        return isOwner(folderId, userId);
+        Folder folder = folderRepository.findByIdAndIsDeletedFalse(folderId)
+                .orElse(null);
+        if (folder == null || folder.getParentId() == null) {
+            return false;
+        }
+
+        return canEdit(folderId, userId);
     }
 
     public boolean canRelocate(List<Long> folderIds, List<Long> fileIds, Long userId) {
@@ -46,9 +56,5 @@ public class FilesystemSecurity {
         }
 
         return true;
-    }
-
-    private boolean isOwner(Long folderId, Long userId) {
-        return folderRepository.existsByIdAndUserIdAndIsDeletedFalse(folderId, userId);
     }
 }

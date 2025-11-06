@@ -2,6 +2,7 @@ package com.ssafy.meethub.user.repository;
 
 import com.ssafy.meethub.common.domain.Permission;
 import com.ssafy.meethub.user.entity.FolderShare;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -46,10 +47,7 @@ public interface FolderShareRepository extends JpaRepository<FolderShare, Long> 
             ON i.id = s.folder_id
             WHERE s.user_id = :userId;
             """, nativeQuery = true)
-    List<Long> findByFolderSubtreeAndUserId(
-            @Param("folderId") Long folderId,
-            @Param("userId") Long userId
-    );
+    List<Long> findByFolderSubtreeAndUserId(@Param("folderId") Long folderId, @Param("userId") Long userId);
 
     @Query(value = """
             WITH RECURSIVE folder_hierarchy AS (
@@ -67,10 +65,7 @@ public interface FolderShareRepository extends JpaRepository<FolderShare, Long> 
             INNER JOIN folder_hierarchy fh ON fs.folder_id = fh.id
             WHERE fs.user_id = :userId
             """, nativeQuery = true)
-    Long countCanAccess(
-            @Param("folderId") Long folderId,
-            @Param("userId") Long userId
-    );
+    Long countCanAccess(@Param("folderId") Long folderId, @Param("userId") Long userId);
 
     @Query(value = """
             WITH RECURSIVE folder_hierarchy AS (
@@ -88,10 +83,7 @@ public interface FolderShareRepository extends JpaRepository<FolderShare, Long> 
             INNER JOIN folder_hierarchy fh ON fs.folder_id = fh.id
             WHERE fs.user_id = :userId AND fs.permission = 'EDITOR'
             """, nativeQuery = true)
-    Long countCanEdit(
-            @Param("folderId") Long folderId,
-            @Param("userId") Long userId
-    );
+    Long countCanEdit(@Param("folderId") Long folderId, @Param("userId") Long userId);
 
     Long countDistinctFolderIdByFolderIdInAndUserId(List<Long> folderIds, Long userId);
 
@@ -114,10 +106,7 @@ public interface FolderShareRepository extends JpaRepository<FolderShare, Long> 
               AND f.is_deleted = false
               AND (f.user_id = :userId OR fs.id IS NOT NULL)
             """, nativeQuery = true)
-    Long countFoldersWithEditPermission(
-            @Param("folderIds") List<Long> folderIds,
-            @Param("userId") Long userId
-    );
+    Long countFoldersWithEditPermission(@Param("folderIds") List<Long> folderIds, @Param("userId") Long userId);
 
     @Modifying(clearAutomatically = true)
     @Query("""
@@ -132,4 +121,35 @@ public interface FolderShareRepository extends JpaRepository<FolderShare, Long> 
             WHERE folderId IN :folderIds
             """)
     Integer bulkDeleteByFolderIds(@Param("folderIds") List<Long> folderIds);
+
+    @Query(value = """
+            WITH RECURSIVE shared_folders AS (
+                SELECT f.id, CAST(NULL AS UNSIGNED) as parent_id, f.name, fs.permission, f.created_at
+                FROM folder_share fs
+                JOIN folder f ON fs.folder_id = f.id
+                WHERE fs.user_id = :userId AND f.is_deleted = false
+
+                UNION ALL
+
+                SELECT f.id, f.parent_id, f.name, sf.permission, f.created_at
+                FROM shared_folders sf
+                JOIN folder f ON f.parent_id = sf.id
+                WHERE f.is_deleted = false
+            )
+            SELECT * FROM shared_folders
+            ORDER BY parent_id, name
+            """, nativeQuery = true)
+    List<SharedFolderProjection> findSharedFoldersWithSubtree(@Param("userId") Long userId);
+
+    interface SharedFolderProjection {
+        Long getId();
+
+        Long getParentId();
+
+        String getName();
+
+        String getPermission();
+
+        LocalDateTime getCreatedAt();
+    }
 }
