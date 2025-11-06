@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-// import { shareReport } from '../../api/reportService';
 import { useToastStore } from '../../store/useToastStore';
 import useReportDetail from '../../hooks/report/useReportDetail';
 import useReportScript from '../../hooks/report/useReportScript';
@@ -11,11 +10,11 @@ import ReportHeader from './ReportHeader';
 import ReportVideo from './ReportVideo';
 import ReportAnalysis from './ReportAnalysis';
 import ReportScriptList from './ReportScriptList';
+import PaginationBar from '../common/PaginationBar';
 import CommentPopover from './CommentPopover';
 import ShareReportModal from './ShareReportModal';
 import { useToast } from '../../hooks/common/useToast';
 import { useShareReport } from '../../hooks/report/useShareReport';
-import PaginationBar from '../common/PaginationBar';
 import type { ScriptItemDetail } from '../../types/report';
 
 type OpenCommentsState = { script: ScriptItemDetail; rect: DOMRect } | null;
@@ -34,6 +33,7 @@ const formatDuration = (seconds: number): string => {
 const ReportDetail = () => {
   const { meetingId } = useParams<{ meetingId: string }>();
   const [openComments, setOpenComments] = useState<OpenCommentsState>(null);
+  const listContainerRef = useRef<HTMLDivElement | null>(null);
   const [activeScriptId, setActiveScriptId] = useState<number | undefined>(
     undefined
   );
@@ -118,6 +118,7 @@ const ReportDetail = () => {
     try {
       await grant(meetingId, payload);
       showSuccess('공유가 완료되었습니다.');
+
       setIsShareModalOpen(false);
     } catch (err: any) {
       const msg =
@@ -177,7 +178,6 @@ const ReportDetail = () => {
         {/* 스크립트 리스트 */}
         <div className='lg:col-span-2'>
           <ReportScriptList
-            key={pageInfo?.currentPage}
             scripts={scripts || []}
             isLoading={isLoadingTranscriptNextPage}
             // error={transcriptError}
@@ -187,22 +187,28 @@ const ReportDetail = () => {
             hasMore={!pageInfo?.last}
             onOpenComments={(payload) => setOpenComments(payload)}
             activeScriptId={openComments?.script.id ?? activeScriptId}
+            reportId={meetingId!}
+            containerRef={listContainerRef}
           />
+          {pageInfo && pageInfo.totalPages > 0 && (
+            <div className='mt-2'>
+              <PaginationBar
+                totalPages={pageInfo.totalPages}
+                currentPage={pageInfo.currentPage}
+                isBusy={
+                  isLoadingTranscriptFirstPage || isLoadingTranscriptNextPage
+                }
+                onGo={(page) => {
+                  if (listContainerRef.current) {
+                    listContainerRef.current.scrollTop = 0;
+                  }
+                  goToPage(page);
+                }}
+              />
+            </div>
+          )}
         </div>
-        {/* 페이지네이션 바 */}
-        {/* 페이지네이션 바 */}
-        {pageInfo && pageInfo.totalPages > 0 && (
-          <div className='lg:col-span-2'>
-            <PaginationBar
-              totalPages={pageInfo.totalPages}
-              currentPage={pageInfo.currentPage}
-              isBusy={
-                isLoadingTranscriptFirstPage || isLoadingTranscriptNextPage
-              }
-              onGo={(page) => goToPage(page)}
-            />
-          </div>
-        )}
+        {/* 페이지네이션은 리스트 내부에서 렌더링 */}
       </div>
 
       {openComments && (
@@ -212,6 +218,7 @@ const ReportDetail = () => {
           comments={commentData?.comments ?? []}
           onSubmit={addComment}
           submitting={isCreating}
+          reportId={meetingId!}
         />
       )}
 

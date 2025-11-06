@@ -31,7 +31,9 @@ function useReportDetail(reportId: string | undefined) {
         }
       } catch (err: any) {
         console.error('useReportDetail Error:', err);
-        setError(err.message);
+        const msg = (err as any)?.response?.data?.message;
+        const fallback = err?.message || '리포트 상세 정보를 불러오는 데 실패했습니다.';
+        setError(msg || fallback);
       } finally {
         setIsLoading(false);
       }

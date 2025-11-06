@@ -1,6 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ScriptItemDetail, CommentDetail } from '../../types/report';
+import useEditComment from '../../hooks/report/useEditComment';
+import useDeleteComment from '../../hooks/report/useDeleteComment';
+import useSolveComment from '../../hooks/report/useSolveComment';
+import { Trash2, CheckCircle2 } from 'lucide-react';
 
 type CommentPopoverProps = {
   target: { script: ScriptItemDetail; rect: DOMRect };
@@ -8,6 +12,7 @@ type CommentPopoverProps = {
   comments: CommentDetail[];
   onSubmit?: (content: string) => Promise<void> | void;
   submitting?: boolean;
+  reportId: string;
 };
 
 function CommentPopover({
@@ -16,10 +21,24 @@ function CommentPopover({
   comments,
   onSubmit,
   submitting,
+  reportId,
 }: CommentPopoverProps) {
   // 뷰포트 기준 위치 (오른쪽 8px 벌리고, 화면 밖 안나가게 보정)
   const left = Math.min(target.rect.right + 8, window.innerWidth - 340);
   const top = Math.min(target.rect.top, window.innerHeight - 300);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const { editComment } = useEditComment();
+  const { deleteComment } = useDeleteComment();
+  const { editSolveComment } = useSolveComment();
+
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [draft, setDraft] = useState('');
+  const [localComments, setLocalComments] = useState<CommentDetail[]>(comments);
+
+  useEffect(() => {
+    setLocalComments(comments);
+  }, [comments]);
 
   // 리사이즈 / ESC 키로 닫기 (전역 스크롤은 닫지 않음)
   useEffect(() => {
@@ -34,6 +53,69 @@ function CommentPopover({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [onClose]);
+
+  useEffect(() => {
+    // UI 편집 모드일 때 자동 포커스/자동 높이
+    if (editingId && textareaRef.current) {
+      const el = textareaRef.current;
+      el.focus();
+      el.selectionStart = el.value.length;
+      el.selectionEnd = el.value.length;
+      el.style.height = '0px';
+      el.style.height = el.scrollHeight + 'px';
+    }
+  }, [editingId, draft]);
+
+  const handleStartEdit = (c: CommentDetail) => {
+    setEditingId(c.id);
+    setDraft(c.content);
+  };
+
+  const commitEdit = async () => {
+    if (!editingId) return;
+    const next = draft.trim();
+    const prev = localComments.find((c) => c.id === editingId)?.content.trim();
+    if (next === prev) {
+      setEditingId(null);
+      return;
+    }
+    const ok = await editComment(Number(reportId), editingId, draft);
+    if (ok) {
+      setLocalComments((list) =>
+        list.map((c) => (c.id === editingId ? { ...c, content: draft } : c))
+      );
+    }
+    setEditingId(null);
+  };
+
+  const handleDeleteComment = async (commentId: number) => {
+    const ok = await deleteComment(Number(reportId), commentId);
+    if (ok) {
+      setLocalComments((list) => {
+        const next = list.filter((c) => c.id !== commentId);
+        if (next.length === 0) {
+          try {
+            window.dispatchEvent(
+              new CustomEvent('script-comment-removed', {
+                detail: { reportId, scriptId: String(target.script.id) },
+              })
+            );
+          } catch {}
+        }
+        return next;
+      });
+    }
+  };
+
+  const handleToggleSolved = async (comment: CommentDetail) => {
+    const nextSolved = !comment.isSolved;
+    const ok = await editSolveComment(Number(reportId), comment.id, nextSolved);
+    if (ok) {
+      setLocalComments((list) =>
+        list.map((c) => (c.id === comment.id ? { ...c, isSolved: nextSolved } : c))
+      );
+    }
+  };
 
   return createPortal(
     <div className='fixed inset-0 z-[100]' onClick={onClose}>
@@ -54,18 +136,82 @@ function CommentPopover({
         </div>
 
         <div className='max-h-60 space-y-3 overflow-y-auto p-3'>
-          {comments.length === 0 ? (
+          {localComments.length === 0 ? (
             <p className='text-sm text-gray-500'>아직 댓글이 없습니다.</p>
           ) : (
-            comments.map((c) => (
+            localComments.map((c) => (
               <div key={c.id} className='text-sm'>
-                <p className='font-semibold text-gray-800'>
-                  {c.userName}
-                  <span className='ml-2 text-xs font-normal text-gray-400'>
-                    {new Date(c.createdAt).toLocaleString()}
-                  </span>
-                </p>
-                <p className='mt-1 break-words text-gray-700'>{c.content}</p>
+                <div className='flex items-center justify-between'>
+                  <p className='font-semibold text-gray-800'>
+                    {c.userName}
+                    <span className='ml-2 text-xs font-normal text-gray-400'>
+                      {new Date(c.createdAt).toLocaleString('ko-KR', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </p>
+                  <div className='flex items-center gap-1'>
+                    <button
+                      type='button'
+                      className={`rounded p-1 ${c.isSolved ? 'text-green-600 hover:bg-green-50' : 'text-gray-400 hover:bg-gray-100'}`}
+                      aria-label={c.isSolved ? '해결됨 해제' : '해결로 표시'}
+                      title={c.isSolved ? '해결됨 해제' : '해결로 표시'}
+                      onClick={() => handleToggleSolved(c)}
+                    >
+                      <CheckCircle2 className='h-4 w-4' />
+                    </button>
+                    <button
+                      type='button'
+                      className='rounded p-1 text-red-500 hover:bg-red-50'
+                      aria-label='댓글 삭제'
+                      title='삭제'
+                      onClick={() => handleDeleteComment(c.id)}
+                    >
+                      <Trash2 className='h-4 w-4' />
+                    </button>
+                  </div>
+                </div>
+                {editingId === c.id ? (
+                  <textarea
+                    ref={textareaRef}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onInput={(e) => {
+                      const el = e.currentTarget;
+                      el.style.height = '0px';
+                      el.style.height = el.scrollHeight + 'px';
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.preventDefault();
+                        setEditingId(null);
+                        setDraft(c.content);
+                      }
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        void commitEdit();
+                      }
+                    }}
+                    onBlur={() => {
+                      void commitEdit();
+                    }}
+                    className='mt-1 w-full resize-none overflow-hidden rounded border border-gray-200 bg-white p-2 text-sm text-gray-800 outline-none focus:border-blue-400'
+                    rows={1}
+                  />
+                ) : (
+                  <p className='mt-1 break-words text-gray-700'>
+                    <span
+                      onClick={() => handleStartEdit(c)}
+                      className='cursor-text'
+                    >
+                      {c.content}
+                    </span>
+                  </p>
+                )}
               </div>
             ))
           )}
