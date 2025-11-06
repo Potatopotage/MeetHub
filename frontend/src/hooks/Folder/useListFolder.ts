@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { getFolders, getFiles } from '../../api/FileService';
 import type { Folder, Report } from '../../types/Folder';
 import type { ApiResponse } from '../../types/api';
@@ -67,6 +67,25 @@ export const useFolderList = () => {
       [folderId]: !prev[folderId],
     }));
   };
+
+  // 루트 폴더 파일 목록 조회
+  const fetchFolderFiles = useCallback(
+    async (folderId: number) => {
+      if (folderFiles[folderId] !== undefined) return;
+      try {
+        const response: ApiResponse<Report[]> = await getFiles(folderId);
+        setFolderFiles((prev) => ({
+          ...prev,
+          [folderId]:
+            response.success && response.content ? response.content : [],
+        }));
+      } catch (e) {
+        console.error('파일 목록 조회 실패:', e);
+        setFolderFiles((prev) => ({ ...prev, [folderId]: [] }));
+      }
+    },
+    [folderFiles]
+  );
   //파일 및 폴더 목록 조회 함수 끝
 
   // 컴포넌트 마운트 시 폴더 목록 자동 로드
@@ -81,5 +100,6 @@ export const useFolderList = () => {
     isLoading,
     loadFolders,
     toggleFolder,
+    fetchFolderFiles,
   };
 };

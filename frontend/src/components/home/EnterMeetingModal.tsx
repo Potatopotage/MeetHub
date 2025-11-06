@@ -71,7 +71,7 @@ const EnterMeetingModal = ({
 
   return (
     <div
-      className='fixed inset-0 z-50 flex items-center justify-center'
+      className='fixed inset-0 z-50 grid place-items-center bg-black/50 px-4'
       onClick={handleOverlayClick}
       tabIndex={0}
       onKeyDown={(e) => {

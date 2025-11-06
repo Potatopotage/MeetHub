@@ -81,7 +81,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
                 isOpen ? 'block' : 'hidden'
               } lg:block`}
             >
-              {userName ? `${userName} 님 환영합니다` : '환영합니다'}
+              {userName ? `${userName}님 환영합니다` : '환영합니다'}
             </p>
 
             <button

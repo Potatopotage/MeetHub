@@ -21,9 +21,6 @@ function CreateFolderModal({
     <div className='fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50'>
       <div className='w-96 rounded-lg bg-white p-6 shadow-lg'>
         <h3 className='mb-4 text-lg font-semibold'>폴더 생성</h3>
-        <p className='mb-4 text-sm text-gray-600'>
-          새로 생성할 폴더 이름을 입력해주세요.
-        </p>
 
         <div className='mb-4'>
           <label className='mb-2 block text-sm font-medium'>폴더 이름</label>
@@ -64,4 +61,3 @@ function CreateFolderModal({
 }
 
 export default CreateFolderModal;
-

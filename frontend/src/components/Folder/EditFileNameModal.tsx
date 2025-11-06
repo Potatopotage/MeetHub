@@ -20,13 +20,9 @@ function EditFileNameModal({
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50'>
       <div className='w-96 rounded-lg bg-white p-6 shadow-lg'>
-        <h3 className='mb-4 text-lg font-semibold'>파일 이름 수정</h3>
-        <p className='mb-4 text-sm text-gray-600'>
-          새로운 이름을 입력해주세요.
-        </p>
+        <h3 className='mb-4 text-lg font-semibold'>파일명 수정</h3>
 
         <div className='mb-4'>
-          <label className='mb-2 block text-sm font-medium'>이름</label>
           <input
             type='text'
             value={newName}
@@ -64,4 +60,3 @@ function EditFileNameModal({
 }
 
 export default EditFileNameModal;
-

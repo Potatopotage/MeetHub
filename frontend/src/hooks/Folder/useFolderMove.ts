@@ -400,10 +400,7 @@ export const useFolderMove = (
     e.preventDefault();
     e.stopPropagation();
     const relatedTarget = e.relatedTarget as HTMLElement;
-    if (
-      !relatedTarget ||
-      !e.currentTarget.contains(relatedTarget)
-    ) {
+    if (!relatedTarget || !e.currentTarget.contains(relatedTarget)) {
       setRootDragOverMiddle(false);
     }
   };
