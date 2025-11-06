@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useToast } from '../../hooks/common/useToast';
 import type { ShareModalProps } from '../../hooks/meeting/useShareMeeting';
@@ -6,10 +8,30 @@ import type { ShareModalProps } from '../../hooks/meeting/useShareMeeting';
 function MeetingShareModal({ open, onClose, urlToShare }: ShareModalProps) {
   // 토스트 상태 관리
   const { showSuccess } = useToast();
+  const hasCopiedRef = useRef(false);
+  
+  // 모달이 열릴 때 자동으로 복사 (한 번만 실행)
+  useEffect(() => {
+    if (open && urlToShare && !hasCopiedRef.current) {
+      navigator.clipboard.writeText(urlToShare).then(() => {
+        showSuccess('ID가 복사되었습니다!');
+        hasCopiedRef.current = true;
+      }).catch(() => {
+        // 복사 실패 시 에러 처리
+      });
+    }
+    
+    // 모달이 닫히면 리셋
+    if (!open) {
+      hasCopiedRef.current = false;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, urlToShare]);
+  
   if (!open) return null;
 
-  return (
-    <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/60'>
+  return createPortal(
+    <div className='fixed inset-0 z-[100] flex items-center justify-center bg-black/60'>
       <div className='relative flex w-[90vw] max-w-md flex-col items-center rounded-lg bg-white p-6 shadow-lg'>
         {/* 모달창 header 부분 */}
         {/* 닫기 버튼 */}
@@ -42,7 +64,8 @@ function MeetingShareModal({ open, onClose, urlToShare }: ShareModalProps) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 export default MeetingShareModal;

@@ -7,10 +7,15 @@ import {
   Send,
 } from 'lucide-react';
 import ParticipantsPanel from './ParticipantsPanel';
+import { useMeetingStore } from '../../store/useMeetingStore';
 
 export default function Sidebar() {
-  const [activeItem, setActiveItem] = useState<string>('');
-  const [isExpanded, setIsExpanded] = useState(false);
+  const activeItem = useMeetingStore((s) => s.sidebarActiveItem);
+  const isExpanded = useMeetingStore((s) => s.sidebarExpanded);
+  const hideDefaultSidebar = useMeetingStore((s) => s.hideDefaultSidebar);
+  const setStoreActiveItem = useMeetingStore((s) => s.setSidebarActiveItem);
+  const setStoreExpanded = useMeetingStore((s) => s.setSidebarExpanded);
+  const setHideDefaultSidebar = useMeetingStore((s) => s.setHideDefaultSidebar);
   const [chatMessage, setChatMessage] = useState('');
   const [messages, setMessages] = useState([
     { id: 1, sender: '김철수', text: '안녕하세요!', isMe: false },
@@ -33,21 +38,10 @@ export default function Sidebar() {
     { id: 'summary', icon: SquareChartGantt, label: '회의록요약' },
   ];
 
-  const handleItemClick = (id: string) => {
-    if (activeItem === id && isExpanded) {
-      // 같은 아이콘을 다시 클릭하면 닫기
-      setIsExpanded(false);
-      setActiveItem('');
-    } else {
-      // 다른 아이콘을 클릭하면 해당 내용 표시
-      setActiveItem(id);
-      setIsExpanded(true);
-    }
-  };
-
   const handleClose = () => {
-    setIsExpanded(false);
-    setActiveItem('');
+    setStoreExpanded(false);
+    setStoreActiveItem('');
+    setHideDefaultSidebar(false);
   };
 
   const handleSendMessage = () => {
@@ -156,46 +150,56 @@ export default function Sidebar() {
 
   return (
     <>
-      {/* 확장된 사이드바 */}
-      {isExpanded && (
-        <aside className='absolute right-16 top-0 z-10 flex h-full w-80 flex-col gap-4 rounded-l-[16px] bg-gray-800 px-4 pt-16 shadow-lg'>
-          <div className='mb-4 flex items-center justify-between'>
-            <h2 className='text-lg font-semibold text-white'>
-              {menuItems.find((item) => item.id === activeItem)?.label ||
-                '메뉴'}
-            </h2>
-            <button
-              onClick={handleClose}
-              className='flex h-8 w-8 items-center justify-center rounded-lg text-white hover:bg-gray-700'
-            >
-              <X size={16} />
-            </button>
-          </div>
+      {/* 호버 트리거 영역 - 화면 오른쪽 끝의 보이지 않는 영역 */}
+      {!hideDefaultSidebar && (
+        <div className='group absolute right-0 top-0 z-50 h-full w-8'>
+          {/* 확장된 사이드바 */}
+          {isExpanded && (
+            <aside className='absolute bottom-16 right-16 top-9 z-50 flex w-80 translate-x-0 flex-col gap-4 overflow-hidden rounded bg-gray-800 px-4 pt-4 opacity-100 shadow-lg transition-all duration-300 ease-in-out'>
+              <div className='mb-4 flex flex-shrink-0 items-center justify-between'>
+                <h2 className='text-lg font-semibold text-white'>
+                  {menuItems.find((item) => item.id === activeItem)?.label ||
+                    '메뉴'}
+                </h2>
+                <button
+                  onClick={handleClose}
+                  className='flex h-8 w-8 items-center justify-center rounded-lg text-white hover:bg-gray-700'
+                >
+                  <X size={16} />
+                </button>
+              </div>
 
-          {renderSidebarContent()}
-        </aside>
+              <div className='scrollbar-hide min-h-0 flex-1 overflow-y-auto'>
+                {renderSidebarContent()}
+              </div>
+            </aside>
+          )}
+        </div>
       )}
 
-      {/* 기본 사이드바 */}
-      <aside className='absolute right-0 top-0 z-0 flex h-full w-16 flex-col items-center gap-4 rounded-l-[16px] bg-black pt-24'>
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeItem === item.id;
+      {/* hideDefaultSidebar가 true일 때 확장된 사이드바만 표시 */}
+      {hideDefaultSidebar && isExpanded && (
+        <div className='absolute right-0 top-0 z-50 h-full'>
+          <aside className='absolute bottom-16 right-0 top-9 z-50 flex w-80 translate-x-0 flex-col gap-4 overflow-hidden rounded bg-gray-800 px-4 pt-4 opacity-100 shadow-lg transition-all duration-300 ease-in-out'>
+            <div className='mb-4 flex flex-shrink-0 items-center justify-between'>
+              <h2 className='text-lg font-semibold text-white'>
+                {menuItems.find((item) => item.id === activeItem)?.label ||
+                  '메뉴'}
+              </h2>
+              <button
+                onClick={handleClose}
+                className='flex h-8 w-8 items-center justify-center rounded-lg text-white hover:bg-gray-700'
+              >
+                <X size={16} />
+              </button>
+            </div>
 
-          return (
-            <button
-              key={item.id}
-              onClick={() => handleItemClick(item.id)}
-              className={`flex h-10 w-10 items-center justify-center rounded-lg transition-all hover:bg-gray-900 ${
-                isActive ? 'bg-gray-800 text-white' : 'text-white'
-              }`}
-              aria-label={item.label}
-            >
-              <Icon size={20} strokeWidth={2} />
-            </button>
-          );
-        })}
-      </aside>
+            <div className='scrollbar-hide min-h-0 flex-1 overflow-y-auto'>
+              {renderSidebarContent()}
+            </div>
+          </aside>
+        </div>
+      )}
     </>
   );
 }
