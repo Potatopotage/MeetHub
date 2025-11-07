@@ -141,6 +141,36 @@ public interface FolderShareRepository extends JpaRepository<FolderShare, Long> 
             """, nativeQuery = true)
     List<SharedFolderProjection> findSharedFoldersWithSubtree(@Param("userId") Long userId);
 
+    @Query(value = """
+            WITH RECURSIVE folder_ancestors AS (
+                SELECT id, parent_id
+                FROM folder
+                WHERE id = :folderId AND is_deleted = false
+
+                UNION ALL
+
+                SELECT f.id, f.parent_id
+                FROM folder_ancestors fa
+                JOIN folder f ON f.id = fa.parent_id
+                WHERE f.is_deleted = false
+            )
+            SELECT DISTINCT
+                u.id as userId,
+                u.email as email,
+                u.name as name,
+                fs.permission as permission,
+                CASE
+                    WHEN fs.folder_id = :folderId THEN true
+                    ELSE false
+                END as isDirect
+            FROM folder_ancestors fa
+            JOIN folder_share fs ON fs.folder_id = fa.id
+            JOIN user u ON u.id = fs.user_id
+            WHERE u.is_deleted = false
+            ORDER BY u.email
+            """, nativeQuery = true)
+    List<FolderPermissionProjection> findFolderPermissionsWithAncestors(@Param("folderId") Long folderId);
+
     interface SharedFolderProjection {
         Long getId();
 
@@ -151,5 +181,17 @@ public interface FolderShareRepository extends JpaRepository<FolderShare, Long> 
         String getPermission();
 
         LocalDateTime getCreatedAt();
+    }
+
+    interface FolderPermissionProjection {
+        Long getUserId();
+
+        String getEmail();
+
+        String getName();
+
+        String getPermission();
+
+        Integer getIsDirect();
     }
 }

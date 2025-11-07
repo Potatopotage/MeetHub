@@ -1,5 +1,6 @@
 package com.ssafy.meethub.report.service;
 
+import com.ssafy.meethub.common.domain.Permission;
 import com.ssafy.meethub.common.exception.BusinessException;
 import com.ssafy.meethub.meeting.model.RoomInfo;
 import com.ssafy.meethub.meeting.service.MeetingService;
@@ -76,7 +77,9 @@ public class ReportService {
         Report report = reportRepository.findByIdAndIsDeletedFalse(reportId)
                 .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_NOT_FOUND));
 
-        return ReportResponse.from(report);
+        Permission permission = reportPermissionService.getPermission(reportId, userId);
+
+        return ReportResponse.from(report, permission);
     }
 
     @Transactional
@@ -104,15 +107,13 @@ public class ReportService {
     public void shareReport(Long userId, Long reportId, ReportShareRequest request) {
         validateReportOwner(reportId, userId);
         User user = userService.findByEmail(request.email());
-        if (reportShareRepository.existsByReportIdAndUserId(reportId, user.getId())
-                || userId.equals(user.getId())) {
-            throw new BusinessException(ReportErrorCode.ALREADY_SHARED_REPORT);
-        }
+
+        validateReportShare(userId, reportId, user);
 
         ReportShare reportShare = ReportShare.create(reportId, user, request.permission());
         reportShareRepository.save(reportShare);
 
-        reportPermissionService.evictCache(reportId, userId);
+        reportPermissionService.evictCache(reportId, user.getId());
     }
 
     @Transactional(readOnly = true)
@@ -120,8 +121,7 @@ public class ReportService {
     public List<ReportPermissionResponse> getAllPermissions(Long userId, Long reportId) {
         validateReportOwner(reportId, userId);
 
-        List<ReportShare> reportShares = reportShareRepository.findAllWithUserByReportId(reportId);
-        return reportShares.stream()
+        return reportShareRepository.findReportPermissionsWithFolder(reportId).stream()
                 .map(ReportPermissionResponse::from)
                 .toList();
     }
@@ -145,11 +145,11 @@ public class ReportService {
         validateReportOwner(reportId, userId);
 
         ReportShare reportShare = reportShareRepository.findById(shareId)
-                .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_PERMISSION_NOT_FOUND));
+                .orElseThrow(() -> new BusinessException(ReportErrorCode.INHERITED_FROM_FOLDER));
 
         reportShareRepository.delete(reportShare);
 
-        reportPermissionService.evictCache(reportId, userId);
+        reportPermissionService.evictCache(reportId, reportShare.getUser().getId());
     }
 
     @Transactional(readOnly = true)
@@ -271,5 +271,19 @@ public class ReportService {
             throw new BusinessException(ReportErrorCode.NOT_COMMENT_OWNER);
         }
         return comment;
+    }
+
+    private void validateReportShare(Long userId, Long reportId, User user) {
+        if (userId.equals(user.getId())) {
+            throw new BusinessException(ReportErrorCode.ALREADY_SHARED_REPORT);
+        }
+
+        if (reportShareRepository.existsByReportIdAndUserId(reportId, user.getId())) {
+            throw new BusinessException(ReportErrorCode.ALREADY_SHARED_REPORT);
+        }
+
+        if (reportShareRepository.hasAccessThroughFolder(reportId, user.getId())) {
+            throw new BusinessException(ReportErrorCode.ALREADY_HAS_FOLDER_PERMISSION);
+        }
     }
 }
