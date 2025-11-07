@@ -9,6 +9,7 @@ import com.ssafy.meethub.user.dto.request.FolderShareRequest;
 import com.ssafy.meethub.user.dto.request.ProfileUpdateRequest;
 import com.ssafy.meethub.user.dto.request.RelocateItemsRequest;
 import com.ssafy.meethub.user.dto.response.FileResponse;
+import com.ssafy.meethub.user.dto.response.FolderPermissionResponse;
 import com.ssafy.meethub.user.dto.response.FolderResponse;
 import com.ssafy.meethub.user.dto.response.ProfileResponse;
 import com.ssafy.meethub.user.dto.response.SharedFileResponse;
@@ -119,6 +120,25 @@ public class UserController implements UserApi {
             @Valid @RequestBody FolderShareRequest request) {
         filesystemService.shareFolder(userDetails.getUserId(), id, request.email(), request.permission());
         return ResponseEntity.ok(ApiResponse.success("폴더 공유에 성공하였습니다."));
+    }
+
+    @Override
+    @GetMapping("/filesystem/folder/{id}/permissions")
+    public ResponseEntity<ApiResponse<List<FolderPermissionResponse>>> getFolderPermissions(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id) {
+        List<FolderPermissionResponse> response = filesystemService.getFolderPermissions(userDetails.getUserId(), id);
+        return ResponseEntity.ok(ApiResponse.success("폴더 권한 목록 조회에 성공하였습니다.", response));
+    }
+
+    @Override
+    @DeleteMapping("/filesystem/folder/{id}/permissions/{userId}")
+    public ResponseEntity<ApiResponse<Void>> removeFolderPermission(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @PathVariable Long userId) {
+        filesystemService.removeFolderPermission(userDetails.getUserId(), id, userId);
+        return ResponseEntity.ok(ApiResponse.success("폴더 권한 제거에 성공하였습니다."));
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.ssafy.meethub.report.dto.response;
 
+import com.ssafy.meethub.common.domain.Permission;
 import com.ssafy.meethub.report.entity.Report;
 import com.ssafy.meethub.report.vo.Summary;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -20,16 +21,19 @@ public record ReportResponse(
         String videoUrl,
         @Schema(description = "AI 요약, 키워드", requiredMode = RequiredMode.REQUIRED)
         Summary summary,
+        @Schema(description = "조회한 사용자의 권한", requiredMode = RequiredMode.REQUIRED)
+        Permission permission,
         @Schema(description = "생성일자", requiredMode = RequiredMode.REQUIRED)
         LocalDateTime createdAt
 ) {
-    public static ReportResponse from(Report report) {
+    public static ReportResponse from(Report report, Permission permission) {
         return ReportResponse.builder()
                 .id(report.getId())
                 .name(report.getName())
                 .duration(report.getDuration())
                 .videoUrl(report.getVideoPath())
                 .summary(report.getSummary())
+                .permission(permission)
                 .createdAt(report.getCreatedAt())
                 .build();
     }

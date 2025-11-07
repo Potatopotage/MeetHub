@@ -28,6 +28,10 @@ public class FilesystemSecurity {
         return Permission.EDITOR.equals(permission);
     }
 
+    public boolean isOwner(Long folderId, Long userId) {
+        return folderRepository.existsByIdAndUserIdAndIsDeletedFalse(folderId, userId);
+    }
+
     public boolean canDelete(Long folderId, Long userId) {
         Folder folder = folderRepository.findByIdAndIsDeletedFalse(folderId)
                 .orElse(null);

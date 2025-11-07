@@ -7,6 +7,7 @@ import com.ssafy.meethub.report.exception.ReportErrorCode;
 import com.ssafy.meethub.report.repository.ReportRepository;
 import com.ssafy.meethub.report.repository.ReportShareRepository;
 import com.ssafy.meethub.user.dto.response.FileResponse;
+import com.ssafy.meethub.user.dto.response.FolderPermissionResponse;
 import com.ssafy.meethub.user.dto.response.FolderResponse;
 import com.ssafy.meethub.user.dto.response.SharedFileResponse;
 import com.ssafy.meethub.user.dto.response.SharedFolderResponse;
@@ -19,6 +20,7 @@ import com.ssafy.meethub.user.repository.FolderShareRepository;
 import com.ssafy.meethub.user.repository.UserRepository;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -74,7 +76,7 @@ public class FilesystemService {
     }
 
     @Transactional
-    @PreAuthorize("@filesystemSecurity.canEdit(#folderId, #userId)")
+    @PreAuthorize("@filesystemSecurity.isOwner(#folderId, #userId)")
     public void shareFolder(Long userId, Long folderId, String email, Permission permission) {
         User sharedUser = userRepository.findByEmailAndIsDeletedFalse(email)
                 .orElseThrow(() -> new BusinessException(UserErrorCode.NOT_FOUND_USER));
@@ -87,6 +89,30 @@ public class FilesystemService {
 
         folderShareRepository.save(
                 FolderShare.builder().userId(sharedUser.getId()).folderId(folderId).permission(permission).build());
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("@filesystemSecurity.isOwner(#folderId, #userId)")
+    public List<FolderPermissionResponse> getFolderPermissions(Long userId, Long folderId) {
+        return folderShareRepository.findFolderPermissionsWithAncestors(folderId).stream()
+                .map(FolderPermissionResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    @PreAuthorize("@filesystemSecurity.isOwner(#folderId, #ownerId)")
+    public void removeFolderPermission(Long ownerId, Long folderId, Long sharedUserId) {
+        Optional<FolderShare> directShare =
+                folderShareRepository.findByFolderIdAndUserId(folderId, sharedUserId);
+
+        if (directShare.isEmpty()) {
+            if (folderShareRepository.countCanAccess(folderId, sharedUserId) > 0) {
+                throw new BusinessException(UserErrorCode.INHERITED_PERMISSION);
+            }
+            throw new BusinessException(UserErrorCode.PERMISSION_NOT_FOUND);
+        }
+
+        folderShareRepository.delete(directShare.get());
     }
 
     @Transactional(readOnly = true)

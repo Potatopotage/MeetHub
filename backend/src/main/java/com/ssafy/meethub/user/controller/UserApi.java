@@ -9,6 +9,7 @@ import com.ssafy.meethub.user.dto.request.FolderShareRequest;
 import com.ssafy.meethub.user.dto.request.ProfileUpdateRequest;
 import com.ssafy.meethub.user.dto.request.RelocateItemsRequest;
 import com.ssafy.meethub.user.dto.response.FileResponse;
+import com.ssafy.meethub.user.dto.response.FolderPermissionResponse;
 import com.ssafy.meethub.user.dto.response.FolderResponse;
 import com.ssafy.meethub.user.dto.response.ProfileResponse;
 import com.ssafy.meethub.user.dto.response.SharedFileResponse;
@@ -100,6 +101,25 @@ public interface UserApi {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long id,
             @Valid @RequestBody FolderShareRequest request);
+
+    @Operation(
+            summary = "폴더 권한 목록 조회 API",
+            description = "폴더에 공유된 사용자 목록을 조회합니다. 상위 폴더로부터 상속된 권한도 포함됩니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    ResponseEntity<ApiResponse<List<FolderPermissionResponse>>> getFolderPermissions(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id);
+
+    @Operation(
+            summary = "폴더 권한 제거 API",
+            description = "특정 사용자의 폴더 공유 권한을 제거합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    ResponseEntity<ApiResponse<Void>> removeFolderPermission(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @PathVariable Long userId);
 
     @Operation(
             summary = "폴더 내의 파일 목록 조회 API",

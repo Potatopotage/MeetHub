@@ -69,6 +69,80 @@ public interface ReportShareRepository extends JpaRepository<ReportShare, Long> 
             """, nativeQuery = true)
     List<SharedFileProjection> findSharedFilesByUserId(@Param("userId") Long userId);
 
+    // 폴더 권한 체크
+    @Query(value = """
+            WITH RECURSIVE folder_ancestors AS (
+                SELECT f.id, f.parent_id
+                FROM folder f
+                JOIN record_file r ON r.folder_id = f.id
+                WHERE r.id = :reportId AND r.is_deleted = false
+
+                UNION ALL
+
+                SELECT f.id, f.parent_id
+                FROM folder_ancestors fa
+                JOIN folder f ON f.id = fa.parent_id
+                WHERE f.is_deleted = false
+            )
+            SELECT COUNT(*) > 0
+            FROM folder_ancestors fa
+            JOIN folder_share fs ON fs.folder_id = fa.id
+            WHERE fs.user_id = :userId
+            """, nativeQuery = true)
+    boolean hasAccessThroughFolder(@Param("reportId") Long reportId, @Param("userId") Long userId);
+
+    // 폴더 권한 포함 권한 목록 조회
+    @Query(value = """
+            SELECT DISTINCT
+                rs.id as id,
+                u.id as userId,
+                u.email as email,
+                u.name as name,
+                rs.permission as permission,
+                1 as isDirect
+            FROM record_file_share rs
+            JOIN user u ON u.id = rs.user_id
+            WHERE rs.record_file_id = :reportId AND u.is_deleted = false
+
+            UNION
+
+            SELECT DISTINCT
+                NULL as id,
+                u.id as userId,
+                u.email as email,
+                u.name as name,
+                fs.permission as permission,
+                0 as isDirect
+            FROM record_file r
+            JOIN folder f ON f.id = r.folder_id
+            JOIN LATERAL (
+                WITH RECURSIVE folder_ancestors AS (
+                    SELECT id, parent_id
+                    FROM folder
+                    WHERE id = f.id AND is_deleted = false
+
+                    UNION ALL
+
+                    SELECT f2.id, f2.parent_id
+                    FROM folder_ancestors fa
+                    JOIN folder f2 ON f2.id = fa.parent_id
+                    WHERE f2.is_deleted = false
+                )
+                SELECT * FROM folder_ancestors
+            ) fa ON 1=1
+            JOIN folder_share fs ON fs.folder_id = fa.id
+            JOIN user u ON u.id = fs.user_id
+            WHERE r.id = :reportId
+              AND r.is_deleted = false
+              AND u.is_deleted = false
+              AND NOT EXISTS (
+                  SELECT 1 FROM record_file_share rs2
+                  WHERE rs2.record_file_id = :reportId AND rs2.user_id = u.id
+              )
+            ORDER BY email
+            """, nativeQuery = true)
+    List<ReportPermissionProjection> findReportPermissionsWithFolder(@Param("reportId") Long reportId);
+
     interface SharedFileProjection {
         Long getId();
 
@@ -79,5 +153,19 @@ public interface ReportShareRepository extends JpaRepository<ReportShare, Long> 
         String getPermission();
 
         LocalDateTime getCreatedAt();
+    }
+
+    interface ReportPermissionProjection {
+        Long getId();
+
+        Long getUserId();
+
+        String getEmail();
+
+        String getName();
+
+        String getPermission();
+
+        Integer getIsDirect();
     }
 }
