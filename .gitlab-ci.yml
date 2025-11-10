@@ -124,8 +124,9 @@ promote:
       DISTRIBUTION_CONFIG=$(echo "$DISTRIBUTION_INFO" | jq '.Distribution.DistributionConfig')
 
     - |
-      UPDATED_CONFIG=$(echo "$DISTRIBUTION_CONFIG" | jq --arg new_path "$CURRENT_GREEN_PATH" '.Origins.Items[1].OriginPath = $new_path')
-
+      UPDATED_CONFIG=$(echo "$DISTRIBUTION_CONFIG" | jq \
+        --arg new_path "$CURRENT_GREEN_PATH" \
+        '(.Origins.Items[] | select(.Id | startswith("amzn-meethub-s3"))).OriginPath = $new_path')
     - |
       aws cloudfront update-distribution \
         --id ${PRIMARY_CLOUDFRONT_ID} \
