@@ -6,17 +6,15 @@
 
 .stage-shell {
   margin: 0 10px;
-  --sidebar-w: 44px; /* 우측 사이드바 폭 */
+  --sidebar-w: 44px;
+  display: flex;
+  flex-direction: column;
   padding: 0.5rem;
-  
-
-  /* 가용 높이 안에서만 배치 (넘침 방지) */
-  /* 기본 DOM 고정: 공유 → 카메라1 → 카메라2 */
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  width:100%;
-  height:100%;
+  gap: 0.75rem;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* -------------------------------------------------------------
@@ -30,10 +28,10 @@
   border-radius: 2px;
   overflow: hidden;
   min-height: 0;
-  max-height: 900px;
 }
 /* II-2. 거울모드 끄기 */
-[data-lk-facing-mode=user] .lk-participant-media-video[data-lk-local-participant=true][data-lk-source=camera] {
+[data-lk-facing-mode='user']
+  .lk-participant-media-video[data-lk-local-participant='true'][data-lk-source='camera'] {
   transform: translateY(0) !important;
 }
 /* .fill {
@@ -54,7 +52,7 @@
    - 각 영역(화면공유, 카메라1, 카메라2)의 고유 스타일
 ------------------------------------------------------------- */
 /* III-1.화면 공유 video를 감싸는 div 영역 */
-.area-share { 
+.area-share {
   height: auto;
   width: 100%;
   overflow: hidden;
@@ -66,8 +64,8 @@
 .area-cam2 {
   aspect-ratio: 4 / 3; /* 카메라는 4:3 비율 유지 */
   align-self: center;
-  justify-self: center;  
-
+  justify-self: center;
+  margin-bottom: 0;
 }
 /* .area-cam1과 .area-cam2는 기본 스타일이 위에서 이미 정의됨 */
 
@@ -97,8 +95,8 @@
 /* 2-1. 화면에 grid레이아웃을 새로 정의  */
 .stage-shell.share-1cam {
   display: grid;
-  grid-template-areas: 'share cam1'; 
-  grid-template-columns: 2fr 1fr; 
+  grid-template-areas: 'share cam1';
+  grid-template-columns: 2fr 1fr;
   grid-template-rows: 1fr;
   align-items: center;
 }
@@ -109,16 +107,17 @@
 /* 2-3. 카메라1 영역을 cam1만큼만 차지,캠을 세로 중앙에 배치  */
 .stage-shell.share-1cam .area-cam1 {
   grid-area: cam1;
-  align-self: center; 
+  align-self: center;
 }
 /* 3. (화면공유 상태에서) 캠 2개인 경우  */
 /* 3-1. 화면에 grid레이아웃을 새로 정의  */
-.stage-shell.share-2cam{
+.stage-shell.share-2cam {
   display: grid;
-  grid-template-areas: 'share cam1' 
-                       'share cam2'; /* 화면공유와 카메라1, 카메라2 가로 배치 */
+  grid-template-areas:
+    'share cam1'
+    'share cam2'; /* 화면공유와 카메라1, 카메라2 가로 배치 */
   grid-template-columns: 1.7fr 1.3fr; /* share가 2fr, cam1/cam2가 각각 1fr */
-  grid-template-rows:  0.3fr 1.7fr ; /* 2행: cam1과 cam2를 위아래로 배치 */
+  grid-template-rows: 1fr 1fr; /* 2행: cam1과 cam2를 위아래로 배치 */
   align-items: stretch; /* 그리드 아이템들이 셀을 꽉 채우도록 */
 }
 /* 3-2. 화면 공유 영역을 share만큼만 차지  */
@@ -129,24 +128,23 @@
   display: flex;
   align-items: center; /* 내부 콘텐츠를 세로 중앙 정렬 */
   justify-content: center; /* 내부 콘텐츠를 가로 중앙 정렬 */
-
 }
 /* 3-3. 카메라1 영역을 cam1만큼만 차지,캠을 세로 중앙에 배치  */
 .stage-shell.share-2cam .area-cam1 {
   grid-area: cam1;
   align-self: start; /* 상단 정렬 (cam1 상단과 share 상단이 맞도록) */
   justify-self: center;
-  max-width:340px;
-  height:240px;
+  max-width: 340px;
+  height: 240px;
 }
 /* 3-4. 카메라2 영역을 cam2만큼만 차지,캠을 세로 중앙에 배치  */
 .stage-shell.share-2cam .area-cam2 {
   grid-area: cam2;
   align-self: start; /* cam1 바로 아래에 붙도록 상단 정렬 */
   justify-self: center;
-  max-width:340px;
-  height:240px;
-  margin-top: 0; /* cam1과의 여백 제거 */
+  max-width: 340px;
+  height: 240px;
+  max-height: 240px;
 }
 
 /* 4. (화면공유가 꺼진상태에서)캠이 1개인 경우 */
@@ -161,6 +159,7 @@
   align-items: center;
   justify-content: center;
 }
+
 
 /* 5. (화면공유가 꺼진상태에서)캠이 2개 이상인 경우 */
 .stage-shell.cam-2plus {
@@ -179,19 +178,19 @@
   grid-area: cam1;
   align-self: stretch; /* 그리드 셀의 전체 높이 사용 */
   justify-self: stretch; /* 그리드 셀의 전체 너비 사용 */
-  width: 100%; 
-  height: 100%; 
+  width: 100%;
+  height: 100%;
   aspect-ratio: unset; /* 기본 aspect-ratio 없애기기 */
   display: flex; /* 내부 요소 정렬을 위한 flexbox */
 }
 /* 5-3.카메라2 영역을 cam2만큼만 차지,캠을 세로 중앙에 배치  */
 .stage-shell.cam-2plus .area-cam2 {
   grid-area: cam2;
-  align-self: stretch; 
-  justify-self: stretch; 
-  width: 100%; 
-  height: 100%; 
-  aspect-ratio: unset; 
+  align-self: stretch;
+  justify-self: stretch;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: unset;
   display: flex;
 }
 /* 6. 캠과 화면 공유 모두 꺼져 있는 경우*/
@@ -223,7 +222,6 @@
 .stage-shell .lk-participant-tile canvas {
   width: 100%;
   height: 100%;
-  object-fit: contain; /* 비율 유지하며 컨테이너에 맞춤 */
   background: transparent !important;
 }
 
@@ -278,12 +276,7 @@
   bottom: 0px !important;
 }
 
-/* share-2cam 상태에서 cam2의 이름표만 화면 아래쪽에 딱 붙이기 */
-.stage-shell.share-2cam .area-cam2 .lk-participant-metadata {
-  bottom: 0px !important; /* 화면 아래쪽에 딱 붙임 */
-  position: absolute !important;
-  margin-bottom: 28px !important;
-}
+
 
 /* 이름표를 영상 콘텐츠 하단에 맞추기 */
 /* 참가자 이름과 네트워크 상태 아이콘의 개별 아이템 스타일 */
@@ -322,7 +315,11 @@
   /* ①-1. 건들지 마시오.(기존코드입니다.) */
   .stage-shell.share-1cam,
   .stage-shell.share-2cam {
-    --cam-col: clamp(260px, 24vw, 520px); /* 카메라 컬럼 너비: 최소 260px, 최대 520px, 화면 너비의 24% */
+    --cam-col: clamp(
+      260px,
+      24vw,
+      520px
+    ); /* 카메라 컬럼 너비: 최소 260px, 최대 520px, 화면 너비의 24% */
     grid-template-columns: calc(100% - var(--cam-col)) var(--cam-col); /* 화면공유 영역 + 카메라 영역 */
   }
   .area-cam1,
@@ -331,127 +328,162 @@
     justify-self: center;
     align-self: start; /* 상단 정렬 */
   }
-
-
-
 }
-
 
 /* ────────────────────────────────────────── */
 /* ③ 768px ~ 1023px: 태블릿 - 전부 세로 스택(공유 → cam1 → cam2) */
-@media (max-width: 1023px) and (min-width: 768px) {
-  .stage-shell.share-1cam {
-    grid-template-areas:
-      'share'
-      'cam1'; /* 화면공유 위, 카메라1 아래 */
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
-  }
+@media (max-width: 768px) and (min-width: 426px) {
+  /* 화면 레이아웃 모드별 배치 */
+  /* 캠2개인 경우 + 화면공유있는 경우 */
   .stage-shell.share-2cam {
     grid-template-areas:
-      'share'
-      'cam1'
-      'cam2'; /* 화면공유 위, 카메라1/2 아래 세로 배치 */
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto auto;
+      'share share'
+      'cam1 cam2';
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1.4fr 0.6fr;
   }
-  .stage-shell.cam-2plus {
-    grid-template-areas:
-      'cam1'
-      'cam2'; /* 카메라1 위, 카메라2 아래 */
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
-  }
-
-  .stage-shell {
-    height: auto; /* 잘림 방지 */
-    min-height: 0;
-    overflow-y: auto; /* 필요 시 스크롤 */
-  }
-
-  /* 캠은 가운데 작은 4:3 박스 */
-  .area-cam1,
-  .area-cam2 {
-    width: auto;
-    max-width: clamp(260px, 80vw, 560px); /* 최소 260px, 최대 560px, 화면 너비의 80% */
+  .stage-shell.share-2cam .area-cam1,
+  .stage-shell.share-2cam .area-cam2 {
+    aspect-ratio: 4 / 3; /* 카메라는 4:3 비율 유지 */
+    width: min(280px, 80vw);
+    height: calc(min(280px, 80vw) * 0.75);
+    align-self: center;
     justify-self: center;
-    align-self: start;
-    aspect-ratio: 4 / 3;
-  }
-  .area-cam1 .lk-participant-tile video,
-  .area-cam2 .lk-participant-tile video {
-    object-fit: contain !important;
+    margin-bottom: 0;
   }
 }
 
 /* ────────────────────────────────────────── */
-/* ④ ≤767px: 모바일 — 세로 스택 + 더 작은 캠 박스 */
-@media (max-width: 767px) {
-  .stage-shell.share-1cam {
-    grid-template-areas: 'share' 'cam1';
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
-  }
-  .stage-shell.share-2cam {
-    grid-template-areas: 'share' 'cam1' 'cam2';
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto auto;
-  }
-  .stage-shell.cam-2plus {
-    grid-template-areas: 'cam1' 'cam2';
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
-  }
-
-  .stage-shell {
+/* ④ ≤425px: 모바일 — 세로 스택 + 더 작은 캠 박스 */
+@media (max-width: 425px) {
+  /* 화면 별 div 태그 설정 */
+  .area-share {
     height: auto;
-    overflow-y: auto;
+    width: min(360px, 90vw);
+    height: calc(min(360px, 90vw) * 0.75);
+    overflow: hidden;
+    align-items: center;
+    justify-content: center;
   }
+  
 
-  .area-cam1,
-  .area-cam2 {
-    width: auto;
-    max-width: clamp(220px, 82vw, 520px); /* 모바일: 최소 220px, 최대 520px, 화면 너비의 82% */
+  /* .area-cam1과 .area-cam2는 기본 스타일이 위에서 이미 정의됨 */
+  /* ----------------------------------------------------- */
+  /* 1. (화면공유상태에서) 캠이 0개인 경우 
+  /* 1-1. 화면에 적용되던 grid 레이아웃을 없앰  */
+  .stage-shell.share-only {
+    display: grid;
+    grid-template-columns: none;
+    grid-template-rows: none;
+  }
+  /* 2. (화면공유상태에서)캠 1개인 경우  */
+  /* 2-1. 화면에 grid레이아웃을 새로 정의  */
+  /* 캠이 1개인 경우 -> 해결완료*/
+  .stage-shell.share-1cam {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+  }
+  .stage-shell.share-1cam .area-cam1,
+  .stage-shell.share-1cam .area-cam2 {
+    align-self: center;
     justify-self: center;
-    align-self: start;
+  }
+  /* 3. (화면공유 상태에서) 캠 2개인 경우 -> 해결 완료료 */
+  /* 3-1. 화면에 grid레이아웃을 새로 정의  */
+  .stage-shell.share-2cam {
+    display: grid;
+    grid-template-areas:
+      'share'
+      'cam1'
+      'cam2';
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    row-gap: 0.5rem;
+    justify-items: center;
+  }
+  /* 3-2. 화면 공유 영역을 share만큼만 차지  */
+  .stage-shell.share-2cam .area-share {
+    grid-area: share;
+    display: flex;
+    align-items: center; /* 내부 콘텐츠를 세로 중앙 정렬 */
+    justify-content: center; /* 내부 콘텐츠를 가로 중앙 정렬 */
+    width: 100%;
+    max-width: 340px;
+  }
+  /* 3-3. 카메라1 영역을 cam1만큼만 차지,캠을 세로 중앙에 배치  */
+  .stage-shell.share-2cam .area-share,
+  .stage-shell.share-2cam .area-cam1,
+  .stage-shell.share-2cam .area-cam2 {
+    max-width: 340px;
+    width: 100%;
+    height: 100%;
+    display: flex;
     aspect-ratio: 4 / 3;
   }
-  .area-cam1 .lk-participant-tile video,
-  .area-cam2 .lk-participant-tile video {
-    object-fit: contain !important;
+  
+  /* 4. (화면공유가 꺼진상태에서)캠이 1개인 경우 -> 해결 완료*/
+  .stage-shell.share-1cam {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+  }
+  .stage-shell.share-1cam .area-cam1,
+  .stage-shell.share-1cam .area-cam2 {
+    align-self: center;
+    justify-self: center;
+  }
+  .stage-shell.cam-1 .area-share {
+    display: none;
+  }
+  /* 4-1.(캠이 모두 꺼진 상태에서)화면공유 영역만 있을 때 */
+  .stage-shell.share-only {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+  }
+  .stage-shell.share-only .area-share {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  /* 5. (화면공유가 꺼진상태에서)캠이 2개 이상인 경우->해결완료 */
+  .stage-shell.cam-2plus {
+    display: grid;
+    grid-template-areas: 'cam1'
+                         'cam2'; /* 카메라1과 카메라2 가로 배치 */
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+    align-items: stretch; /* 그리드 아이템들이 같은 높이를 갖도록 */
+  }
+  /* 6. 캠과 화면 공유 모두 꺼져 있는 경우*/
+  .stage-shell.idle {
+    margin-top: 44px;
+    justify-content: center;
+    position: relative;
+  }
+  .stage-shell.idle .area-share{
+    justify-content: center;
+    align-items: center;
+    position: relative;
+  }
+  .stage-shell.idle .noscreen {
+    text-align: center;
+  }
+  /* 화면 문구 태그를 독립화 하여 화면 중앙에 배치*/
+  .stage-shell.idle .empty.fill {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
   }
 }
 
-/* ⑤ ≤320px: 초소형 모바일 - 12열 그리드 시스템 사용 */
-@media (max-width: 320px) {
-  /* 1-2. 전체 스테이지 레이아웃 */
-  .stage-shell{
-      display: grid;
-      grid-template-columns: repeat(12, 1fr); /* 12열 그리드 */
-      grid-template-rows: repeat(14, 1fr); /* 14행 그리드 */
-  }
-  /* 1-3. 화면 공유 영역 */
-  /* 2열부터 12열까지, 1행부터 5행까지 */
-  .area-share{
-      grid-column: 2/12;
-      grid-row: 1/5;
-      min-width: 267px;
-      min-height: 150px
-  }
-  /* 1-4. 카메라1 영역 */
-  /* 2열부터 12열까지, 6행부터 10행까지 */
-  .area-cam1{
-      grid-column: 2/12;
-      grid-row: 6/10;
-      min-width: 267px;
-      min-height: 150px
-  }
-  /* 1-5. 카메라2 영역 */
-  /* 2열부터 12열까지, 11행부터 14행까지 */
-  .area-cam2{
-      grid-column: 2/12;
-      grid-row: 11/14;
-      min-width: 267px;
-      min-height: 150px
-  }
-}
