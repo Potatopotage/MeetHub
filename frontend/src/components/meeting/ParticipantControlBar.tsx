@@ -34,11 +34,6 @@ function ParticipantControlBar({
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const navigate = useNavigate();
-  const storedRoomId = useMeetingStore((s) => s.roomId);
-  const setSidebarActiveItem = useMeetingStore((s) => s.setSidebarActiveItem);
-  const setHideDefaultSidebar = useMeetingStore((s) => s.setHideDefaultSidebar);
-  const sidebarActiveItem = useMeetingStore((s) => s.sidebarActiveItem);
-  const { showSuccess } = useToast();
 
   // 초기 상태 동기화
   useEffect(() => {
@@ -76,12 +71,6 @@ function ParticipantControlBar({
     };
   }, [isDropdownOpen]);
 
-  // 드롭다운 위치 계산
-  const [dropdownPosition, setDropdownPosition] = useState<{
-    top: number;
-    right: number;
-  } | null>(null);
-
   useEffect(() => {
     if (isDropdownOpen && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
@@ -98,6 +87,13 @@ function ParticipantControlBar({
     stopTracks: true,
   });
 
+  // 공유할 room id 스토에서 꺼내오기
+  const storedRoomId = useMeetingStore((s) => s.roomId);
+  const setSidebarActiveItem = useMeetingStore((s) => s.setSidebarActiveItem);
+  const setHideDefaultSidebar = useMeetingStore((s) => s.setHideDefaultSidebar);
+  const sidebarActiveItem = useMeetingStore((s) => s.sidebarActiveItem);
+  const { showSuccess } = useToast();
+
   const {
     onClick: livekitOnClick,
     stopTracks,
@@ -106,6 +102,24 @@ function ParticipantControlBar({
 
   const clear = useMeetingStore((s) => s.clear);
 
+  // 드롭다운 위치 계산
+  const [dropdownPosition, setDropdownPosition] = useState<{
+    top: number;
+    right: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (isDropdownOpen && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setDropdownPosition({
+        top: rect.top - 8,
+        right: window.innerWidth - rect.right,
+      });
+    } else {
+      setDropdownPosition(null);
+    }
+  }, [isDropdownOpen]);
+
   const handleClick = async () => {
     await livekitOnClick?.();
     clear();
@@ -113,7 +127,7 @@ function ParticipantControlBar({
   };
 
   return (
-    <div className='relative h-14 bg-base-color2-light px-3 py-2 md:h-auto md:px-6 overflow-y-visible'>
+    <div className='bg-base-color2-light relative h-14 overflow-y-visible px-3 py-2 md:h-auto md:px-6'>
       <div className='mx-auto flex h-full max-w-6xl items-center'>
         <div className='flex w-full items-center justify-between gap-2'>
           <div className='flex flex-1 items-center justify-center space-x-1 overflow-x-auto overflow-y-visible py-2 md:space-x-4 md:py-2'>
@@ -133,7 +147,7 @@ function ParticipantControlBar({
             {/* 마이크 버튼 */}
             <button
               onClick={handleMuteToggle}
-              className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-base-color2-light transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4'
+              className='bg-base-color2-light flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4'
               disabled={!room}
             >
               {!isMuted ? (
@@ -150,7 +164,7 @@ function ParticipantControlBar({
             <div className='relative'>
               <button
                 ref={buttonRef}
-                className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-base-color2-light transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-10'
+                className='bg-base-color2-light flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-10'
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
               >
                 <Ellipsis className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
@@ -257,7 +271,9 @@ function ParticipantControlBar({
                 }
               }}
               className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-10 ${
-                sidebarActiveItem === 'contact' ? 'bg-base-color2-light' : 'bg-base-color2-light'
+                sidebarActiveItem === 'contact'
+                  ? 'bg-base-color2-light'
+                  : 'bg-base-color2-light'
               }`}
             >
               <UsersRound className='h-4 w-4 text-white md:h-5 md:w-5' />
@@ -275,7 +291,9 @@ function ParticipantControlBar({
                 }
               }}
               className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-10 ${
-                sidebarActiveItem === 'chat' ? 'bg-base-color2-light' : 'bg-base-color2-light'
+                sidebarActiveItem === 'chat'
+                  ? 'bg-base-color2-light'
+                  : 'bg-base-color2-light'
               }`}
             >
               <MessageSquareText className='h-4 w-4 text-white md:h-5 md:w-5' />
