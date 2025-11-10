@@ -4,13 +4,7 @@ import { Track } from 'livekit-client';
 import { useMemo } from 'react';
 import { isLiveVideo } from '../../utils/livekitUtils';
 
-export default function StageLayout(
-  {
-    // sidebarPx = 88,
-  }: {
-    sidebarPx?: number;
-  }
-) {
+export default function StageLayout() {
   const screenRefs = useTracks([
     { source: Track.Source.ScreenShare, withPlaceholder: false },
   ]);
