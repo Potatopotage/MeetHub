@@ -14,8 +14,8 @@ import {
   ClosedCaption,
   ScreenShare,
   ScreenShareOff,
-  Contact,
-  MessageSquare,
+  UsersRound,
+  MessageSquareText,
   SquareChartGantt,
   Share2,
 } from 'lucide-react';
@@ -156,23 +156,24 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
   };
 
   return (
-    <div className='relative h-16 bg-black px-3 py-3 md:h-auto md:px-6'>
+    <div className='relative h-14 bg-base-color2-light px-3 py-2 md:h-auto md:px-6 overflow-y-visible'>
       <div className='mx-auto flex h-full max-w-6xl items-center'>
         <div className='flex w-full items-center justify-between gap-2'>
-          <div className='flex flex-1 items-center justify-center space-x-1 overflow-x-auto md:space-x-4'>
+          <div className='flex flex-1 items-center justify-center space-x-1 overflow-x-auto overflow-y-visible py-2 md:space-x-4 md:py-2'>
             {/* 왼쪽 컨트롤 버튼들 */}
             <button 
               onClick={onToggleCaptions}
-              className={`flex h-9 w-9 items-center justify-center rounded-full border border-gray-600 transition-colors hover:bg-gray-700 md:h-10 md:w-10 ${
-                captionsOn ? 'bg-gray-700' : 'bg-gray-800'
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
+                captionsOn ? 'bg-base-color2-light' : 'bg-base-color2-light'
               }`}
             >
               <ClosedCaption className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
+              <span className='hidden whitespace-nowrap text-sm font-medium text-white md:inline'>자막</span>
             </button>
             {/* 마이크 버튼 */}
             <button
               onClick={handleMuteToggle}
-              className='bg-gray-800px-3 flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 bg-gray-800 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
+              className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-base-color2-light transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4'
               disabled={!room}
             >
               {!isMuted ? (
@@ -188,7 +189,7 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
             {/* 비디오 버튼 */}
             <button
               onClick={handleVideoToggle}
-              className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 bg-gray-800 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
+              className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-base-color2-light transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4'
               disabled={!room}
             >
               {isVideoOn ? (
@@ -204,7 +205,7 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
             {/* 화면 공유 버튼 */}
             <button
               onClick={handleScreenToggle}
-              className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 bg-gray-800 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
+              className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-base-color2-light transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4'
               disabled={!room}
             >
               {isScreenOn ? (
@@ -222,7 +223,7 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
               onClick={handleRecordToggle}
               disabled={loading !== null || !storedRoomId || !serverUrl}
               aria-pressed={isRecording}
-              className='flex h-9 w-9 flex-shrink-0 items-center space-x-1 rounded-full border border-gray-600 bg-gray-800 px-3 py-2 transition-colors hover:bg-gray-700 md:h-10 md:w-auto md:space-x-2 md:px-4'
+              className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-base-color2-light transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4'
             >
               {isRecording ? (
                 <Square className='h-4 w-4 text-white md:h-5 md:w-5' />
@@ -238,7 +239,7 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
             <div className='relative'>
               <button
                 ref={buttonRef}
-                className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-gray-800 transition-colors hover:bg-gray-700 md:h-10 md:w-10'
+                className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-base-color2-light transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-10'
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
               >
                 <Ellipsis className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
@@ -284,6 +285,40 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
                     <SquareChartGantt className='h-4 w-4 flex-shrink-0' />
                     <span>회의 요약</span>
                   </button>
+                  {/* 모바일에서만 표시되는 참가자 버튼 */}
+                  <button
+                    onClick={() => {
+                      if (sidebarActiveItem === 'contact') {
+                        setSidebarActiveItem('');
+                        setHideDefaultSidebar(false);
+                      } else {
+                        setSidebarActiveItem('contact');
+                        setHideDefaultSidebar(true);
+                      }
+                      setIsDropdownOpen(false);
+                    }}
+                    className='flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-white transition-colors hover:bg-gray-700 max-[425px]:flex md:hidden'
+                  >
+                    <UsersRound className='h-4 w-4 flex-shrink-0' />
+                    <span>참가자</span>
+                  </button>
+                  {/* 모바일에서만 표시되는 채팅 버튼 */}
+                  <button
+                    onClick={() => {
+                      if (sidebarActiveItem === 'chat') {
+                        setSidebarActiveItem('');
+                        setHideDefaultSidebar(false);
+                      } else {
+                        setSidebarActiveItem('chat');
+                        setHideDefaultSidebar(true);
+                      }
+                      setIsDropdownOpen(false);
+                    }}
+                    className='flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-white transition-colors hover:bg-gray-700 max-[425px]:flex md:hidden'
+                  >
+                    <MessageSquareText className='h-4 w-4 flex-shrink-0' />
+                    <span>채팅</span>
+                  </button>
                 </div>,
                 document.body
               )}
@@ -297,8 +332,8 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
             </button>
           </div>
 
-          {/* 오른쪽 정렬 - 참가자, 채팅 버튼 */}
-          <div className='absolute right-2.5 flex items-center gap-2'>
+          {/* 오른쪽 정렬 - 참가자, 채팅 버튼 (모바일에서 숨김) */}
+          <div className='absolute right-2.5 hidden items-center gap-2 max-[425px]:hidden md:flex'>
             {/* 참가자 버튼 */}
             <button
               onClick={() => {
@@ -310,11 +345,11 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
                   setHideDefaultSidebar(true);
                 }
               }}
-              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-colors hover:bg-gray-700 md:h-10 md:w-10 ${
-                sidebarActiveItem === 'contact' ? 'bg-gray-700' : 'bg-gray-800'
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-10 ${
+                sidebarActiveItem === 'contact' ? 'bg-base-color2-light' : 'bg-base-color2-light'
               }`}
             >
-              <Contact className='h-4 w-4 text-white md:h-5 md:w-5' />
+              <UsersRound className='h-4 w-4 text-white md:h-5 md:w-5' />
             </button>
 
             {/* 채팅 버튼 */}
@@ -328,11 +363,11 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
                   setHideDefaultSidebar(true);
                 }
               }}
-              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-colors hover:bg-gray-700 md:h-10 md:w-10 ${
-                sidebarActiveItem === 'chat' ? 'bg-gray-700' : 'bg-gray-800'
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-10 ${
+                sidebarActiveItem === 'chat' ? 'bg-base-color2-light' : 'bg-base-color2-light'
               }`}
             >
-              <MessageSquare className='h-4 w-4 text-white md:h-5 md:w-5' />
+              <MessageSquareText className='h-4 w-4 text-white md:h-5 md:w-5' />
             </button>
           </div>
         </div>

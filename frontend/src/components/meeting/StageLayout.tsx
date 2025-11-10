@@ -63,14 +63,13 @@ export default function StageLayout(
                 height: '100%',
                 width: '100%',
                 overflow: 'hidden',
-                maxHeight: '900px',
               }}
             />
           ) : (
             <div className='empty fill grid flex-shrink flex-grow place-items-center'>
               {layoutMode === 'idle' ? (
-                <div className='noscreen text-center text-xl font-semibold text-gray-400'>
-                                  공유된 화면이 없습니다.            
+                <div className='text-center text-xl font-semibold text-gray-400'>
+                  공유된 화면이 없습니다.
                 </div>
               ) : null}
             </div>
@@ -91,7 +90,7 @@ export default function StageLayout(
 
       {/* 우측 하단: 카메라2 */}
       {cam2 && !cam2.publication?.isMuted && (
-        <div className='area-cam2 tile'>
+        <div className='area-cam2'>
           <ParticipantTile
             key={`${cam2.participant.identity}-${cam2.publication?.trackSid ?? 'cam2'}`}
             trackRef={cam2}

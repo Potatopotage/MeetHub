@@ -72,7 +72,7 @@ export default function Sidebar() {
         return <ParticipantsPanel />;
       case 'chat':
         return (
-          <div className='flex h-[calc(100vh-200px)] flex-col'>
+          <div className='flex h-full flex-col'>
             <div
               ref={chatContainerRef}
               className='scrollbar-hide flex-1 space-y-2 overflow-y-auto'
@@ -90,10 +90,10 @@ export default function Sidebar() {
                     )}
                     <div
                       className={`max-w-[80%] rounded-lg p-2 ${
-                        message.isMe ? 'bg-blue-600' : 'bg-gray-700'
+                        message.isMe ? 'bg-blue-600' : 'bg-secondary-color'
                       }`}
                     >
-                      <p className='text-xs text-white'>{message.text}</p>
+                      <p className={`text-xs ${message.isMe ? 'text-white' : 'text-white'}`}>{message.text}</p>
                     </div>
                   </div>
                 ))}
@@ -101,18 +101,18 @@ export default function Sidebar() {
             </div>
 
             {/* 채팅 입력창 */}
-            <div className='mt-4 flex gap-2 pb-4'>
+            <div className='flex gap-2 pt-4 pb-4'>
               <input
                 type='text'
                 value={chatMessage}
                 onChange={(e) => setChatMessage(e.target.value)}
                 onKeyPress={handleKeyPress}
                 placeholder='메시지를 입력하세요...'
-                className='flex-1 rounded-lg bg-gray-700 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500'
+                className='flex-1 rounded-lg bg-base-color1 border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500'
               />
               <button
                 onClick={handleSendMessage}
-                className='flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 transition-colors hover:bg-blue-700'
+                className='flex h-10 w-10 primary-color items-center justify-center rounded-lg bg-blue-600 transition-colors hover:bg-blue-700'
               >
                 <Send size={16} className='text-white' />
               </button>
@@ -121,7 +121,7 @@ export default function Sidebar() {
         );
       case 'summary':
         return (
-          <div className='space-y-2'>
+          <div className='flex h-full flex-col space-y-2 overflow-y-auto'>
             <div className='space-y-3'>
               <div className='rounded-lg bg-gray-700 p-3'>
                 <h3 className='mb-2 text-sm font-medium text-white'>
@@ -151,13 +151,39 @@ export default function Sidebar() {
   return (
     <>
       {/* 호버 트리거 영역 - 화면 오른쪽 끝의 보이지 않는 영역 */}
-      {!hideDefaultSidebar && (
-        <div className='group absolute right-0 top-0 z-50 h-full w-8'>
-          {/* 확장된 사이드바 */}
-          {isExpanded && (
-            <aside className='absolute bottom-16 right-16 top-9 z-50 flex w-80 translate-x-0 flex-col gap-4 overflow-hidden rounded bg-gray-800 px-4 pt-4 opacity-100 shadow-lg transition-all duration-300 ease-in-out'>
-              <div className='mb-4 flex flex-shrink-0 items-center justify-between'>
-                <h2 className='text-lg font-semibold text-white'>
+      {!hideDefaultSidebar && isExpanded && (
+        <div className='absolute bottom-16 right-16 top-9 z-50 flex w-80 translate-x-0 flex-col overflow-hidden rounded bg-base-color1 opacity-100 shadow-lg transition-all duration-300 ease-in-out'>
+          {/* 사이드바 헤더바 - 높이 44px, primary-color 배경 */}
+          <div className='flex h-11 flex-shrink-0 items-center justify-between bg-primary-color px-4'>
+            <h2 className='flex items-center text-sm font-semibold text-white'>
+              {menuItems.find((item) => item.id === activeItem)?.label || '메뉴'}
+            </h2>
+            <button
+              onClick={handleClose}
+              className='flex h-8 w-8 items-center justify-center rounded-lg text-white hover:bg-gray-700'
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          {/* 사이드바 콘텐츠 영역 - 헤더바 아래부터 시작 */}
+          <aside className='flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-4 pt-4'>
+            <div className='scrollbar-hide min-h-0 flex-1 overflow-y-auto'>
+              {renderSidebarContent()}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* hideDefaultSidebar가 true일 때 확장된 사이드바만 표시 */}
+      {hideDefaultSidebar && isExpanded && (
+        <>
+          {/* 425px 이하: 전체 화면 모바일 레이아웃 - 채팅방 헤더바가 Meeting 헤더를 가림 */}
+          <div className='fixed top-0 bottom-16 left-0 right-0 z-50 max-[425px]:block min-[426px]:hidden'>
+            <div className='flex h-full w-full flex-col overflow-hidden bg-base-color1 shadow-lg'>
+              {/* 사이드바 헤더바 - 높이 44px, primary-color 배경 */}
+              <div className='flex h-11 flex-shrink-0 items-center justify-between bg-primary-color px-4'>
+                <h2 className='flex items-center text-sm font-semibold text-white'>
                   {menuItems.find((item) => item.id === activeItem)?.label ||
                     '메뉴'}
                 </h2>
@@ -169,36 +195,42 @@ export default function Sidebar() {
                 </button>
               </div>
 
-              <div className='scrollbar-hide min-h-0 flex-1 overflow-y-auto'>
-                {renderSidebarContent()}
+              {/* 사이드바 콘텐츠 영역 - 헤더바 아래부터 시작 */}
+              <aside className='flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-4 pt-4'>
+                <div className='scrollbar-hide min-h-0 flex-1 overflow-y-auto'>
+                  {renderSidebarContent()}
+                </div>
+              </aside>
+            </div>
+          </div>
+
+          {/* 425px 이상: 기존 사이드바 레이아웃 - 채팅방 헤더바가 Meeting 헤더를 가림 */}
+          <div className='absolute right-0 top-0 z-50 h-full max-[425px]:hidden min-[426px]:block'>
+            {/* 사이드바 컨테이너 - 헤더바(44px) + 콘텐츠 영역까지 포함 */}
+            <div className='absolute bottom-16 right-0 top-0 z-50 flex w-80 translate-x-0 flex-col overflow-hidden rounded-t-lg bg-base-color1 shadow-lg transition-all duration-300 ease-in-out'>
+              {/* 사이드바 헤더바 - 높이 44px, primary-color 배경 */}
+              <div className='flex h-11 flex-shrink-0 items-center justify-between bg-primary-color px-4'>
+                <h2 className='flex items-center text-sm font-semibold text-white'>
+                  {menuItems.find((item) => item.id === activeItem)?.label ||
+                    '메뉴'}
+                </h2>
+                <button
+                  onClick={handleClose}
+                  className='flex h-8 w-8 items-center justify-center rounded-lg text-white hover:bg-gray-700'
+                >
+                  <X size={16} />
+                </button>
               </div>
-            </aside>
-          )}
-        </div>
-      )}
 
-      {/* hideDefaultSidebar가 true일 때 확장된 사이드바만 표시 */}
-      {hideDefaultSidebar && isExpanded && (
-        <div className='absolute right-0 top-0 z-50 h-full'>
-          <aside className='absolute bottom-16 right-0 top-9 z-50 flex w-80 translate-x-0 flex-col gap-4 overflow-hidden rounded bg-gray-800 px-4 pt-4 opacity-100 shadow-lg transition-all duration-300 ease-in-out'>
-            <div className='mb-4 flex flex-shrink-0 items-center justify-between'>
-              <h2 className='text-lg font-semibold text-white'>
-                {menuItems.find((item) => item.id === activeItem)?.label ||
-                  '메뉴'}
-              </h2>
-              <button
-                onClick={handleClose}
-                className='flex h-8 w-8 items-center justify-center rounded-lg text-white hover:bg-gray-700'
-              >
-                <X size={16} />
-              </button>
+              {/* 사이드바 콘텐츠 영역 - 헤더바 아래부터 시작 */}
+              <aside className='flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-4 pt-4'>
+                <div className='scrollbar-hide min-h-0 flex-1 overflow-y-auto'>
+                  {renderSidebarContent()}
+                </div>
+              </aside>
             </div>
-
-            <div className='scrollbar-hide min-h-0 flex-1 overflow-y-auto'>
-              {renderSidebarContent()}
-            </div>
-          </aside>
-        </div>
+          </div>
+        </>
       )}
     </>
   );

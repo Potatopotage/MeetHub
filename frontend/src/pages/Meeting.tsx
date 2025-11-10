@@ -65,7 +65,7 @@ function Meeting() {
             </div>
           </div>
         </div>
-        <div className='fixed bottom-0 left-0 right-0 z-50 bg-gray-900/80 backdrop-blur-sm'>
+        <div className='fixed bottom-0 left-0 right-0 z-50 bg-base-color2-light backdrop-blur-sm'>
           <HostControlBar captionsOn={captionsOn} onToggleCaptions={onToggleCaptions} />
         </div>
       </div>
