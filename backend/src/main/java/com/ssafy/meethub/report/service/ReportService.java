@@ -282,7 +282,9 @@ public class ReportService {
             throw new BusinessException(ReportErrorCode.ALREADY_SHARED_REPORT);
         }
 
-        if (reportShareRepository.hasAccessThroughFolder(reportId, user.getId())) {
+        Integer result = reportShareRepository.hasAccessThroughFolder(reportId, userId);
+        boolean hasAccess = result != null && result == 1;
+        if (hasAccess) {
             throw new BusinessException(ReportErrorCode.ALREADY_HAS_FOLDER_PERMISSION);
         }
     }

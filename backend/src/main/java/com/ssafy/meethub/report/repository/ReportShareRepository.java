@@ -84,12 +84,12 @@ public interface ReportShareRepository extends JpaRepository<ReportShare, Long> 
                 JOIN folder f ON f.id = fa.parent_id
                 WHERE f.is_deleted = false
             )
-            SELECT COUNT(*) > 0
+            SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
             FROM folder_ancestors fa
             JOIN folder_share fs ON fs.folder_id = fa.id
             WHERE fs.user_id = :userId
             """, nativeQuery = true)
-    boolean hasAccessThroughFolder(@Param("reportId") Long reportId, @Param("userId") Long userId);
+    Integer hasAccessThroughFolder(@Param("reportId") Long reportId, @Param("userId") Long userId);
 
     // 폴더 권한 포함 권한 목록 조회
     @Query(value = """

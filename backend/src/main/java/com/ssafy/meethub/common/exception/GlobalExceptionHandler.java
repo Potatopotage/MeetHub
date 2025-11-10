@@ -12,6 +12,7 @@ import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestCookieException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -42,6 +43,13 @@ public class GlobalExceptionHandler {
         String message = AuthorizationMessageBuilder.build();
         logWarning("Authorization Denied Exception", message);
         return createErrorResponse(message, "A001", HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(MissingRequestCookieException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingCookie(
+            MissingRequestCookieException exception) {
+        logWarning("Missing Cookie", exception.getCookieName());
+        return createErrorResponse(CommonErrorCode.CERTIFICATION_EXPIRES);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
@@ -206,7 +214,7 @@ public class GlobalExceptionHandler {
             return String.format(MESSAGE_TEMPLATE, exception.getName());
         }
     }
-    
+
     private static class AuthorizationMessageBuilder {
         private static final String MESSAGE = "접근 권한이 없습니다.";
 
