@@ -86,28 +86,30 @@ const ShareReportModal = ({
           </nav>
         </div>
 
-        {activeTab === 'grant' && (
-          <ShareGrantTab
-            submitting={submitting}
-            onSubmit={(p) => onSubmit?.(p)}
-          />
-        )}
+        <div className='mt-4 min-h-56'>
+          {activeTab === 'grant' && (
+            <ShareGrantTab
+              submitting={submitting}
+              onSubmit={(p) => onSubmit?.(p)}
+            />
+          )}
 
-        {activeTab === 'list' && (
-          <SharePermissionListTab
-            items={permissions}
-            loading={isLoadingPermissions}
-            error={permissionsError}
-            onChangePermission={async (shareId, permission) => {
-              if (!reportId) return;
-              await updatePermission(reportId, shareId, permission);
-            }}
-            onDeletePermission={async (shareId) => {
-              if (!reportId) return;
-              await removePermission(reportId, shareId);
-            }}
-          />
-        )}
+          {activeTab === 'list' && (
+            <SharePermissionListTab
+              items={permissions}
+              loading={isLoadingPermissions}
+              error={permissionsError}
+              onChangePermission={async (shareId, permission) => {
+                if (!reportId) return;
+                await updatePermission(reportId, shareId, permission);
+              }}
+              onDeletePermission={async (shareId) => {
+                if (!reportId) return;
+                await removePermission(reportId, shareId);
+              }}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

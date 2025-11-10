@@ -10,6 +10,7 @@ import Meeting from './pages/Meeting';
 import UserInfo from './pages/UserInfo';
 import Report from './pages/Report';
 import Record from './pages/Record';
+import SharedReports from './pages/SharedReports';
 
 function App() {
   return (
@@ -28,6 +29,8 @@ function App() {
           <Route path='/reports/:meetingId' element={<Report />} />
           {/* 녹화 전용 페이지 라우터 */}
           <Route path='/record' element={<Record />} />
+          {/* 공유 회의 목록 라우터 */}
+          <Route path='/sharedreports' element={<SharedReports />} />
         </Routes>
       </BrowserRouter>
 

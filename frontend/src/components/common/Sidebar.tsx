@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Folder, Share2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useSignOut } from '../../hooks/auth/useSignOut';
 import StartMeetingModal from '../home/StartMeetingModal';
@@ -99,6 +100,34 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               } my-4 h-10 w-full rounded bg-black font-medium text-white transition-colors hover:bg-gray-800 lg:block`}
             >
               회의입장하기
+            </button>
+          </div>
+
+          {/* 구분선 */}
+          <div className='my-4 border-t border-gray-300' />
+
+          {/* 내 회의 목록 / 공유 회의 목록 섹션 */}
+          <div className='mt-6 space-y-1'>
+            <button
+              onClick={() => {
+                navigate('/');
+                onClose();
+              }}
+              className={`${isOpen ? 'flex' : 'hidden'} w-full items-center gap-2 rounded p-2 text-left hover:bg-gray-50 lg:flex`}
+            >
+              <Folder className='h-4 w-4' />
+              <span>내 회의 목록</span>
+            </button>
+
+            <button
+              onClick={() => {
+                navigate('/sharedreports');
+                onClose();
+              }}
+              className={`${isOpen ? 'flex' : 'hidden'} w-full items-center gap-2 rounded p-2 text-left hover:bg-gray-50 lg:flex`}
+            >
+              <Share2 className='h-4 w-4' />
+              <span>공유 회의 목록</span>
             </button>
           </div>
         </div>
