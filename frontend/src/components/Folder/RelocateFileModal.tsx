@@ -7,9 +7,10 @@ interface RelocateFileModalProps {
   selectedFileId: number;
   isMoving: boolean;
   onClose: () => void;
-  onTargetChange: (folderId: number) => void;
+  onTargetChange: (folderId: number | null) => void;
   onSubmit: (fileId: number, targetId: number) => void;
   onWarning: (message: string) => void;
+  excludeFolderId?: number | null;
 }
 
 function RelocateFileModal({
@@ -22,8 +23,18 @@ function RelocateFileModal({
   onTargetChange,
   onSubmit,
   onWarning,
+  excludeFolderId,
 }: RelocateFileModalProps) {
   if (!isOpen) return null;
+
+  // 루트 폴더를 항상 최상단에 배치하며, 제외할 폴더는 목록에서 제거
+  const orderedFolders = [...folders]
+    .filter((f) => (excludeFolderId == null ? true : f.id !== excludeFolderId))
+    .sort((a, b) => {
+      if (a.parentId === null && b.parentId !== null) return -1;
+      if (a.parentId !== null && b.parentId === null) return 1;
+      return 0;
+    });
 
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50'>
@@ -32,18 +43,19 @@ function RelocateFileModal({
 
         <div className='mb-4 max-h-64 overflow-y-auto'>
           <select
-            value={targetFolderId || ''}
-            onChange={(e) => onTargetChange(Number(e.target.value))}
+            value={targetFolderId ?? ''}
+            onChange={(e) => {
+              const v = e.target.value;
+              onTargetChange(v ? Number(v) : null);
+            }}
             className='w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-black focus:outline-none focus:ring-1 focus:ring-black'
           >
             <option value=''>선택하세요</option>
-            {folders
-              .filter((f) => f.parentId !== null)
-              .map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
+            {orderedFolders.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.parentId === null ? '나의 회의록' : f.name}
+              </option>
+            ))}
           </select>
         </div>
 

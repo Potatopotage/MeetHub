@@ -23,7 +23,7 @@ const SharePermissionListTab = ({
   onDeletePermission,
 }: SharePermissionListTabProps) => {
   // 한 번에 하나만 열리도록 현재 열린 항목의 id를 저장
-  const [openPermissionId, setOpenPermissionId] = useState<number | null>(null);
+  const [openPermissionId, setOpenPermissionId] = useState<string | null>(null);
   const activeMenuRef = useRef<HTMLDivElement | null>(null);
 
   // 드롭다운 외부 클릭 시 닫기
@@ -56,15 +56,19 @@ const SharePermissionListTab = ({
         </div>
       ) : (
         <ul className='divide-y divide-gray-100'>
-          {items.map((p) => (
+          {items.map((p) => {
+            const disabled = !p.id || p.isDirect === false;
+            const openKey = p.id != null ? `d-${p.id}` : `i-${p.userId}`;
+            const isOpen = openPermissionId === openKey;
+            return (
             <li
-              key={p.id}
+              key={p.id ?? p.userId}
               className='flex items-center justify-between px-4 py-3'
             >
               <div className='flex items-center gap-3'>
                 <div>
                   <div className='text-sm font-medium text-gray-800'>
-                    {p.userName ?? '사용자'}
+                    {p.userName ?? p.name ?? '사용자'}
                   </div>
                 </div>
               </div>
@@ -74,17 +78,19 @@ const SharePermissionListTab = ({
                 </label>
                 {/* 항목별 권한 드롭다운: 버튼 클릭 시 해당 항목만 열림 */}
                 <div
-                  ref={openPermissionId === p.id ? activeMenuRef : null}
+                  ref={isOpen ? activeMenuRef : null}
                   className='relative inline-block text-left'
                 >
                   <button
                     type='button'
-                    onClick={() =>
+                    onClick={() => {
+                      if (disabled) return;
                       setOpenPermissionId((current) =>
-                        current === p.id ? null : p.id
-                      )
-                    }
+                        current === openKey ? null : openKey
+                      );
+                    }}
                     className='inline-flex w-44 items-center justify-between rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60'
+                    disabled={disabled}
                   >
                     {p.permission}
                     <svg
@@ -101,7 +107,7 @@ const SharePermissionListTab = ({
                       />
                     </svg>
                   </button>
-                  {openPermissionId === p.id && (
+                  {isOpen && (
                     <div className='absolute right-0 z-20 mt-2 w-52 origin-top-right rounded-md border border-gray-200 bg-white shadow-lg focus:outline-none'>
                       <div className='py-1'>
                         <button
@@ -112,10 +118,11 @@ const SharePermissionListTab = ({
                               : 'text-gray-700 hover:bg-gray-50'
                           }`}
                           onClick={() => {
+                            if (disabled || p.id == null) return;
                             // 현재와 다른 권한 선택시에만 API 호출
                             if (p.permission !== 'EDITOR') {
                               Promise.resolve(
-                                onChangePermission(p.id, 'EDITOR')
+                                onChangePermission(p.id as number, 'EDITOR')
                               ).finally(() => setOpenPermissionId(null));
                             }
                           }}
@@ -136,10 +143,11 @@ const SharePermissionListTab = ({
                               : 'text-gray-700 hover:bg-gray-50'
                           }`}
                           onClick={() => {
+                            if (disabled || p.id == null) return;
                             // 현재와 다른 권한 선택시에만 API 호출
                             if (p.permission !== 'VIEWER') {
                               Promise.resolve(
-                                onChangePermission(p.id, 'VIEWER')
+                                onChangePermission(p.id as number, 'VIEWER')
                               ).finally(() => setOpenPermissionId(null));
                             }
                           }}
@@ -156,13 +164,19 @@ const SharePermissionListTab = ({
                         <div className='my-1 border-t border-gray-100' />
                         <button
                           type='button'
-                          className='flex w-full items-center justify-between px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50'
+                          className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm ${
+                            disabled
+                              ? 'cursor-not-allowed text-gray-400'
+                              : 'text-red-600 hover:bg-red-50'
+                          }`}
                           onClick={() => {
+                            if (disabled || p.id == null) return;
                             // 삭제 후 드롭다운 닫기
-                            Promise.resolve(onDeletePermission(p.id)).finally(
+                            Promise.resolve(onDeletePermission(p.id as number)).finally(
                               () => setOpenPermissionId(null)
                             );
                           }}
+                          disabled={disabled}
                         >
                           삭제
                         </button>
@@ -172,7 +186,7 @@ const SharePermissionListTab = ({
                 </div>
               </div>
             </li>
-          ))}
+          )})}
         </ul>
       )}
     </div>

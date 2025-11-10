@@ -7,9 +7,7 @@ export const useDeleteFolder = (
   onDeleteCompleted?: () => void | Promise<void>
 ) => {
   const [isDeleting, setIsDeleting] = useState(false);
-  const [selectedFolderId, setSelectedFolderId] = useState<number | null>(
-    null
-  );
+  const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
 
   const { showSuccess, showError } = useToast();
 
@@ -61,4 +59,3 @@ export const useDeleteFolder = (
     closeDeleteModal,
   };
 };
-

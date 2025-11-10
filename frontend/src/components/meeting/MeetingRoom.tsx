@@ -5,7 +5,7 @@ import ParticipantControlBar from './ParticipantControlBar';
 import Sidebar from './Sidebar';
 import StageLayout from './StageLayout';
 import CaptionsOverlay from '../captions/CaptionsOverlay';
-import { useCaptionsState } from '../../hooks/useCaptions';
+import { useCaptionsState } from '../../hooks/meeting/useCaptions';
 import { ChatBridgeProvider } from '../../hooks/meeting/useLivekitChatBridge';
 export interface MeetingRoomProps {
   serverUrl: string;

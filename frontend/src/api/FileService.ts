@@ -80,3 +80,46 @@ export const updateFile = async (
   );
   return response.data;
 };
+
+// 폴더 권한 부여 API
+export const shareFolder = async (
+  id: number,
+  email: string,
+  permission: string
+): Promise<ApiResponse<null>> => {
+  const response = await apiClient.post<ApiResponse<null>>(
+    `/me/filesystem/folder/${id}/share`,
+    { email, permission }
+  );
+  return response.data;
+};
+
+// 폴더 권한 목록 조회 API
+export const getFolderPermissions = async (
+  id: number
+): Promise<ApiResponse<import('../types/Folder').FolderPermission[]>> => {
+  const response = await apiClient.get<
+    ApiResponse<import('../types/Folder').FolderPermission[]>
+  >(`/me/filesystem/folder/${id}/permissions`);
+  return response.data;
+};
+
+// 폴더 권한 삭제 API
+export const removeFolderPermission = async (
+  id: number,
+  userId: number
+): Promise<ApiResponse<null>> => {
+  const response = await apiClient.delete<ApiResponse<null>>(
+    `/me/filesystem/folder/${id}/permissions/${userId}`
+  );
+  return response.data;
+};
+
+// 폴더 권한 수정 API
+export const updateFolderPermission = async (
+  id: number,
+  email: string,
+  permission: string
+): Promise<ApiResponse<null>> => {
+  return shareFolder(id, email, permission);
+};

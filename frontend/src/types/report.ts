@@ -62,8 +62,11 @@ export interface ScriptPageContent extends PaginationInfo {
 
 // 권한 조회 API 응답 타입
 export interface PermissionsResponse {
-  id: number;
+  id: number | null;
   userId: number;
-  userName: string;
-  permission: string;
+  email?: string;
+  name?: string;
+  userName?: string;
+  permission: 'VIEWER' | 'EDITOR' | string;
+  isDirect?: boolean;
 }

@@ -35,3 +35,14 @@ export interface RelocateItems {
   folderRelocationInfos: number[]; // 이동할 폴더 ID 목록
   fileRelocationInfos: number[]; // 이동할 파일 ID 목록
 }
+
+// 폴더 권한 타입
+export type FolderPermissionLevel = 'VIEWER' | 'EDITOR';
+
+export interface FolderPermission {
+  userId: number;
+  email: string;
+  name: string;
+  permission: FolderPermissionLevel;
+  isDirect: boolean;
+}
