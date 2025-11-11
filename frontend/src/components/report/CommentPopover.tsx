@@ -4,7 +4,7 @@ import type { ScriptItemDetail, CommentDetail } from '../../types/report';
 import useEditComment from '../../hooks/report/useEditComment';
 import useDeleteComment from '../../hooks/report/useDeleteComment';
 import useSolveComment from '../../hooks/report/useSolveComment';
-import { Trash2, CheckCircle2 } from 'lucide-react';
+import { Trash2, CheckCircle2, ArrowUp } from 'lucide-react';
 
 type CommentPopoverProps = {
   target: { script: ScriptItemDetail; rect: DOMRect };
@@ -24,7 +24,7 @@ function CommentPopover({
   reportId,
 }: CommentPopoverProps) {
   // 뷰포트 기준 위치 (오른쪽 8px 벌리고, 화면 밖 안나가게 보정)
-  const left = Math.min(target.rect.right + 8, window.innerWidth - 340);
+  const left = Math.min(target.rect.right + 25, window.innerWidth - 340);
   const top = Math.min(target.rect.top, window.innerHeight - 300);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -112,7 +112,9 @@ function CommentPopover({
     const ok = await editSolveComment(Number(reportId), comment.id, nextSolved);
     if (ok) {
       setLocalComments((list) =>
-        list.map((c) => (c.id === comment.id ? { ...c, isSolved: nextSolved } : c))
+        list.map((c) =>
+          c.id === comment.id ? { ...c, isSolved: nextSolved } : c
+        )
       );
     }
   };
@@ -125,25 +127,29 @@ function CommentPopover({
         style={{ left, top }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className='flex items-center justify-between border-b border-gray-200 p-3'>
-          <h3 className='text-sm font-semibold'>댓글</h3>
+        <div className='flex items-center justify-between border-b border-gray-200 px-3 py-2'>
+          <h2 className='text-md font-semibold'>댓글</h2>
           <button
             onClick={onClose}
-            className='rounded p-1 text-gray-500 hover:bg-gray-100'
+            className='rounded p-1 text-sm text-gray-500 hover:bg-gray-100'
           >
             닫기
           </button>
         </div>
 
-        <div className='max-h-60 space-y-3 overflow-y-auto p-3'>
+        <div className='max-h-60 space-y-3 overflow-y-auto px-2 py-2'>
           {localComments.length === 0 ? (
-            <p className='text-sm text-gray-500'>아직 댓글이 없습니다.</p>
+            <div className='flex items-center justify-center rounded-md py-6'>
+              <p className='text-sm font-medium text-gray-500'>
+                아직 댓글이 없습니다.
+              </p>
+            </div>
           ) : (
             localComments.map((c) => (
-              <div key={c.id} className='text-sm'>
-                <div className='flex items-center justify-between'>
+              <div key={c.id} className='rounded-md p-1 text-sm'>
+                <div className='flex items-start justify-between'>
                   <p className='font-semibold text-gray-800'>
-                    {c.userName}
+                    {c.userName}   
                     <span className='ml-2 text-xs font-normal text-gray-400'>
                       {new Date(c.createdAt).toLocaleString('ko-KR', {
                         year: 'numeric',
@@ -151,6 +157,7 @@ function CommentPopover({
                         day: '2-digit',
                         hour: '2-digit',
                         minute: '2-digit',
+                        hour12: false,
                       })}
                     </span>
                   </p>
@@ -166,7 +173,7 @@ function CommentPopover({
                     </button>
                     <button
                       type='button'
-                      className='rounded p-1 text-red-500 hover:bg-red-50'
+                      className='rounded p-1 text-gray-400 hover:bg-red-50'
                       aria-label='댓글 삭제'
                       title='삭제'
                       onClick={() => handleDeleteComment(c.id)}
@@ -217,7 +224,7 @@ function CommentPopover({
           )}
         </div>
 
-        <div className='border-t border-gray-200 p-3'>
+        <div className='border-t border-gray-100 p-3'>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -229,18 +236,23 @@ function CommentPopover({
               await onSubmit(content);
               f.reset();
             }}
+            className='flex items-center gap-2'
           >
             <input
               name='comment'
               placeholder='댓글 작성...'
-              className='w-full rounded border border-gray-300 p-2 text-sm'
+              className='flex-1 rounded border border-gray-200 p-2 text-sm'
               disabled={submitting}
             />
             <button
-              className='mt-2 w-full rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-60'
+              className='flex h-10 w-10 flex-shrink-0 items-center justify-center rounded rounded-lg border border-gray-200 bg-cyan-600 transition-colors hover:bg-cyan-700 disabled:opacity-50'
               disabled={submitting}
             >
-              {submitting ? '등록 중...' : '등록'}
+              {submitting ? (
+                <span className='h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent' />
+              ) : (
+                <ArrowUp size={18} className='text-white' />
+              )}
             </button>
           </form>
         </div>

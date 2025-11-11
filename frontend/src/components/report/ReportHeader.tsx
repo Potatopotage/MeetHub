@@ -1,6 +1,8 @@
+import { useState } from 'react';
+import { MoreVertical } from 'lucide-react';
+
 interface ReportHeaderProps {
   title: string;
-  // presenter: string;
   date: string;
   duration: string;
   isSharing: boolean;
@@ -11,7 +13,6 @@ interface ReportHeaderProps {
 
 const ReportHeader = ({
   title,
-  // presenter,
   date,
   duration,
   isSharing,
@@ -19,30 +20,79 @@ const ReportHeader = ({
   isDeleting,
   onDeleteClick,
 }: ReportHeaderProps) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
-    <div className='mb-6 flex items-center justify-between'>
-      <div>
-        <h1 className='text-3xl font-bold'>{title}</h1>
-        <p className='mt-1 text-sm text-gray-500'>
+    <div className='mb-6 flex items-start justify-between gap-3'>
+      {/* 좌측: 제목/메타 */}
+      <div className='min-w-0'>
+        <h1 className='truncate text-2xl font-bold sm:text-3xl'>{title}</h1>
+        <p className='mt-1 text-xs text-gray-500 sm:text-sm'>
           {date} • {duration}
         </p>
       </div>
-      <div className='flex space-x-3'>
-        <button
-          onClick={onShareClick}
-          disabled={isSharing || isDeleting}
-          className='rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50'
-        >
-          {isSharing ? '공유 중...' : '공유'}
-        </button>
 
-        <button
-          onClick={onDeleteClick}
-          disabled={isDeleting || isSharing}
-          className='rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 shadow-sm hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50'
-        >
-          {isDeleting ? '삭제 중...' : '삭제'}
-        </button>
+      {/* 우측: 데스크탑 버튼 + 모바일 메뉴 */}
+      <div className='relative flex items-center'>
+        {/* 데스크탑(>= md): 기존 버튼 노출 */}
+        <div className='hidden md:flex md:flex-nowrap md:items-center md:gap-2'>
+          <button
+            onClick={onShareClick}
+            disabled={isSharing || isDeleting}
+            className='whitespace-nowrap rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50'
+          >
+            {isSharing ? '공유 중...' : '공유'}
+          </button>
+
+          <button
+            onClick={onDeleteClick}
+            disabled={isDeleting || isSharing}
+            className='whitespace-nowrap rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-700 shadow-sm hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50'
+          >
+            {isDeleting ? '삭제 중...' : '삭제'}
+          </button>
+        </div>
+
+        {/* 모바일(< md): More 메뉴 */}
+        <div className='md:hidden'>
+          <button
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label='더보기'
+            className='rounded-md p-2 hover:bg-gray-100'
+          >
+            <MoreVertical className='h-5 w-5 text-gray-700' />
+          </button>
+
+          {menuOpen && (
+            <div
+              className='absolute right-0 z-10 mt-2 w-36 overflow-hidden rounded-lg border bg-white shadow-lg'
+              role='menu'
+            >
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  onShareClick();
+                }}
+                disabled={isSharing || isDeleting}
+                className='block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50'
+                role='menuitem'
+              >
+                {isSharing ? '공유 중...' : '공유'}
+              </button>
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  onDeleteClick();
+                }}
+                disabled={isDeleting || isSharing}
+                className='block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50'
+                role='menuitem'
+              >
+                {isDeleting ? '삭제 중...' : '삭제'}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

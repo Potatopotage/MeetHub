@@ -10,7 +10,7 @@ import ReportHeader from './ReportHeader';
 import ReportVideo from './ReportVideo';
 import ReportAnalysis from './ReportAnalysis';
 import ReportScriptList from './ReportScriptList';
-import PaginationBar from '../common/PaginationBar';
+// import PaginationBar from '../common/PaginationBar';
 import CommentPopover from './CommentPopover';
 import ShareReportModal from './ShareReportModal';
 import { useToast } from '../../hooks/common/useToast';
@@ -32,8 +32,11 @@ const formatDuration = (seconds: number): string => {
 
 const ReportDetail = () => {
   const { meetingId } = useParams<{ meetingId: string }>();
+
   const [openComments, setOpenComments] = useState<OpenCommentsState>(null);
   const listContainerRef = useRef<HTMLDivElement | null>(null);
+  const videoContainerRef = useRef<HTMLDivElement | null>(null);
+
   const [activeScriptId, setActiveScriptId] = useState<number | undefined>(
     undefined
   );
@@ -51,7 +54,7 @@ const ReportDetail = () => {
     error: transcriptError,
     loadNextPage,
     pageInfo,
-    goToPage,
+    // goToPage,
   } = useReportScript(meetingId);
 
   const { deleteReport, isDeleting } = useDeleteReport();
@@ -128,22 +131,29 @@ const ReportDetail = () => {
   };
 
   // 스크립트 클릭 핸들러
-  const handleScriptClick = (startTimeInMs: number) => {
-    setJumpTime(startTimeInMs / 1000);
+  const handleScriptClick = (startTimeSec: number) => {
+    setJumpTime(startTimeSec);
+    if (videoContainerRef.current) {
+      videoContainerRef.current.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }
   };
 
   // 비디오 재생 시간 업데이트 → 스크립트 자동 동기화
   const handleVideoTimeUpdate = (currentTimeSec: number) => {
     if (!scripts || scripts.length === 0) return;
-    const tMs = Math.floor(currentTimeSec * 1000);
-    const current = scripts.find((s) => s.startTime <= tMs && tMs < s.endTime);
+    const t = Math.floor(currentTimeSec);
+    const current = scripts.find((s) => s.startTime <= t && t < s.endTime);
+
     if (current && current.id !== activeScriptId) {
       setActiveScriptId(current.id);
     }
   };
 
   return (
-    <div className='flex-1 overflow-y-auto bg-gray-50 p-8'>
+    <div className='flex-1 overflow-y-auto bg-gray-50 p-4 lg:p-8'>
       <ReportHeader
         title={reportData.name}
         // presenter={reportData.presenter}
@@ -156,7 +166,7 @@ const ReportDetail = () => {
       />
 
       <div className='mt-6 grid grid-cols-1 gap-8 lg:grid-cols-3'>
-        <div className='lg:col-span-2'>
+        <div className='lg:col-span-2' ref={videoContainerRef}>
           {/* 비디오 뷰어 */}
           <ReportVideo
             videoUrl={reportData.videoUrl}
@@ -190,7 +200,7 @@ const ReportDetail = () => {
             reportId={meetingId!}
             containerRef={listContainerRef}
           />
-          {pageInfo && pageInfo.totalPages > 0 && (
+          {/* {pageInfo && pageInfo.totalPages > 0 && (
             <div className='mt-2'>
               <PaginationBar
                 totalPages={pageInfo.totalPages}
@@ -206,7 +216,7 @@ const ReportDetail = () => {
                 }}
               />
             </div>
-          )}
+          )} */}
         </div>
         {/* 페이지네이션은 리스트 내부에서 렌더링 */}
       </div>
