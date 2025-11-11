@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ScriptItemDetail } from '../../types/report';
 import ReportScriptItem from './ReportSriptItem';
 
@@ -15,7 +15,6 @@ interface ReportScriptListProps {
   }) => void;
   activeScriptId?: number;
   reportId: string;
-  // React.Ref<HTMLDivElement>는 콜백 ref, MutableRefObject, RefObject를 모두 허용
   containerRef?: React.Ref<HTMLDivElement>;
 }
 
@@ -24,28 +23,52 @@ function ReportScriptList(props: Readonly<ReportScriptListProps>) {
     scripts,
     error,
     onScriptClick,
-    // 다음 두 값은 상위에서 제어되며 현재 리스트 내부에서는 사용하지 않음
-    onLoadMore: _onLoadMore,
-    hasMore: _hasMore,
+    onLoadMore,
+    hasMore,
     onOpenComments,
     activeScriptId,
     reportId,
-    containerRef,
+    // containerRef,
+    isLoading,
   } = props;
-  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!sentinelRef.current) return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry.isIntersecting) return;
+        // 더 불러올 게 있고, 현재 로딩 중이 아닐 때만
+        if (hasMore && !isLoading) {
+          onLoadMore();
+        }
+      },
+      {
+        root: null,
+        rootMargin: '0px 0px 400px 0px',
+        threshold: 0,
+      }
+    );
+
+    io.observe(sentinelRef.current);
+    return () => io.disconnect();
+  }, [hasMore, isLoading, onLoadMore]);
+
   if (error) {
     return <div className='p-6 text-red-500'>스크립트 로딩 실패: {error}</div>;
   }
 
   return (
     <div className='p-2'>
-      <h2 className='mb-4 text-2xl font-semibold'>회의 기록</h2>
+      <h2 className='mb-2 text-xl font-semibold sm:mb-4 sm:text-2xl'>
+        회의 기록
+      </h2>
 
       {/* 스크립트 목록 */}
-      <div
-        ref={containerRef ?? listRef}
-        className='flex max-h-96 flex-col gap-4 overflow-y-auto pr-2'
-      >
+      <div className='flex flex-col gap-2'>
         {scripts.map((script) => (
           <ReportScriptItem
             key={script.id}
@@ -54,8 +77,19 @@ function ReportScriptList(props: Readonly<ReportScriptListProps>) {
             onOpenComments={onOpenComments}
             activeScriptId={activeScriptId}
             reportId={reportId}
+            disableAutoScroll={true}
           />
         ))}
+
+        {/* 센티널: 여기까지 내려오면 다음 페이지 요청 */}
+        <div ref={sentinelRef} className='h-6' />
+
+        {/* 로딩 상태 표시 */}
+        {isLoading && (
+          <div className='py-2 text-center text-sm text-gray-500'>
+            불러오는 중...
+          </div>
+        )}
       </div>
     </div>
   );

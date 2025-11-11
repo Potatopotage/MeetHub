@@ -20,6 +20,7 @@ interface ReportScriptItemProps {
   }) => void;
   activeScriptId?: number;
   reportId: string;
+  disableAutoScroll?: boolean;
 }
 
 function ReportScriptItem({
@@ -28,6 +29,7 @@ function ReportScriptItem({
   onOpenComments,
   activeScriptId,
   reportId,
+  disableAutoScroll = true,
 }: ReportScriptItemProps) {
   const isActive = activeScriptId === script.id;
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -40,13 +42,14 @@ function ReportScriptItem({
   const isSubmittingRef = useRef(false);
 
   useEffect(() => {
+    if (disableAutoScroll) return;
     if (isActive) {
       containerRef.current?.scrollIntoView({
         block: 'center',
         behavior: 'smooth',
       });
     }
-  }, [isActive]);
+  }, [isActive, disableAutoScroll]);
 
   useEffect(() => {
     if (isEditing && textareaRef.current) {
@@ -90,7 +93,8 @@ function ReportScriptItem({
       }
     };
     window.addEventListener('script-comment-removed', onRemoved);
-    return () => window.removeEventListener('script-comment-removed', onRemoved);
+    return () =>
+      window.removeEventListener('script-comment-removed', onRemoved);
   }, [reportId, script.id]);
   const handleCardClick = () => {
     // 카드 전체 클릭 → 비디오 시간 이동
@@ -154,13 +158,13 @@ function ReportScriptItem({
           handleCardClick();
         }
       }}
-      className={`px-5.5 cursor-pointer rounded-lg py-3.5 transition-colors ${
+      className={`cursor-pointer rounded-lg py-3.5 transition-colors ${
         isActive ? '' : 'hover:bg-gray-100'
       }`}
       title='클릭하면 해당 시점으로 이동합니다'
     >
       {/* 상단 행: 좌측(화자/시간) ↔ 우측(댓글 아이콘) */}
-      <div className='flex items-center justify-between'>
+      <div className='flex items-center justify-between px-1'>
         <p className='text-sm font-semibold text-gray-800'>
           {script.speaker}
           <span className='ml-2 text-xs font-normal text-gray-500'>
@@ -209,24 +213,27 @@ function ReportScriptItem({
           onBlur={() => {
             void commitEdit();
           }}
-          className='mt-1 w-full resize-none overflow-hidden rounded border border-gray-200 bg-white p-2 text-sm text-gray-800 outline-none focus:border-blue-400'
+          className='mt-1 w-full resize-none overflow-hidden rounded border border-gray-200 bg-white p-2 text-[15.5px] text-gray-800 outline-none focus:border-blue-400'
           rows={1}
         />
       ) : (
-        <p className={`mt-1 ${isActive ? 'font-semibold' : 'text-gray-700'}`}>
+        <div className={`mt-1 text-gray-700`}>
           {isActive ? (
-            <span
+            <div
               onClick={handleStartEdit}
-              className='inline-block cursor-text rounded bg-yellow-300 px-1'
+              className='text-md inline-block cursor-text rounded bg-yellow-200 px-1 py-0.5'
             >
               {currentContent}
-            </span>
+            </div>
           ) : (
-            <span onClick={handleStartEdit} className='cursor-text'>
+            <div
+              onClick={handleStartEdit}
+              className='text-md cursor-text px-1 py-0.5'
+            >
               {currentContent}
-            </span>
+            </div>
           )}
-        </p>
+        </div>
       )}
     </div>
   );

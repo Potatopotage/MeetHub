@@ -24,6 +24,7 @@ function ReportAnalysis({
   const [keywordList, setKeywordList] = useState<string[]>(initialKeywords);
   const [draftKeyword, setDraftKeyword] = useState('');
   const draftInputRef = useRef<HTMLInputElement | null>(null);
+  const keywordEditRef = useRef<HTMLDivElement | null>(null);
 
   // 부모에서 변경되면 여기서도 변경
   useEffect(() => {
@@ -41,6 +42,30 @@ function ReportAnalysis({
       draftInputRef.current.focus();
     }
   }, [isKeywordEditing]);
+
+  // 키워드 입력 필드 외부 클릭 시 편집 모드 종료
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      // 편집 모드이고, 클릭된 위치가 입력 컨테이너(keywordEditRef) 밖이라면 저장 시도
+      if (
+        isKeywordEditing &&
+        keywordEditRef.current &&
+        !keywordEditRef.current.contains(event.target as Node)
+      ) {
+        // 현재 입력된 키워드가 있다면 먼저 추가하고 편집 모드 종료
+        if (draftKeyword.trim() !== '') {
+          void addKeywordAndPersist(draftKeyword);
+        } else {
+          setIsKeywordEditing(false);
+        }
+      }
+    };
+
+    window.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isKeywordEditing, draftKeyword]);
 
   // 요약 저장 핸들러
   const handleSummarySave = async () => {
@@ -85,8 +110,8 @@ function ReportAnalysis({
   const handleDraftKeyDown: React.KeyboardEventHandler<HTMLInputElement> = (
     e
   ) => {
-    // Enter 또는 Comma(,)로 추가
-    if (e.key === 'Enter' || e.key === ',') {
+    // Enter로 추가
+    if (e.key === 'Enter') {
       e.preventDefault();
       void addKeywordAndPersist(draftKeyword);
     } else if (
@@ -120,12 +145,10 @@ function ReportAnalysis({
   };
 
   return (
-    <div className='space-y-6 lg:col-span-1'>
+    <div className='space-y-4 p-2 sm:space-y-6 lg:col-span-1'>
       {/* --- 키워드 섹션 --- */}
-      <div className='mb-2 flex items-center justify-between'>
-        <h2 className='text-2xl font-semibold'>키워드</h2>
-        {/* 상단 우측 버튼 제거: 같은 줄(칩 행)에서 +를 제공 */}
-        <span />
+      <div className='flex items-center justify-between'>
+        <h2 className='text-xl font-semibold sm:text-2xl'>키워드</h2>
       </div>
 
       <div className='flex flex-wrap items-center gap-2'>
@@ -139,14 +162,14 @@ function ReportAnalysis({
               type='button'
               onClick={() => void removeKeywordAndPersist(k)}
               aria-label='키워드 삭제'
-              className='ml-2 rounded-full p-0.5 text-blue-600 hover:bg-blue-200'
+              className='ml-1 rounded-full p-0.5 text-blue-600 hover:bg-blue-200'
             >
               <X className='h-3.5 w-3.5' aria-hidden='true' />
             </button>
           </span>
         ))}
         {isKeywordEditing ? (
-          <div className='flex items-center gap-2'>
+          <div ref={keywordEditRef} className='flex items-center gap-2'>
             <input
               ref={draftInputRef}
               type='text'
@@ -154,14 +177,14 @@ function ReportAnalysis({
               onChange={(e) => setDraftKeyword(e.target.value)}
               onKeyDown={handleDraftKeyDown}
               onPaste={handleDraftPaste}
-              className='min-w-[8rem] rounded border border-gray-300 p-2 text-sm'
-              placeholder='키워드 입력 후 + 클릭'
+              className='w-24 rounded border border-gray-300 px-2 py-1.5 text-sm focus:border-blue-300 focus:outline-none focus:ring-1 focus:ring-blue-300'
+              placeholder='키워드 입력'
             />
             <button
               type='button'
               aria-label='키워드 추가'
               onClick={() => void addKeywordAndPersist(draftKeyword)}
-              className='rounded-md border border-blue-200 p-1 text-blue-600 hover:bg-blue-50 disabled:opacity-50'
+              className='rounded-md border border-blue-200 p-1.5 text-blue-600 hover:bg-blue-50 disabled:opacity-50'
               disabled={
                 normalize(draftKeyword) === '' ||
                 exists(normalize(draftKeyword))
@@ -186,8 +209,8 @@ function ReportAnalysis({
       </div>
 
       {/* --- 요약 섹션 --- */}
-      <div className='mb-2 flex items-center justify-between'>
-        <h2 className='text-2xl font-semibold'>요약</h2>
+      <div className='flex items-center justify-between'>
+        <h2 className='text-xl font-semibold sm:text-2xl'>요약</h2>
         {isSummaryEditing ? (
           <div>
             <button
@@ -217,10 +240,10 @@ function ReportAnalysis({
         <textarea
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
-          className='h-40 w-full rounded border border-gray-300 p-2 text-sm leading-relaxed text-gray-700'
+          className='text-md h-40 w-full rounded border border-gray-300 p-2 leading-relaxed text-gray-700'
         />
       ) : (
-        <p className='text-sm leading-relaxed text-gray-700'>{summary}</p>
+        <p className='text-md leading-relaxed text-gray-700'>{summary}</p>
       )}
     </div>
   );
