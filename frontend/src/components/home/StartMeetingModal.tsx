@@ -53,9 +53,9 @@ function StartMeetingModal({
         if (e.key === 'Escape') onClose();
       }}
     >
-      <section className='border-meethub-blue w-full max-w-xl rounded-2xl border bg-white p-8 shadow-xl'>
+      <section className='w-full max-w-xl rounded-2xl border border-meethub-blue bg-white p-8 shadow-xl'>
         <header className='mb-6 text-center'>
-          <h2 className='text-meethub-blue text-2xl font-extrabold tracking-tight'>
+          <h2 className='text-2xl font-extrabold tracking-tight text-meethub-blue'>
             회의 시작
           </h2>
         </header>
@@ -108,13 +108,6 @@ function StartMeetingModal({
             >
               {submitting ? '회의 시작 중' : '회의 시작'}
             </Button>
-            <button
-              type='button'
-              onClick={onClose}
-              className='block w-full rounded-md border border-gray-300 px-6 py-3 font-medium text-gray-700 transition-colors hover:bg-gray-50'
-            >
-              취소
-            </button>
           </div>
         </div>
       </section>

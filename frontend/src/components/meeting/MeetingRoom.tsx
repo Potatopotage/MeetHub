@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { LiveKitRoom, RoomAudioRenderer } from '@livekit/components-react';
 import MeetingHeader from './MeetingHeader';
 import HostControlBar from './HostControlBar';
@@ -7,10 +8,28 @@ import StageLayout from './StageLayout';
 import CaptionsOverlay from '../captions/CaptionsOverlay';
 import { useCaptionsState } from '../../hooks/meeting/useCaptions';
 import { ChatBridgeProvider } from '../../hooks/meeting/useLivekitChatBridge';
+import { useLivekitCaptions } from '../../hooks/meeting/useLivekitCaptions';
 export interface MeetingRoomProps {
   serverUrl: string;
   token: string;
   isHost: boolean;
+}
+
+// LiveKitRoom 컨텍스트 내부에서만 자막 훅을 호출하도록 래퍼 컴포넌트 구성
+function LiveCaptions({ enabled }: { enabled: boolean }) {
+  const { text, reset } = useLivekitCaptions({
+    topic: 'captions',
+    enabled,
+    accumulate: false,
+    debounceMs: 100,
+  });
+
+  useEffect(() => {
+    if (!enabled) reset();
+  }, [enabled, reset]);
+
+  if (!enabled) return null;
+  return <CaptionsOverlay text={text} />;
 }
 
 const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
@@ -42,9 +61,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
           </div>
 
           {/* 실시간 자막 표시 */}
-          {captionsOn ? (
-            <CaptionsOverlay text={'자막 데모 문장입니다.'} />
-          ) : null}
+          <LiveCaptions enabled={captionsOn} />
 
           <div className='relative z-0 flex-shrink-0'>
             {isHost ? (
