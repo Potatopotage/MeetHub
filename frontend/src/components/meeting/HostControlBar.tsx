@@ -163,14 +163,23 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
             {/* 왼쪽 컨트롤 버튼들 */}
             <button
               onClick={onToggleCaptions}
-              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
-                captionsOn ? 'bg-base-color2-light' : 'bg-base-color2-light'
-              }`}
+              aria-pressed={captionsOn}
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4
+                ${captionsOn
+                  ? 'border-blue-400 bg-blue-600/20 hover:shadow-[0_0_10px_rgba(59,130,246,0.35)]'
+                  : 'border-gray-600 bg-base-color2-light hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)]'
+                }`}
+              title={captionsOn ? '실시간 자막: 켜짐' : '실시간 자막: 꺼짐'}
             >
-              <ClosedCaption className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
+              <ClosedCaption className={`h-4 w-4 flex-shrink-0 md:h-5 md:w-5 ${captionsOn ? 'text-blue-300' : 'text-white'}`} />
               <span className='hidden whitespace-nowrap text-sm font-medium text-white md:inline'>
-                자막
+                {captionsOn ? '자막 켜짐' : '자막'}
               </span>
+              {captionsOn && (
+                <span className='hidden rounded-full bg-blue-500/80 px-2 py-0.5 text-[10px] font-semibold text-white md:inline'>
+                  ON
+                </span>
+              )}
             </button>
             {/* 마이크 버튼 */}
             <button
