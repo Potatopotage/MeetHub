@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFolderList } from '../../hooks/Folder/useListFolder';
 import { useFolderMake } from '../../hooks/Folder/useCreateFolder';
@@ -12,9 +12,23 @@ import EditFileNameModal from '../Folder/EditFileNameModal';
 import RelocateFileModal from '../Folder/RelocateFileModal';
 import DeleteFolderModal from '../Folder/DeleteFolderModal';
 import FolderShareModal from '../Folder/FolderShareModal';
-import { FolderPlus } from 'lucide-react';
+import { ChevronDown, FolderPlus } from 'lucide-react';
 import FileItem from './FileItem';
 import FolderRow from './FolderRow';
+
+type SortKey = 'time';
+
+const SORT_LABELS: Record<SortKey, string> = {
+  time: '시간',
+};
+
+const SORT_OPTIONS: Record<SortKey, string[]> = {
+  time: ['최신순', '오래된순'],
+};
+
+const DEFAULT_SORT_SELECTIONS: Record<SortKey, string> = {
+  time: SORT_OPTIONS.time[0],
+};
 
 function FileList() {
   // 토스트 창
@@ -83,6 +97,79 @@ function FileList() {
   const [shareFolderId, setShareFolderId] = useState<number | null>(null);
   const openShareModal = (folderId: number) => setShareFolderId(folderId);
   const closeShareModal = () => setShareFolderId(null);
+
+  const [sortSelections, setSortSelections] = useState<Record<SortKey, string>>(
+    () => ({ ...DEFAULT_SORT_SELECTIONS })
+  );
+
+  const handleSortChange = (key: SortKey, value: string) => {
+    setSortSelections((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
+  };
+
+  const SortDropdown = ({ sortKey }: { sortKey: SortKey }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const menuRef = useRef<HTMLDivElement>(null);
+    const label = SORT_LABELS[sortKey];
+    const options = SORT_OPTIONS[sortKey];
+    const selected = sortSelections[sortKey];
+
+    useEffect(() => {
+      if (!isOpen) return;
+
+      const handleClickOutside = (event: MouseEvent) => {
+        if (
+          menuRef.current &&
+          !menuRef.current.contains(event.target as Node)
+        ) {
+          setIsOpen(false);
+        }
+      };
+
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [isOpen]);
+
+    return (
+      <div className='relative' ref={menuRef}>
+        <button
+          type='button'
+          onClick={() => setIsOpen((prev) => !prev)}
+          className='inline-flex h-9 items-center gap-1 rounded-md border border-primary-color px-3 text-sm font-medium text-primary-color transition-colors hover:bg-primary-color/10 focus:outline-none focus:ring-2 focus:ring-primary-color/40'
+        >
+          <span>{selected || label}</span>
+          <ChevronDown
+            size={16}
+            className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+        {isOpen && (
+          <div className='absolute left-0 z-10 mt-2 w-40 rounded-md border border-primary-color bg-white shadow-lg'>
+            <ul className='py-1 text-sm text-primary-color'>
+              {options.map((option) => (
+                <li key={option}>
+                  <button
+                    type='button'
+                    onClick={() => {
+                      handleSortChange(sortKey, option);
+                      setIsOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between px-3 py-1.5 text-left transition-colors hover:bg-primary-color/10 ${
+                      option === selected ? 'font-semibold' : 'font-normal'
+                    }`}
+                  >
+                    <span>{option}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   /**
    * 파일(회의) 클릭 핸들러
@@ -216,22 +303,30 @@ function FileList() {
   const isEmptyList = secondLevelFolders.length === 0 && rootFiles.length === 0;
 
   return (
-    <section className='flex-1 bg-white p-6'>
-      <div className='mb-2 flex items-center justify-between px-2'>
-        <h1 className='text-2xl font-semibold'>나의 회의록</h1>
-        {/* 폴더 추가 버튼 */}
-        <button
-          onClick={openCreateModal}
-          aria-label='새 폴더'
-          className='inline-flex items-center justify-center rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300/40'
-          title='새 폴더'
-        >
-          <FolderPlus size={18} className='shrink-0' />
-        </button>
-      </div>
-      <hr className='mb-2 border-gray-300' />
+    <section className='flex-1 bg-base-background p-6'>
+      <div className='mt-12 mb-5 px-2'>
+        <div className='mb-4 flex items-center justify-between'>
+          <h1 className='text-3xl font-semibold'>내 회의록</h1>
+        </div>
 
-      <div className='min-h-[200px] space-y-2'>
+        <div className='flex flex-wrap items-center justify-between gap-3 mt-7'>
+            <SortDropdown sortKey='time' />
+          {/* 폴더 추가 버튼 */}
+          <button
+            onClick={openCreateModal}
+            aria-label='새 폴더'
+            className='inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300/40'
+            title='새 폴더'
+          >
+            <FolderPlus size={24} className='shrink-0' />
+          </button>
+        </div>
+      </div>
+      <div className='-mt-1 mb-6'>
+        <hr className='border-0 border-t border-primary-color' />
+      </div>
+
+      <div className='min-h-[200px]'>
         {isLoading ? (
           <div className='text-center text-gray-500'>목록을 불러오는 중...</div>
         ) : !rootFolder ? (

@@ -121,8 +121,8 @@ const UserInfo = () => {
   // 탈퇴 로직은 useWithdrawModal 훅에서 처리
   // 화면 컴포넌트 시작
   return (
-    <main className='grid min-h-screen w-full max-w-[100vw] place-items-center bg-white px-4 overflow-x-hidden overflow-y-hidden'>
-      <section className='mx-4 my-0 w-full max-w-lg rounded-2xl border border-meethub-blue bg-white p-6'>
+    <main className='grid bg-base-background min-h-screen w-full max-w-[100vw] place-items-center px-4 overflow-x-hidden overflow-y-hidden'>
+      <section className='mx-4 my-0 w-full max-w-lg overflow-hidden rounded-2xl bg-base-card p-6 shadow-2xl shadow-[0_35px_60px_rgba(30,106,245,0.35)]'>
         {/* 헤더 */}
         <header className='mb-8'>
           <div className='relative mb-4 flex items-center justify-center'>
@@ -133,7 +133,7 @@ const UserInfo = () => {
             >
               <ChevronLeft className='h-6 w-6 text-meethub-blue' />
             </button>
-            <h1 className='text-4xl font-extrabold italic tracking-tight text-meethub-blue'>
+            <h1 className='font-montserrat text-4xl font-extrabold tracking-tight text-primary-color'>
               MeetHub
             </h1>
           </div>
@@ -158,7 +158,7 @@ const UserInfo = () => {
                   id='name'
                   value={userName}
                   onChange={(e) => setUserName(e.target.value)}
-                  placeholder='멋진 새 이름을 입력해보세요.'
+                  placeholder='새로운 이름을 입력해보세요.'
                   className='w-full rounded border border-black bg-white py-2.5 pl-12 pr-4 text-black placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300'
                 />
               </div>
@@ -277,7 +277,7 @@ const UserInfo = () => {
              <div className='pt-3'>
               <button
                 type='submit'
-                 className='w-full rounded-md bg-meethub-blue px-6 py-2.5 font-medium text-white shadow-md transition-colors duration-200 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-opacity-50'
+                 className='w-full rounded-md bg-primary-color px-6 py-2.5 font-medium text-white shadow-md transition-colors duration-200 hover:bg-primary-color-hover focus:outline-none focus:ring-2 focus:ring-opacity-50'
               >
                 저장하기
               </button>
@@ -300,27 +300,38 @@ const UserInfo = () => {
       {/* 탈퇴 확인 모달 */}
       {showWithdrawModal && (
         <div className='fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50'>
-          <section className='m-6 w-full max-w-md rounded-2xl border border-meethub-blue bg-white p-8'>
-            <div className='text-center'>
-              <h3 className='mb-4 text-lg font-bold text-black'>회원탈퇴</h3>
-              <p className='mb-6 text-gray-600'>
-                정말로 탈퇴하시겠습니까?
-                <br />
-                탈퇴 후에는 복구할 수 없습니다.
+          <section className='m-6 w-full max-w-lg overflow-hidden rounded-2xl bg-base-card p-8 shadow-2xl shadow-[0_35px_60px_rgba(30,106,245,0.35)]'>
+            <header className='mb-6 text-center'>
+              <h1 className='font-montserrat text-3xl font-bold tracking-tight text-primary-color'>
+                MeetHub
+              </h1>
+              <p className='mt-2 text-sm text-gray-500'>
+                계정 탈퇴 전 안내를 한 번 더 확인해주세요.
               </p>
-              <div className='flex space-x-3'>
-                <button
-                  onClick={closeWithdrawModal}
-                  className='flex-1 rounded-md bg-gray-300 px-6 py-3 font-medium text-black shadow-md transition-colors duration-200 hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-opacity-50'
-                >
-                  취소
-                </button>
+            </header>
+            <div className='space-y-6'>
+              <div className='rounded-2xl bg-base-surface p-6 text-center text-text-main'>
+                <p className='text-base font-semibold'>정말로 탈퇴하시겠습니까?</p>
+                <p className='mt-2 text-sm text-gray-500'>
+                  탈퇴 후에는 모든 데이터가 삭제되며 복구가 불가능합니다.
+                </p>
+              </div>
+              <div className='space-y-3'>
                 <button
                   onClick={handleWithdraw}
-                  className='flex-1 rounded-md bg-red-500 px-6 py-3 font-medium text-white shadow-md transition-colors duration-200 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-opacity-50'
+                  className='w-full rounded-md bg-system-danger px-6 py-3 font-medium text-white shadow-md transition-colors duration-200 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-system-danger/40'
                 >
                   탈퇴하기
                 </button>
+                <button
+                  onClick={closeWithdrawModal}
+                  className='w-full rounded-md bg-base-surface px-6 py-3 font-medium text-primary-color shadow-inner transition-colors duration-200 hover:bg-base-background focus:outline-none focus:ring-2 focus:ring-primary-color/40'
+                >
+                  취소
+                </button>
+                <p className='text-center text-xs text-gray-400'>
+                  서비스 이용을 계속하시려면 취소를 눌러주세요.
+                </p>
               </div>
             </div>
           </section>

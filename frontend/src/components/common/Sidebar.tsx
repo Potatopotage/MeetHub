@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Folder, Share2 } from 'lucide-react';
+import { Folder, Share2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { CircleUserRound, LogOut } from 'lucide-react';
 import { useSignOut } from '../../hooks/auth/useSignOut';
 import StartMeetingModal from '../home/StartMeetingModal';
 import EnterMeetingModal from '../home/EnterMeetingModal';
 import type { SidebarProps } from '../../types/sidebar';
-
 function Sidebar({ isOpen, onClose }: SidebarProps) {
   const navigate = useNavigate();
   const { handleSignOut } = useSignOut();
@@ -67,53 +68,68 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
     <>
       {isOpen && (
         <div
-          className='fixed inset-0 z-10 bg-black/50 lg:hidden'
+          className='fixed inset-0 z-10 hidden bg-black/50 max-[768px]:block'
           onClick={onClose}
         />
       )}
-
       <aside
-        className={`fixed left-0 top-16 z-20 flex h-[calc(100vh-4rem)] w-60 flex-shrink-0 flex-col border-r border-gray-300 bg-white transition-all duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'} lg:static lg:h-full lg:translate-x-0`}
+        className={`flex h-screen w-56 flex-shrink-0 flex-col border-r border-gray-300 bg-dark-background transition-transform duration-300 ease-out ${
+          isOpen ? 'max-[768px]:translate-x-0' : 'max-[768px]:translate-x-full'
+        } max-[768px]:fixed max-[768px]:top-0 max-[768px]:right-0 max-[768px]:z-30 max-[768px]:h-full max-[768px]:border-r-0 max-[768px]:bg-dark-background max-[768px]:shadow-xl`}
       >
-        <div className='flex-1 overflow-y-auto p-4'>
-          <div>
-            <p
-              className={`mb-4 text-center text-lg font-bold ${
-                isOpen ? 'block' : 'hidden'
-              } lg:block`}
-            >
-              {userName ? `${userName}님 환영합니다` : '환영합니다'}
-            </p>
-
-            <button
-              onClick={handleOpenStartModal}
+        <div className='hidden items-center justify-end p-4 text-text-base-card max-[768px]:flex'>
+          <button
+            onClick={onClose}
+            aria-label='사이드바 닫기'
+            className='rounded-full p-2 transition-colors hover:bg-white/10'
+          >
+            <X className='h-5 w-5' />
+          </button>
+        </div>
+        <div className='flex-1 overflow-y-auto p-4 pt-4 text-text-base-card max-[768px]:pt-0'>
+          <div className='mb-4 -mx-4 px-4 pb-3 shadow-[0_4px_6px_-4px_rgba(0,0,0,0.3)] max-[768px]:hidden'>
+            <Link to='/' className='transition-opacity hover:opacity-80'>
+              <h1 className='text-lg font-medium'>MeetHub</h1>
+            </Link>
+          </div>
+          <div className='flex flex-row items-center'>
+            <div
               className={`${
-                isOpen ? 'block' : 'hidden'
-              } h-10 w-full rounded bg-black font-medium text-white transition-colors hover:bg-gray-800 lg:block`}
+                isOpen ? 'flex' : 'hidden'
+              } flex-col items-center gap-2 text-left min-[769px]:flex`}
             >
-              회의시작하기
-            </button>
-            <button
-              onClick={handleOpenEnterModal}
-              className={`${
-                isOpen ? 'block' : 'hidden'
-              } my-4 h-10 w-full rounded bg-black font-medium text-white transition-colors hover:bg-gray-800 lg:block`}
-            >
-              회의입장하기
-            </button>
+              <p className='w-full whitespace-pre-line text-left text-lg font-medium'>
+                {userName ? `${userName}님,\n환영합니다.` : '로그인 후 이용해주세요.'}
+              </p>
+              <div className='flex items-center gap-2'>
+                <button
+                  onClick={handleOpenStartModal}
+                  className='h-9 w-20 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
+                >
+                  회의 시작
+                </button>
+                <button
+                  onClick={handleOpenEnterModal}
+                  className='h-9 w-20 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
+                >
+                  회의 입장
+                </button>
+              </div>
+              
+            </div>
           </div>
 
           {/* 구분선 */}
           <div className='my-4 border-t border-gray-300' />
 
           {/* 내 회의 목록 / 공유 회의 목록 섹션 */}
-          <div className='mt-6 space-y-1'>
+          <div className='mt-4 space-y-1'>
             <button
               onClick={() => {
                 navigate('/');
                 onClose();
               }}
-              className={`${isOpen ? 'flex' : 'hidden'} w-full items-center gap-2 rounded p-2 text-left hover:bg-gray-50 lg:flex`}
+              className={`${isOpen ? 'flex' : 'hidden'} w-36 items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-40 hover:bg-primary-color/40 min-[769px]:flex`}
             >
               <Folder className='h-4 w-4' />
               <span>내 회의 목록</span>
@@ -124,34 +140,32 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
                 navigate('/sharedreports');
                 onClose();
               }}
-              className={`${isOpen ? 'flex' : 'hidden'} w-full items-center gap-2 rounded p-2 text-left hover:bg-gray-50 lg:flex`}
+              className={`${isOpen ? 'flex' : 'hidden'} w-36 items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-40 hover:bg-primary-color/40 min-[769px]:flex`}
             >
               <Share2 className='h-4 w-4' />
               <span>공유 회의 목록</span>
             </button>
           </div>
         </div>
-
-        <div className='space-y-2 border-t border-gray-300 p-4 text-sm'>
+        <div className='mt-4 space-y-2 p-4 text-sm text-text-base-card max-[768px]:bg-dark-background'>
+          <div className='my-4 border-t border-gray-300' />
           <button
             onClick={() => {
               navigate('/userinfo');
               onClose();
             }}
-            className={`flex w-full items-center justify-start rounded p-2 text-left hover:bg-gray-50`}
+            className={`${isOpen ? 'flex' : 'hidden'} w-36 items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm text-text-base-card transition-all duration-200 hover:w-40 hover:bg-primary-color/40 min-[769px]:flex`}
           >
-            <span className={`${isOpen ? 'inline' : 'hidden'} lg:inline`}>
-              회원정보 수정
-            </span>
+            <CircleUserRound className='h-4 w-4' />
+            <span>회원정보 수정</span>
           </button>
 
           <button
             onClick={handleSignOut}
-            className={`flex w-full items-center justify-start rounded p-2 text-left hover:bg-gray-50`}
+            className={`${isOpen ? 'flex' : 'hidden'} w-36 items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm text-system-danger transition-all duration-200 hover:w-40 hover:bg-primary-color/40 min-[769px]:flex`}
           >
-            <span className={`${isOpen ? 'inline' : 'hidden'} lg:inline`}>
-              로그아웃
-            </span>
+            <LogOut className='h-4 w-4 text-system-danger' />
+            <span>로그아웃</span>
           </button>
         </div>
       </aside>

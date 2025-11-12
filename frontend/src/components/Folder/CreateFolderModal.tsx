@@ -50,7 +50,7 @@ function CreateFolderModal({
           <button
             onClick={onSubmit}
             disabled={isCreating}
-            className='rounded bg-black px-4 py-2 text-sm text-white hover:bg-gray-800 disabled:opacity-50'
+            className='rounded bg-primary-color px-4 py-2 text-sm text-white hover:bg-primary-color-hover disabled:opacity-50'
           >
             {isCreating ? '생성 중...' : '생성'}
           </button>

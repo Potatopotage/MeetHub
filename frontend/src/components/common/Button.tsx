@@ -11,7 +11,7 @@ const Button = ({
   children,
   onClick,
   disabled = false,
-  backgroundColor = '#14299F',
+  backgroundColor = '#4F46E5',
 }: ButtonProps) => {
   return (
     <button
@@ -22,7 +22,7 @@ const Button = ({
           backgroundColor: disabled ? '#9CA3AF' : backgroundColor,
         } as React.CSSProperties
       }
-      className={`block w-full rounded-md bg-meethub-blue px-6 py-3 font-medium text-white shadow-md focus:outline-none focus:ring-2 focus:ring-opacity-50 disabled:cursor-not-allowed`.trim()}
+      className={`text-text-base-card block w-full rounded-md px-6 py-3 font-medium shadow-md focus:outline-none focus:ring-2 focus:ring-opacity-50 disabled:cursor-not-allowed`.trim()}
     >
       {children}
     </button>

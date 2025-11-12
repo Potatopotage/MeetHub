@@ -7,12 +7,15 @@ interface HeaderProps {
 
 function Header({ title = 'MeetHub', onMenuClick }: HeaderProps) {
   return (
-    <header className='bg-gray-800 text-white'>
-      <div className='flex items-center px-4 py-4'>
+    <header className='hidden bg-gray-800 text-white max-[768px]:block max-[768px]:bg-dark-background'>
+      <div className='flex items-center justify-between px-4 py-4 max-[768px]:bg-dark-background'>
+        <Link to='/' className='transition-opacity hover:opacity-80'>
+          <h1 className='text-lg font-medium'>{title}</h1>
+        </Link>
         {onMenuClick && (
           <button
             onClick={onMenuClick}
-            className='mr-3 flex h-8 w-8 items-center justify-center rounded-lg hover:bg-gray-700 lg:hidden'
+            className='flex h-8 w-8 items-center justify-center rounded-lg hover:bg-gray-700 lg:hidden'
             aria-label='메뉴 열기'
           >
             <svg
@@ -31,10 +34,6 @@ function Header({ title = 'MeetHub', onMenuClick }: HeaderProps) {
             </svg>
           </button>
         )}
-
-        <Link to='/' className='transition-opacity hover:opacity-80'>
-          <h1 className='text-lg font-medium'>{title}</h1>
-        </Link>
       </div>
     </header>
   );

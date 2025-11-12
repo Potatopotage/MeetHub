@@ -15,9 +15,9 @@ function MainLayout({ children }: MainLayoutProps) {
 
   return (
     <div className='flex h-screen flex-col bg-gray-100'>
-      <header className='h-16 flex-shrink-0'>
+      <div className='hidden flex-shrink-0 max-[768px]:block'>
         <Header onMenuClick={() => setIsMobileOpen(true)} />
-      </header>
+      </div>
       <div className='flex flex-1 overflow-hidden bg-white'>
         <Sidebar isOpen={isMobileOpen} onClose={() => setIsMobileOpen(false)} />
 
