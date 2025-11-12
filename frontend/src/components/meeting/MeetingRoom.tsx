@@ -8,6 +8,7 @@ import StageLayout from './StageLayout';
 import CaptionsOverlay from '../captions/CaptionsOverlay';
 import { useCaptionsState } from '../../hooks/meeting/useCaptions';
 import { ChatBridgeProvider } from '../../hooks/meeting/useLivekitChatBridge';
+import { useMeetingSummaryStream } from '../../hooks/meeting/useMeetingSummaryStream';
 import { useLivekitCaptions } from '../../hooks/meeting/useLivekitCaptions';
 export interface MeetingRoomProps {
   serverUrl: string;
@@ -36,6 +37,9 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
   const { enabled: captionsOn, toggle: toggleCaptions } =
     useCaptionsState(false);
 
+  // 회의 중 5분 요약 수신을 세션 스토어에 누적
+  useMeetingSummaryStream(true);
+
   return (
     <LiveKitRoom
       serverUrl={serverUrl!}
@@ -46,7 +50,8 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
       options={{
         adaptiveStream: true,
         dynacast: true,
-        stopLocalTrackOnUnpublish: false,
+        // 화면공유 unpublish 시 로컬 캡처 트랙도 함께 정지
+        stopLocalTrackOnUnpublish: true,
       }}
     >
       <ChatBridgeProvider>

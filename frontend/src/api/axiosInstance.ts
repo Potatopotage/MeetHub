@@ -1,12 +1,17 @@
 import axios from 'axios';
 
 import { useAuthStore } from '../store/useAuthStore';
+import { useToastStore } from '../store/useToastStore';
 import type { ApiResponse } from '../types/api';
 import type { ReissuanceTokenResponse } from '../types/auth';
 
 const VITE_API_BASE_URL = import.meta.env.VITE_SERVER_URL;
 const base = VITE_API_BASE_URL || '';
 const baseURL = `${base}/api`;
+
+const showErrorToast = (message: string, duration?: number) => {
+  useToastStore.getState().addToast({ type: 'error', message, duration });
+};
 
 const apiClient = axios.create({
   baseURL: baseURL,
@@ -119,6 +124,7 @@ apiClient.interceptors.response.use(
         }
 
         // 토큰이 없다면 실패 처리
+        showErrorToast('인증이 만료되었습니다. 다시 로그인해주세요.');
         useAuthStore.getState().signOut();
         if (typeof window !== 'undefined') {
           window.location.href = '/signin';
@@ -127,6 +133,7 @@ apiClient.interceptors.response.use(
       } catch (err) {
         // 재발급 실패: 대기열 모두 실패 처리 후 로그아웃
         processQueue(null, err);
+        showErrorToast('인증이 만료되었습니다. 다시 로그인해주세요.');
         useAuthStore.getState().signOut();
         if (typeof window !== 'undefined') {
           window.location.href = '/signin';

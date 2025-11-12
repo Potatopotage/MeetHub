@@ -100,7 +100,7 @@ export const useSignIn = (): UseSignInReturn => {
   // 폼 초기화
   const resetForm = (): void => {
     setFormData({
-      email: '',
+      email: formData.email,
       password: '',
     });
     setErrors({
