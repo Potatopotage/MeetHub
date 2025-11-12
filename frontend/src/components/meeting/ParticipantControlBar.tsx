@@ -127,7 +127,7 @@ function ParticipantControlBar({
   };
 
   return (
-    <div className='bg-base-color2-light relative h-14 overflow-y-visible px-3 py-2 md:h-auto md:px-6'>
+    <div className='relative h-14 overflow-y-visible bg-base-color2-light px-3 py-2 md:h-auto md:px-6'>
       <div className='mx-auto flex h-full max-w-6xl items-center'>
         <div className='flex w-full items-center justify-between gap-2'>
           <div className='flex flex-1 items-center justify-center space-x-1 overflow-x-auto overflow-y-visible py-2 md:space-x-4 md:py-2'>
@@ -142,20 +142,21 @@ function ParticipantControlBar({
               }`}
               title={captionsOn ? '실시간 자막: 켜짐' : '실시간 자막: 꺼짐'}
             >
-              <ClosedCaption className={`h-4 w-4 flex-shrink-0 md:h-5 md:w-5 ${captionsOn ? 'text-blue-300' : 'text-white'}`} />
+              <ClosedCaption
+                className={`h-4 w-4 flex-shrink-0 md:h-5 md:w-5 ${captionsOn ? 'text-blue-300' : 'text-white'}`}
+              />
               <span className='hidden text-sm font-medium text-white md:inline'>
-                {captionsOn ? '자막 켜짐' : '자막'}
+                자막
               </span>
-              {captionsOn && (
-                <span className='hidden rounded-full bg-blue-500/80 px-2 py-0.5 text-[10px] font-semibold text-white md:inline'>
-                  ON
-                </span>
-              )}
             </button>
             {/* 마이크 버튼 */}
             <button
               onClick={handleMuteToggle}
-              className='bg-base-color2-light flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4'
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
+                !isMuted
+                  ? 'border-blue-400 bg-blue-600/20 hover:shadow-[0_0_10px_rgba(59,130,246,0.35)]'
+                  : 'border-gray-600 bg-base-color2-light hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)]'
+              }`}
               disabled={!room}
             >
               {!isMuted ? (
@@ -164,7 +165,7 @@ function ParticipantControlBar({
                 <Mic className='h-4 w-4 text-white md:h-5 md:w-5' />
               )}
               <span className='hidden text-sm font-medium text-white md:inline'>
-                {!isMuted ? '음소거 해제' : '음소거'}
+                마이크
               </span>
             </button>
 
@@ -172,7 +173,7 @@ function ParticipantControlBar({
             <div className='relative'>
               <button
                 ref={buttonRef}
-                className='bg-base-color2-light flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-10'
+                className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-base-color2-light transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-10'
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
               >
                 <Ellipsis className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />

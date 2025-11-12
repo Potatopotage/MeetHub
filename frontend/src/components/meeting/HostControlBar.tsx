@@ -20,6 +20,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { useRecording } from '../../hooks/meeting/useRecording';
+import { RoomEvent } from 'livekit-client';
 import { useMeetingStore } from '../../store/useMeetingStore';
 import { useToast } from '../../hooks/common/useToast';
 
@@ -59,6 +60,20 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
     setIsMuted(!lp.isMicrophoneEnabled);
     setIsVideoOn(lp.isCameraEnabled);
     setIsScreenOn(lp.isScreenShareEnabled);
+  }, [room]);
+
+  // 크롬 상단에서 공유를 중지한 경우 로컬 트랙 unpublish 이벤트로 상태 동기화
+  useEffect(() => {
+    if (!room) return;
+    const syncScreenState = () => {
+      setIsScreenOn(room.localParticipant.isScreenShareEnabled);
+    };
+    room.on(RoomEvent.LocalTrackPublished, syncScreenState);
+    room.on(RoomEvent.LocalTrackUnpublished, syncScreenState);
+    return () => {
+      room.off(RoomEvent.LocalTrackPublished, syncScreenState);
+      room.off(RoomEvent.LocalTrackUnpublished, syncScreenState);
+    };
   }, [room]);
 
   const handleMuteToggle = async () => {
@@ -161,7 +176,7 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
   };
 
   return (
-    <div className='bg-base-color2-light relative h-14 overflow-y-visible px-3 py-2 md:h-auto md:px-6'>
+    <div className='relative h-14 overflow-y-visible bg-base-color2-light px-3 py-2 md:h-auto md:px-6'>
       <div className='mx-auto flex h-full max-w-6xl items-center'>
         <div className='flex w-full items-center justify-between gap-2'>
           <div className='flex flex-1 items-center justify-center space-x-1 overflow-x-auto overflow-y-visible py-2 md:space-x-4 md:py-2'>
@@ -169,43 +184,48 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
             <button
               onClick={onToggleCaptions}
               aria-pressed={captionsOn}
-              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4
-                ${captionsOn
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
+                captionsOn
                   ? 'border-blue-400 bg-blue-600/20 hover:shadow-[0_0_10px_rgba(59,130,246,0.35)]'
                   : 'border-gray-600 bg-base-color2-light hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)]'
-                }`}
+              }`}
               title={captionsOn ? '실시간 자막: 켜짐' : '실시간 자막: 꺼짐'}
             >
-              <ClosedCaption className={`h-4 w-4 flex-shrink-0 md:h-5 md:w-5 ${captionsOn ? 'text-blue-300' : 'text-white'}`} />
+              <ClosedCaption
+                className={`h-4 w-4 flex-shrink-0 md:h-5 md:w-5 ${captionsOn ? 'text-blue-300' : 'text-white'}`}
+              />
               <span className='hidden whitespace-nowrap text-sm font-medium text-white md:inline'>
-                {captionsOn ? '자막 켜짐' : '자막'}
+                자막
               </span>
-              {captionsOn && (
-                <span className='hidden rounded-full bg-blue-500/80 px-2 py-0.5 text-[10px] font-semibold text-white md:inline'>
-                  ON
-                </span>
-              )}
             </button>
             {/* 마이크 버튼 */}
             <button
               onClick={handleMuteToggle}
-              className='bg-base-color2-light flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4'
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
+                !isMuted
+                  ? 'border-blue-400 bg-blue-600/20 hover:shadow-[0_0_10px_rgba(59,130,246,0.35)]'
+                  : 'border-gray-600 bg-base-color2-light hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)]'
+              }`}
               disabled={!room}
             >
-              {!isMuted ? (
+              {isMuted ? (
                 <MicOff className='h-4 w-4 text-white md:h-5 md:w-5' />
               ) : (
                 <Mic className='h-4 w-4 text-white md:h-5 md:w-5' />
               )}
               <span className='hidden text-sm font-medium text-white md:inline'>
-                {!isMuted ? '음소거 해제' : '음소거'}
+                마이크
               </span>
             </button>
 
             {/* 비디오 버튼 */}
             <button
               onClick={handleVideoToggle}
-              className='bg-base-color2-light flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4'
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
+                isVideoOn
+                  ? 'border-blue-400 bg-blue-600/20 hover:shadow-[0_0_10px_rgba(59,130,246,0.35)]'
+                  : 'border-gray-600 bg-base-color2-light hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)]'
+              }`}
               disabled={!room}
             >
               {isVideoOn ? (
@@ -214,14 +234,18 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
                 <VideoOff className='h-4 w-4 text-white md:h-5 md:w-5' />
               )}
               <span className='hidden text-sm font-medium text-white md:inline'>
-                {isVideoOn ? '비디오 중지' : '비디오 시작'}
+                비디오
               </span>
             </button>
 
             {/* 화면 공유 버튼 */}
             <button
               onClick={handleScreenToggle}
-              className='bg-base-color2-light flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4'
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
+                isScreenOn
+                  ? 'border-blue-400 bg-blue-600/20 hover:shadow-[0_0_10px_rgba(59,130,246,0.35)]'
+                  : 'border-gray-600 bg-base-color2-light hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)]'
+              }`}
               disabled={!room}
             >
               {isScreenOn ? (
@@ -230,7 +254,7 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
                 <ScreenShareOff className='h-4 w-4 text-white md:h-5 md:w-5' />
               )}
               <span className='hidden text-sm font-medium text-white md:inline'>
-                {isScreenOn ? '화면공유 중지' : '화면공유 시작'}
+                화면 공유
               </span>
             </button>
 
@@ -239,7 +263,11 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
               onClick={handleRecordToggle}
               disabled={loading !== null || !storedRoomId || !serverUrl}
               aria-pressed={isRecording}
-              className='bg-base-color2-light flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4'
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
+                isRecording
+                  ? 'border-blue-400 bg-blue-600/20 hover:shadow-[0_0_10px_rgba(59,130,246,0.35)]'
+                  : 'border-gray-600 bg-base-color2-light hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)]'
+              }`}
             >
               {isRecording ? (
                 <Square className='h-4 w-4 text-white md:h-5 md:w-5' />
@@ -255,7 +283,7 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
             <div className='relative'>
               <button
                 ref={buttonRef}
-                className='bg-base-color2-light flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-10'
+                className='flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-base-color2-light transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-10'
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
               >
                 <Ellipsis className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
