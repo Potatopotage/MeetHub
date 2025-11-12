@@ -30,11 +30,8 @@ const ChatPanel = () => {
   };
 
   return (
-    <div className='flex h-[calc(100vh-200px)] flex-col'>
-      <div
-        ref={ref}
-        className='scrollbar-hide flex-1 space-y-2 overflow-y-auto'
-      >
+    <div ref={ref} className='scrollbar-hide flex h-full min-h-0 flex-col overflow-y-auto'>
+      <div className='flex-1 space-y-2'>
         <div className='flex flex-col gap-2'>
           {messages.map((m) => {
             const mine = isMe(m.senderId);
@@ -66,7 +63,7 @@ const ChatPanel = () => {
         </div>
       </div>
 
-      <div className='mt-4 flex gap-2'>
+      <div className='sticky bottom-0 mt-4 flex gap-2 border-t border-gray-200 bg-white py-3'>
         <input
           value={chatMessage}
           onChange={(e) => setChatMessage(e.target.value)}
@@ -77,13 +74,13 @@ const ChatPanel = () => {
             }
           }}
           placeholder='메시지를 입력하세요...'
-          className='flex-1 rounded-lg border border-transparent bg-gray-700 px-3 py-2 text-sm text-white focus:border-2 focus:border-blue-500 focus:outline-none'
+          className='flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none'
         />
         <button
           onClick={handleSend}
-          className='flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 hover:bg-blue-700'
+          className='flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700'
         >
-          <Send size={16} className='text-white' />
+          <Send size={16} />
         </button>
       </div>
     </div>

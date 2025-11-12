@@ -16,6 +16,7 @@ interface ReportScriptListProps {
   activeScriptId?: number;
   reportId: string;
   containerRef?: React.Ref<HTMLDivElement>;
+  isReadOnly?: boolean;
 }
 
 function ReportScriptList(props: Readonly<ReportScriptListProps>) {
@@ -30,6 +31,7 @@ function ReportScriptList(props: Readonly<ReportScriptListProps>) {
     reportId,
     // containerRef,
     isLoading,
+    isReadOnly = false,
   } = props;
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -78,6 +80,7 @@ function ReportScriptList(props: Readonly<ReportScriptListProps>) {
             activeScriptId={activeScriptId}
             reportId={reportId}
             disableAutoScroll={true}
+            isReadOnly={isReadOnly}
           />
         ))}
 

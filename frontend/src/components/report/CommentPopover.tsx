@@ -13,6 +13,7 @@ type CommentPopoverProps = {
   onSubmit?: (content: string) => Promise<void> | void;
   submitting?: boolean;
   reportId: string;
+  isReadOnly?: boolean;
 };
 
 function CommentPopover({
@@ -22,6 +23,7 @@ function CommentPopover({
   onSubmit,
   submitting,
   reportId,
+  isReadOnly = false,
 }: CommentPopoverProps) {
   // 뷰포트 기준 위치 (오른쪽 8px 벌리고, 화면 밖 안나가게 보정)
   const left = Math.min(target.rect.right + 25, window.innerWidth - 340);
@@ -164,22 +166,31 @@ function CommentPopover({
                   <div className='flex items-center gap-1'>
                     <button
                       type='button'
-                      className={`rounded p-1 ${c.isSolved ? 'text-green-600 hover:bg-green-50' : 'text-gray-400 hover:bg-gray-100'}`}
+                      className={`rounded p-1 ${c.isSolved ? 'text-green-600' : 'text-gray-400'} ${isReadOnly ? '' : c.isSolved ? 'hover:bg-green-50' : 'hover:bg-gray-100'}`}
                       aria-label={c.isSolved ? '해결됨 해제' : '해결로 표시'}
                       title={c.isSolved ? '해결됨 해제' : '해결로 표시'}
-                      onClick={() => handleToggleSolved(c)}
+                      onClick={() => {
+                        if (isReadOnly) return;
+                        void handleToggleSolved(c);
+                      }}
+                      disabled={isReadOnly}
                     >
                       <CheckCircle2 className='h-4 w-4' />
                     </button>
-                    <button
-                      type='button'
-                      className='rounded p-1 text-gray-400 hover:bg-red-50'
-                      aria-label='댓글 삭제'
-                      title='삭제'
-                      onClick={() => handleDeleteComment(c.id)}
-                    >
-                      <Trash2 className='h-4 w-4' />
-                    </button>
+                    {!isReadOnly && (
+                      <button
+                        type='button'
+                        className='rounded p-1 text-gray-400 hover:bg-red-50'
+                        aria-label='댓글 삭제'
+                        title='삭제'
+                        onClick={() => {
+                          if (isReadOnly) return;
+                          void handleDeleteComment(c.id);
+                        }}
+                      >
+                        <Trash2 className='h-4 w-4' />
+                      </button>
+                    )}
                   </div>
                 </div>
                 {editingId === c.id ? (
@@ -200,11 +211,11 @@ function CommentPopover({
                       }
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        void commitEdit();
+                        if (!isReadOnly) void commitEdit();
                       }
                     }}
                     onBlur={() => {
-                      void commitEdit();
+                      if (!isReadOnly) void commitEdit();
                     }}
                     className='mt-1 w-full resize-none overflow-hidden rounded border border-gray-200 bg-white p-2 text-sm text-gray-800 outline-none focus:border-blue-400'
                     rows={1}
@@ -212,7 +223,9 @@ function CommentPopover({
                 ) : (
                   <p className='mt-1 break-words text-gray-700'>
                     <span
-                      onClick={() => handleStartEdit(c)}
+                      onClick={
+                        !isReadOnly ? () => handleStartEdit(c) : undefined
+                      }
                       className='cursor-text'
                     >
                       {c.content}
@@ -224,38 +237,42 @@ function CommentPopover({
           )}
         </div>
 
-        <div className='border-t border-gray-100 p-3'>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!onSubmit) return;
-              const f = e.target as HTMLFormElement;
-              const input = f.elements.namedItem('comment') as HTMLInputElement;
-              const content = input.value.trim();
-              if (!content) return;
-              await onSubmit(content);
-              f.reset();
-            }}
-            className='flex items-center gap-2'
-          >
-            <input
-              name='comment'
-              placeholder='댓글 작성...'
-              className='flex-1 rounded border border-gray-200 p-2 text-sm'
-              disabled={submitting}
-            />
-            <button
-              className='flex h-10 w-10 flex-shrink-0 items-center justify-center rounded rounded-lg border border-gray-200 bg-cyan-600 transition-colors hover:bg-cyan-700 disabled:opacity-50'
-              disabled={submitting}
+        {!isReadOnly && (
+          <div className='border-t border-gray-100 p-3'>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!onSubmit || isReadOnly) return;
+                const f = e.target as HTMLFormElement;
+                const input = f.elements.namedItem(
+                  'comment'
+                ) as HTMLInputElement;
+                const content = input.value.trim();
+                if (!content) return;
+                await onSubmit(content);
+                f.reset();
+              }}
+              className='flex items-center gap-2'
             >
-              {submitting ? (
-                <span className='h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent' />
-              ) : (
-                <ArrowUp size={18} className='text-white' />
-              )}
-            </button>
-          </form>
-        </div>
+              <input
+                name='comment'
+                placeholder='댓글 작성...'
+                className='flex-1 rounded border border-gray-200 p-2 text-sm'
+                disabled={submitting || isReadOnly}
+              />
+              <button
+                className='flex h-10 w-10 flex-shrink-0 items-center justify-center rounded rounded-lg border border-gray-200 bg-primary-color transition-colors hover:bg-cyan-700 disabled:opacity-50'
+                disabled={submitting || isReadOnly}
+              >
+                {submitting ? (
+                  <span className='h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent' />
+                ) : (
+                  <ArrowUp size={18} className='text-white' />
+                )}
+              </button>
+            </form>
+          </div>
+        )}
       </div>
     </div>,
     document.body

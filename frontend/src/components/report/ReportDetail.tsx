@@ -98,6 +98,10 @@ const ReportDetail = () => {
     return <div className='p-8'>리포트 데이터를 찾을 수 없습니다.</div>;
   }
 
+  const isReadOnly =
+    (reportData.permission as string | undefined)?.toUpperCase?.() ===
+    'VIEWER';
+
   // 삭제 버튼 핸들러 (헤더에서 사용)
   const handleDeleteClick = async () => {
     if (!meetingId || isDeleting) return;
@@ -159,6 +163,7 @@ const ReportDetail = () => {
         // presenter={reportData.presenter}
         date={new Date(reportData.createdAt).toLocaleString()}
         duration={formatDuration(reportData.duration)}
+        isReadOnly={isReadOnly}
         isSharing={isGranting}
         onShareClick={handleShareClick}
         isDeleting={isDeleting}
@@ -182,6 +187,7 @@ const ReportDetail = () => {
             reportId={meetingId!}
             initialKeywords={reportData.summary.keyword}
             initialSummary={reportData.summary.content}
+            isReadOnly={isReadOnly}
           />
         </div>
 
@@ -199,6 +205,7 @@ const ReportDetail = () => {
             activeScriptId={openComments?.script.id ?? activeScriptId}
             reportId={meetingId!}
             containerRef={listContainerRef}
+            isReadOnly={isReadOnly}
           />
         </div>
       </div>
@@ -208,9 +215,10 @@ const ReportDetail = () => {
           target={openComments}
           onClose={() => setOpenComments(null)}
           comments={commentData?.comments ?? []}
-          onSubmit={addComment}
-          submitting={isCreating}
+          onSubmit={isReadOnly ? undefined : addComment}
+          submitting={isReadOnly ? true : isCreating}
           reportId={meetingId!}
+          isReadOnly={isReadOnly}
         />
       )}
 
