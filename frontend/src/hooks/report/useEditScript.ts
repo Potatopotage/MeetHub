@@ -8,7 +8,7 @@ import { useToast } from '../common/useToast';
 function useEditScript() {
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { showSuccess, showError } = useToast();
+  const { showError } = useToast();
 
   async function editScript(
     reportId: number,
@@ -20,7 +20,6 @@ function useEditScript() {
     try {
       const response = await editScriptApi(reportId, scriptId, content);
       if (response.success) {
-        showSuccess('스크립트가 수정되었습니다.');
         return true;
       }
       throw new Error(response.message || '스크립트 수정에 실패했습니다.');

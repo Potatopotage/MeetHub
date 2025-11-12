@@ -6,6 +6,10 @@ import type {
   CreateMeetingResponse,
   EnterMeetingRequest,
   EnterMeetingResponse,
+  StartRecordingRequest,
+  StartRecordingResponse,
+  StopRecordingRequest,
+  StopRecordingResponse,
 } from '../types/meeting';
 
 // 회의 생성 API
@@ -26,6 +30,28 @@ export const enterMeeting = async (
   const response = await apiClient.post<ApiResponse<EnterMeetingResponse>>(
     '/meetings/join',
     enterMeetingData
+  );
+  return response.data;
+};
+
+// 녹화 시작 API
+export const startRecording = async (
+  data: StartRecordingRequest
+): Promise<ApiResponse<StartRecordingResponse>> => {
+  const response = await apiClient.post<ApiResponse<StartRecordingResponse>>(
+    '/meetings/recording/start',
+    data
+  );
+  return response.data;
+};
+
+// 녹화 중지 API
+export const stopRecording = async (
+  data: StopRecordingRequest
+): Promise<ApiResponse<StopRecordingResponse>> => {
+  const response = await apiClient.post<ApiResponse<StopRecordingResponse>>(
+    '/meetings/recording/stop',
+    data
   );
   return response.data;
 };

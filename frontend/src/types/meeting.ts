@@ -39,3 +39,29 @@ export interface EnterMeetingFormData {
   roomId: string;
   password: string;
 }
+
+// 녹화 시작 요청
+export interface StartRecordingRequest {
+  roomId: string;
+}
+
+// 녹화 시작 응답
+export interface StartRecordingResponse {
+  success: boolean;
+  message: string;
+  content?: string;
+  errorCode?: string;
+}
+
+// 녹화 중지 요청
+export interface StopRecordingRequest {
+  roomId: string;
+}
+
+// 녹화 중지 응답
+export interface StopRecordingResponse {
+  success: boolean;
+  message: string;
+  content?: string;
+  errorCode?: string;
+}
