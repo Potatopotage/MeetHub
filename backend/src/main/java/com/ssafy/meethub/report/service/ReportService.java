@@ -8,6 +8,7 @@ import com.ssafy.meethub.report.dto.request.CommentRequest;
 import com.ssafy.meethub.report.dto.request.CommentSolveRequest;
 import com.ssafy.meethub.report.dto.request.CreateReportRequest;
 import com.ssafy.meethub.report.dto.request.ReportShareRequest;
+import com.ssafy.meethub.report.dto.request.ScriptRequest;
 import com.ssafy.meethub.report.dto.request.UpdatePermissionRequest;
 import com.ssafy.meethub.report.dto.request.UpdateReportRequest;
 import com.ssafy.meethub.report.dto.request.UpdateScriptRequest;
@@ -65,10 +66,17 @@ public class ReportService {
         validateRoomAgent(roomInfo, request);
 
         Folder rootFolder = filesystemService.getRootFolder(roomInfo.getHostId());
-        Report report = Report.of(request, roomInfo, rootFolder.getId());
-        reportRepository.save(report);
+        Report report = reportRepository.save(Report.of(request, roomInfo, rootFolder.getId()));
 
+        createScripts(report.getId(), request.scripts());
         meetingService.deleteRoom(roomInfo.getRoomId());
+    }
+
+    private void createScripts(Long reportId, List<ScriptRequest> scripts) {
+        List<Script> newScripts = scripts.stream()
+                .map(script -> Script.create(reportId, script))
+                .toList();
+        scriptRepository.saveAll(newScripts);
     }
 
     @Transactional(readOnly = true)
@@ -232,9 +240,9 @@ public class ReportService {
             throw new BusinessException(ReportErrorCode.ROOM_ACCESS_DENIED);
         }
 
-        if (!roomInfo.getAgentDispatchId().equals(request.agentDispatchId())) {
+        if (!roomInfo.getAgentSid().equals(request.agentDispatchId())) {
             log.warn("Report creation failed - Not Room Agent: roomId= {}, hostAgentId= {}, requestAgentId= {}",
-                    roomInfo.getRoomId(), roomInfo.getAgentDispatchId(), request.agentDispatchId());
+                    roomInfo.getRoomId(), roomInfo.getAgentSid(), request.agentDispatchId());
             throw new BusinessException(ReportErrorCode.ROOM_ACCESS_DENIED);
         }
     }

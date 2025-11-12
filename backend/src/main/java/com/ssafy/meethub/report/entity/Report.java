@@ -53,7 +53,7 @@ public class Report extends BaseEntity {
                 .name(createName(roomInfo.getDisplayName()))
                 .summary(request.summary())
                 .duration(request.duration())
-                .videoPath(request.videoPath())
+                .videoPath(roomInfo.getVideoPath())
                 .folderId(folderId)
                 .build();
     }

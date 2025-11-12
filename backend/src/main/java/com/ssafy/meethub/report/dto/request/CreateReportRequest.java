@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 
 @Schema(description = "회의록 생성 요청")
 public record CreateReportRequest(
@@ -21,7 +22,7 @@ public record CreateReportRequest(
         @NotNull(message = "영상 길이를 입력해주세요")
         Integer duration,
 
-        @NotBlank(message = "영상 경로를 입력해주세요")
-        String videoPath
+        @NotNull(message = "발언 스크립트 목록을 입력해주세요")
+        List<ScriptRequest> scripts
 ) {
 }

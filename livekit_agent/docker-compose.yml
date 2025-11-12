@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  livekit-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: livekit-recording-agent
+    restart: unless-stopped
+    
+    # 환경변수 파일
+    env_file:
+      - .env
+    
+    # 볼륨 마운트 - SQLite DB 영속성 보장
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    
+    # 로그 설정
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # 네트워크 모드 (필요시 host 모드로 변경)
+    network_mode: bridge
+    
+    # 리소스 제한 (선택사항)
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    
+    # 헬스체크 (선택사항)
+    healthcheck:
+      test: ["CMD-SHELL", "ps aux | grep 'python main.py' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+# 볼륨 정의 (선택사항 - named volume 사용시)
+# volumes:
+#   agent_data:
+#     driver: local

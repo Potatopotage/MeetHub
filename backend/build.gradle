@@ -44,7 +44,23 @@ dependencies {
     testRuntimeOnly 'com.h2database:h2'
 
     // LiveKit Server SDK
+    // LiveKit Server SDK (최신 안정 버전)
     implementation 'io.livekit:livekit-server:0.10.1'
+
+    // Retrofit2 (LiveKit SDK 의존성)
+    implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+    implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
+
+    // OkHttp (Retrofit 의존성)
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
+
+    // Protocol Buffers
+    implementation 'com.google.protobuf:protobuf-java:4.29.4'
+    implementation 'com.google.protobuf:protobuf-java-util:4.29.4'
+
+    // JWT 토큰 (AccessToken 생성용)
+    runtimeOnly 'io.jsonwebtoken:jjwt-gson:0.12.3'
 
     compileOnly 'org.projectlombok:lombok'
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
@@ -52,7 +68,7 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    
+
     // metric 수집
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'io.micrometer:micrometer-registry-prometheus'

@@ -5,8 +5,10 @@ import com.ssafy.meethub.common.exception.BusinessException;
 import com.ssafy.meethub.meeting.config.LiveKitConfig;
 import com.ssafy.meethub.meeting.dto.request.CreateRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.JoinRoomRequest;
+import com.ssafy.meethub.meeting.dto.request.RecordingRequest;
 import com.ssafy.meethub.meeting.dto.response.TokenResponse;
 import com.ssafy.meethub.meeting.exception.MeetingErrorCode;
+import com.ssafy.meethub.meeting.model.RecordingStatus;
 import com.ssafy.meethub.meeting.model.RoomInfo;
 import com.ssafy.meethub.meeting.model.RoomStatus;
 import com.ssafy.meethub.user.entity.User;
@@ -17,13 +19,15 @@ import io.livekit.server.AgentDispatchServiceClient;
 import io.livekit.server.RoomAdmin;
 import io.livekit.server.RoomJoin;
 import io.livekit.server.RoomName;
+import io.livekit.server.RoomServiceClient;
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import livekit.LivekitAgentDispatch.AgentDispatch;
+import livekit.LivekitModels.DataPacket;
 import livekit.LivekitModels.Room;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +35,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import retrofit2.Call;
 import retrofit2.Response;
 
 @Service
@@ -47,6 +50,7 @@ public class MeetingService {
     private static final long ROOM_CREATION_COOLDOWN_SECONDS = 5;
     private final UserRepository userRepository;
     private final LiveKitConfig liveKitConfig;
+    private final RoomServiceClient roomServiceClient;
     private final AgentDispatchServiceClient agentDispatchServiceClient;
     private final RedisTemplate<String, Object> redisObjectTemplate;
     private final ObjectMapper objectMapper;
@@ -56,76 +60,57 @@ public class MeetingService {
     public TokenResponse createRoom(Long userId, CreateRoomRequest request) {
         User host = getUserById(userId);
         checkCooldown(userId);
-
         String roomId = generateUniqueRoomId();
         createLiveKitRoom(roomId);
-
         RoomInfo roomInfo = buildRoomInfo(roomId, request, host);
         saveRoomInfo(roomId, roomInfo);
         setCooldown(userId);
-
-        dispatchAgentToRoom(roomId, request.password(), host.getId());
-
+        dispatchAgentToRoom(roomId, roomInfo.getVideoPath(), host.getId());
         AccessToken hostToken = createHostToken(roomId, host);
-
         log.info("Room created - ID: {}, Display: '{}', Host: {}",
                 roomId, request.displayName(), host.getName());
         return buildTokenResponse(roomId, request.displayName(), host.getId(), hostToken);
     }
 
     private User getUserById(Long userId) {
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new BusinessException(UserErrorCode.NOT_FOUND_USER));
+        return userRepository.findById(userId).orElseThrow(() -> new BusinessException(UserErrorCode.NOT_FOUND_USER));
     }
 
     private void checkCooldown(Long userId) {
-        String cooldownKey = USER_ACTIVE_ROOM_PREFIX + userId + ":cooldown";
-        if (redisObjectTemplate.hasKey(cooldownKey)) {
+        if (redisObjectTemplate.hasKey(USER_ACTIVE_ROOM_PREFIX + userId + ":cooldown")) {
             throw new BusinessException(MeetingErrorCode.ROOM_CREATION_TOO_FREQUENT);
         }
     }
 
     private RoomInfo buildRoomInfo(String roomId, CreateRoomRequest request, User host) {
-        return RoomInfo.builder()
-                .roomId(roomId)
-                .displayName(request.displayName())
-                .password(getPasswordOrEmpty(request.password()))
-                .hostId(host.getId())
-                .hostName(host.getName())
-                .createdAt(LocalDateTime.now())
-                .status(RoomStatus.WAITING)
-                .participantIds(new HashSet<>())
-                .hasAgent(false)
-                .build();
+        return RoomInfo.builder().roomId(roomId).displayName(request.displayName())
+                .password(getPasswordOrEmpty(request.password())).hostId(host.getId()).hostName(host.getName())
+                .createdAt(LocalDateTime.now()).status(RoomStatus.WAITING).hasAgent(false).agentSid(null)
+                .recordingStatus(RecordingStatus.INACTIVE).segmentNumber(1)
+                .videoPath(String.format("video-recording/%s", roomId)).build();
     }
 
     private void saveRoomInfo(String roomId, RoomInfo roomInfo) {
-        String roomKey = ROOM_INFO_PREFIX + roomId;
-        redisObjectTemplate.opsForValue().set(roomKey, roomInfo, ROOM_EXPIRATION_HOURS, TimeUnit.HOURS);
+        redisObjectTemplate.opsForValue().set(ROOM_INFO_PREFIX + roomId, roomInfo,
+                ROOM_EXPIRATION_HOURS, TimeUnit.HOURS);
     }
 
     private void setCooldown(Long userId) {
-        String cooldownKey = USER_ACTIVE_ROOM_PREFIX + userId + ":cooldown";
-        redisObjectTemplate.opsForValue().set(cooldownKey, "1",
+        redisObjectTemplate.opsForValue().set(USER_ACTIVE_ROOM_PREFIX + userId + ":cooldown", "1",
                 ROOM_CREATION_COOLDOWN_SECONDS, TimeUnit.SECONDS);
     }
 
     private AccessToken createHostToken(String roomId, User host) {
         AccessToken hostToken = generateToken(roomId);
         hostToken.setName(host.getName());
-        hostToken.setIdentity(host.getId().toString());
+        hostToken.setIdentity(host.getId() + "-" + UUID.randomUUID());
         hostToken.addGrants(new RoomAdmin(true));
         return hostToken;
     }
 
     private TokenResponse buildTokenResponse(String roomId, String displayName, Long hostId, AccessToken token) {
-        return TokenResponse.builder()
-                .roomId(roomId)
-                .displayName(displayName)
-                .hostId(hostId)
-                .token(token.toJwt())
-                .serverUrl(liveKitConfig.getLivekitUrl().replace("https://", "wss://"))
-                .build();
+        return TokenResponse.builder().roomId(roomId).displayName(displayName).hostId(hostId)
+                .token(token.toJwt()).serverUrl(liveKitConfig.getLivekitUrl().replace("https://", "wss://")).build();
     }
 
     private String getPasswordOrEmpty(String password) {
@@ -133,17 +118,17 @@ public class MeetingService {
     }
 
     private String generateUniqueRoomId() {
-        return "rm-" + UUID.randomUUID().toString()
-                .replace("-", "")
-                .substring(0, 12);
+        return "rm-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     }
 
     private void createLiveKitRoom(String roomId) {
         try {
-            Response<Room> response = executeLiveKitRoomCreation(roomId);
-            validateLiveKitResponse(response);
+            Response<Room> response = roomServiceClient.createRoom(roomId, 300, 10).execute();
+            validateRoomCreationResponse(response);
             Room room = response.body();
-            validateRoomObject(room);
+            if (room == null) {
+                throw new BusinessException(MeetingErrorCode.ROOM_CREATION_FAILED);
+            }
             log.info("LiveKit room created successfully: {} (SID: {})", room.getName(), room.getSid());
         } catch (Exception e) {
             log.error("Failed to create LiveKit room", e);
@@ -151,22 +136,10 @@ public class MeetingService {
         }
     }
 
-    private Response<Room> executeLiveKitRoomCreation(String roomId) throws Exception {
-        Call<Room> call = liveKitConfig.roomServiceClient().createRoom(roomId, 300, 50);
-        return call.execute();
-    }
-
-    private void validateLiveKitResponse(Response<Room> response) throws Exception {
+    private void validateRoomCreationResponse(Response<Room> response) throws Exception {
         if (!response.isSuccessful()) {
             String errorBody = response.errorBody() != null ? response.errorBody().string() : "no body";
             log.error("LiveKit API error: HTTP {} - {}", response.code(), errorBody);
-            throw new BusinessException(MeetingErrorCode.ROOM_CREATION_FAILED);
-        }
-    }
-
-    private void validateRoomObject(Room room) {
-        if (room == null) {
-            log.error("LiveKit returned null room object");
             throw new BusinessException(MeetingErrorCode.ROOM_CREATION_FAILED);
         }
     }
@@ -175,19 +148,16 @@ public class MeetingService {
         User user = getUserById(userId);
         RoomInfo roomInfo = getRoomInfo(request.roomId());
         validatePassword(roomInfo, request.password());
-
+        if (Objects.equals(userId, roomInfo.getHostId())) {
+            AccessToken hostToken = createHostToken(request.roomId(), user);
+            return buildTokenResponse(request.roomId(), roomInfo.getDisplayName(), roomInfo.getHostId(), hostToken);
+        }
         AccessToken participantToken = createParticipantToken(request.roomId(), user);
-
-        log.info("User joined room - ID: {}, Display: '{}', User: {}",
-                request.roomId(), roomInfo.getDisplayName(), user.getName());
-
         return buildTokenResponse(request.roomId(), roomInfo.getDisplayName(), roomInfo.getHostId(), participantToken);
     }
 
     private RoomInfo getRoomInfo(String roomId) {
-        String roomKey = ROOM_INFO_PREFIX + roomId;
-        Object roomData = redisObjectTemplate.opsForValue().get(roomKey);
-
+        Object roomData = redisObjectTemplate.opsForValue().get(ROOM_INFO_PREFIX + roomId);
         if (roomData == null) {
             throw new BusinessException(MeetingErrorCode.ROOM_NOT_FOUND);
         }
@@ -195,10 +165,9 @@ public class MeetingService {
     }
 
     private void validatePassword(RoomInfo roomInfo, String providedPassword) {
-        if (roomInfo.getPassword() != null && !roomInfo.getPassword().isEmpty()) {
-            if (providedPassword == null || !roomInfo.getPassword().equals(providedPassword)) {
-                throw new BusinessException(MeetingErrorCode.INVALID_PASSWORD);
-            }
+        if (roomInfo.getPassword() != null && !roomInfo.getPassword().isEmpty()
+                && !roomInfo.getPassword().equals(providedPassword)) {
+            throw new BusinessException(MeetingErrorCode.INVALID_PASSWORD);
         }
     }
 
@@ -211,8 +180,9 @@ public class MeetingService {
 
     private AccessToken generateToken(String roomName) {
         try {
-            AccessToken token = createAccessToken();
-            configureToken(token, roomName);
+            AccessToken token = new AccessToken(liveKitConfig.getApiKey(), liveKitConfig.getApiSecret());
+            token.setTtl(TimeUnit.HOURS.toMillis(TOKEN_TTL_HOURS));
+            token.addGrants(new RoomJoin(true), new RoomName(roomName));
             return token;
         } catch (Exception e) {
             log.error("Error generating token", e);
@@ -220,78 +190,109 @@ public class MeetingService {
         }
     }
 
-    private AccessToken createAccessToken() {
-        return new AccessToken(liveKitConfig.getApiKey(), liveKitConfig.getApiSecret());
-    }
-
-    private void configureToken(AccessToken token, String roomName) {
-        token.setTtl(TimeUnit.HOURS.toMillis(TOKEN_TTL_HOURS));
-        token.addGrants(new RoomJoin(true), new RoomName(roomName));
-    }
-
     private RoomInfo convertToRoomInfo(Object roomData) {
-        try {
-            return (RoomInfo) roomData;
-        } catch (ClassCastException e) {
-            log.error("Failed to convert room data to RoomInfo", e);
+        if (!(roomData instanceof RoomInfo)) {
+            log.error("Failed to convert room data to RoomInfo");
             throw new BusinessException(MeetingErrorCode.ROOM_NOT_FOUND);
         }
+        return (RoomInfo) roomData;
     }
 
-    private void dispatchAgentToRoom(String roomId, String password, Long hostId) {
+    private void dispatchAgentToRoom(String roomId, String videoPath, Long hostId) {
         try {
-            Map<String, Object> metadata = buildAgentMetadata(roomId, password, hostId);
+            Map<String, Object> metadata = createAgentMetadata(roomId, hostId, videoPath);
             String metadataJson = objectMapper.writeValueAsString(metadata);
             Response<AgentDispatch> response = agentDispatchServiceClient
-                    .createDispatch(roomId, agentName, metadataJson)
-                    .execute();
+                    .createDispatch(roomId, agentName, metadataJson).execute();
             validateAgentDispatchResponse(response);
             AgentDispatch dispatch = response.body();
             log.info("Agent dispatched successfully - Dispatch ID: {}, Room: {}", dispatch.getId(), dispatch.getRoom());
-            updateRoomAgentStatus(roomId, true, dispatch.getId());
-
         } catch (Exception e) {
             log.error("Error dispatching agent to room: {}", roomId, e);
         }
     }
 
+    private Map<String, Object> createAgentMetadata(String roomId, Long hostId, String videoPath) {
+        return Map.of("room_id", roomId, "host_id", hostId, "file_path", videoPath);
+    }
+
     private void validateAgentDispatchResponse(Response<AgentDispatch> response) throws Exception {
         if (!response.isSuccessful() || response.body() == null) {
-            String errorBody = response.errorBody() != null ?
-                    response.errorBody().string() : "no error body";
+            String errorBody = response.errorBody() != null ? response.errorBody().string() : "no error body";
             log.warn("Failed to dispatch agent - HTTP {}: {}", response.code(), errorBody);
             throw new Exception("Agent dispatch failed");
         }
     }
 
-    private Map<String, Object> buildAgentMetadata(String roomId, String password, Long hostId) {
-        Map<String, Object> metadata = new HashMap<>();
-        metadata.put("room_id", roomId);
-        metadata.put("password", password != null ? password : "");
-        metadata.put("host_id", hostId);
-        metadata.put("timestamp", System.currentTimeMillis());
-        return metadata;
-    }
-
-    private void updateRoomAgentStatus(String roomId, boolean hasAgent, String dispatchId) {
-        String roomKey = ROOM_INFO_PREFIX + roomId;
-        RoomInfo roomInfo = (RoomInfo) redisObjectTemplate.opsForValue().get(roomKey);
-
-        if (roomInfo != null) {
-            roomInfo.setHasAgent(hasAgent);
-            roomInfo.setAgentDispatchId(dispatchId);
-            redisObjectTemplate.opsForValue().set(
-                    roomKey,
-                    roomInfo,
-                    ROOM_EXPIRATION_HOURS,
-                    TimeUnit.HOURS
-            );
-            log.debug("Updated agent status for room {}: hasAgent={}, dispatchId={}", roomId, hasAgent, dispatchId);
+    private void validateHost(Long userId, RoomInfo roomInfo) {
+        if (!roomInfo.getHostId().equals(userId)) {
+            throw new BusinessException(MeetingErrorCode.NOT_ROOM_HOST);
         }
     }
 
+    private void validateRoomStatus(RoomInfo roomInfo) {
+        if (roomInfo.getRecordingStatus() == RecordingStatus.ACTIVE) {
+            throw new BusinessException(MeetingErrorCode.ALREADY_RECORDING);
+        }
+        if (roomInfo.getStatus() != RoomStatus.ACTIVE) {
+            throw new BusinessException(MeetingErrorCode.INVALID_ROOM_STATUS);
+        }
+    }
+
+    public void startRecording(Long userId, RecordingRequest request) {
+        RoomInfo roomInfo = getRoomInfo(request.roomId());
+        validateHost(userId, roomInfo);
+        validateRoomStatus(roomInfo);
+        sendRecordingStartCommand(request.roomId(), roomInfo.getSegmentNumber(), roomInfo.getAgentSid());
+    }
+
+    public void stopRecording(Long userId, RecordingRequest request) {
+        RoomInfo roomInfo = getRoomInfo(request.roomId());
+        validateHost(userId, roomInfo);
+        sendRecordingStopCommand(request.roomId(), roomInfo.getAgentSid());
+    }
+
+    private void sendRecordingStartCommand(String roomId, Integer segmentNumber, String agentSid) {
+        try {
+            String commandJson = objectMapper.writeValueAsString(createStartRecordingCommand(segmentNumber));
+            Response<Void> response = liveKitConfig.roomServiceClient()
+                    .sendData(roomId, commandJson.getBytes(), DataPacket.Kind.RELIABLE,
+                            Collections.singletonList(agentSid)).execute();
+            if (!response.isSuccessful()) {
+                log.error("Failed to send start_recording command");
+                return;
+            }
+            log.info("✅ Recording start command sent - Segment_Number:{}, AgentSid: {}", segmentNumber, agentSid);
+        } catch (Exception e) {
+            log.error("Error sending start_recording command", e);
+        }
+    }
+
+    private Map<String, String> createStartRecordingCommand(Integer segmentNumber) {
+        return Map.of("command", "start_recording", "segment_number", segmentNumber.toString());
+    }
+
+    private void sendRecordingStopCommand(String roomId, String agentSid) {
+        try {
+            String commandJson = objectMapper.writeValueAsString(createStopRecordingCommand());
+            Response<Void> response = liveKitConfig.roomServiceClient()
+                    .sendData(roomId, commandJson.getBytes(), DataPacket.Kind.RELIABLE,
+                            Collections.singletonList(agentSid)).execute();
+            if (!response.isSuccessful()) {
+                log.error("Failed to send stop_recording command");
+                return;
+            }
+            log.info("✅ Recording stop command sent");
+        } catch (Exception e) {
+            log.error("Error sending stop recording command", e);
+        }
+    }
+
+    private Map<String, Object> createStopRecordingCommand() {
+        return Map.of("command", "stop_recording");
+    }
+
     public void deleteRoom(String roomId) {
-        String roomKey = ROOM_INFO_PREFIX + roomId;
-        redisObjectTemplate.delete(roomKey);
+        redisObjectTemplate.delete(ROOM_INFO_PREFIX + roomId);
     }
 }
