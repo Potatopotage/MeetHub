@@ -34,18 +34,6 @@
   .lk-participant-media-video[data-lk-local-participant='true'][data-lk-source='camera'] {
   transform: translateY(0) !important;
 }
-/* .fill {
-  width: 100vw;
-  height: 100%;
-  text-align: center;
-} */
-/* .empty {
-  background: rgba(0, 0, 0, 0.05);
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-} */
 
 /* -------------------------------------------------------------
    III. 영역별 스타일
@@ -59,7 +47,7 @@
   align-items: center;
   justify-content: center;
 }
-
+/* III-2.카메라1과 카메라2를 감싸는 div 영역 */
 .area-cam1,
 .area-cam2 {
   aspect-ratio: 4 / 3; /* 카메라는 4:3 비율 유지 */
@@ -67,7 +55,6 @@
   justify-self: center;
   margin-bottom: 0;
 }
-/* .area-cam1과 .area-cam2는 기본 스타일이 위에서 이미 정의됨 */
 
 /* -------------------------------------------------------------
    IV. 레이아웃 모드별 배치
@@ -77,7 +64,16 @@
    - share-2cam: 화면공유 + 카메라 2개
    - cam-1: 카메라 1개만
    - cam-2plus: 카메라 2개 이상
+  -------------------------------------------------------------
+  레이아웃 배치 구성 방법 
+  - 화면공유 영역은 항상 전체 영역을 차지하고, 카메라 영역은 카메라의 비율에 맞게 조정됩니다.
+  - 레이아웃 모드별(크기,화면공유 유무,캠 개수)에 따라 다른 레이아웃 모드 적용하였습니다. (그리드 레이아웃 방식-area로 영역 지정,columns와 rows로 안정성 보장 및 높이 자세하게 지정)
+    - grid-template-areas: 각 영역의 이름과 위치를 정의
+    - grid-template-columns: 각 영역의 너비를 정의
+    - grid-template-rows: 각 영역의 높이를 정의
+    - 반응형 레이아웃 적용 시 pc 코드를 기준으로 미디어쿼리에서 필요한 부분만 수정하였습니다. 
 ------------------------------------------------------------- */
+/* <비디오 태그를 감싸는 div 태그영역> */
 /* 1. (화면공유상태에서) 캠이 0개인 경우 
 /* 1-1. 화면에 적용되던 grid 레이아웃을 없앰  */
 .stage-shell.share-only {
@@ -209,14 +205,9 @@
 /* -------------------------------------------------------------
    V. 내부 LiveKit 엘리먼트 스타일
    - LiveKit 라이브러리의 ParticipantTile 컴포넌트 내부 요소 스타일링
+   - div 태그 내부의 비디오 태그 스타일링 
 ------------------------------------------------------------- */
-/* .lk-participant-tile {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-} */
-
-/* 실제 미디어 엘리먼트 크기 고정 + 넘치면 레터박스 */
+/* v-1. 실제 미디어 엘리먼트 크기 고정 + 넘치면 레터박스 */
 /* video와 canvas 요소가 컨테이너에 맞춰지되 비율은 유지 */
 .stage-shell .lk-participant-tile video,
 .stage-shell .lk-participant-tile canvas {
@@ -224,14 +215,14 @@
   height: 100%;
   background: transparent !important;
 }
-
+/* v-2. 화면공유 영역의 비디오는 항상 전체가 보이도록 contain 유지 */
 /* 화면공유는 절대 자르지 않기 */
 /* 화면공유 영역의 비디오는 항상 전체가 보이도록 contain 유지 */
 .area-share .lk-participant-tile video,
 .area-share .lk-participant-tile canvas {
   object-fit: contain !important;
 }
-
+/* v-3. 타일 내부에서만 애니메이션/트랜지션 제거(다른 UI 영향 X) */
 /* 타일 내부에서만 애니메이션/트랜지션 제거(다른 UI 영향 X) */
 /* 레이아웃 변경 시 부드러운 전환 효과 제거하여 성능 최적화 */
 .stage-shell .lk-participant-tile,
@@ -239,13 +230,13 @@
   transition: none !important;
   animation: none !important;
 }
-
+/* v-4. 레이아웃 재배치 시 페인트 범위 최적화(선택) */
 /* 레이아웃 재배치 시 페인트 범위 최적화(선택) */
 /* 브라우저에게 이 요소의 레이아웃과 페인트가 독립적임을 알림 */
 .stage-shell .lk-participant-tile {
   contain: layout paint;
 }
-
+/* v-5. 이름표/메타데이터 스타일링 */
 /* ===== 이름표/메타데이터 좌하단 고정 ===== */
 /* 타일 안에서 relative 기준 유지 */
 /* 참가자 이름과 네트워크 연결 상태 아이콘을 하단에 배치하기 위한 기준점 */
@@ -253,7 +244,7 @@
   position: relative;
   overflow: hidden;
 }
-
+/* v-5-1. 현재 이름표/메타데이터 아이템들이 나란한 레이아웃으로 나오게 유지 */
 /* 메타데이터 컨테이너를 flex로 만들어 아이템들이 나란히 배치되도록 */
 /* 이름표와 네트워크 연결 아이콘이 겹치지 않고 가로로 나란히 표시 */
 .lk-participant-metadata {
@@ -269,15 +260,13 @@
   z-index: 10; /* 다른 요소 위에 표시 */
   /* height: 20px !important; */
 }
-
+/* v-5-2. 화면공유 영역의 메타데이터(이름표/네트워크 상태)에만 스타일링 */
 /* 화면공유 영역의 메타데이터는 더 아래로 배치 */
 /* 화면공유 영역의 메타데이터도 동일하게 하단에 배치 */
 .stage-shell .area-share .lk-participant-metadata {
   bottom: 0px !important;
 }
-
-
-
+/* v-5-3. 이름표를 영상 콘텐츠 밑쪽에 위치 */
 /* 이름표를 영상 콘텐츠 하단에 맞추기 */
 /* 참가자 이름과 네트워크 상태 아이콘의 개별 아이템 스타일 */
 .stage-shell .lk-participant-metadata-item {
@@ -292,14 +281,13 @@
   text-shadow: 0 0 4px rgba(0, 0, 0, 0.7); /* 가독성을 위한 그림자 */
   white-space: nowrap; /* 텍스트 줄바꿈 방지 */
 }
-
-/* 카메라 OFF 시 표시되는 기본 placeholder(회색 사람 아이콘) 숨기기 */
+/* v-6. 카메라 OFF 시 표시되는 기본 placeholder(회색 사람 아이콘) 숨기기 */
 /* LiveKit의 기본 placeholder를 숨김 */
 .lk-participant-placeholder {
   display: none !important;
 }
 
-/* 혹시 내부에 들어있는 svg 아이콘까지 완전히 숨기기 */
+/* v-6-1. 혹시 내부에 들어있는 svg 아이콘까지 완전히 숨기기 */
 .lk-participant-placeholder svg {
   display: none !important;
 }
@@ -310,9 +298,8 @@
    - 태블릿(768px~1279px): 세로 스택 또는 그리드 배치
    - 모바일(767px 이하): 세로 스택
 ------------------------------------------------------------- */
-/* ① 1280px 이상: 데스크톱 - 공유 1행 전체, 아래에 캠 2열(1개면 가운데) */
+/* VI-1 1280px 이상: 데스크톱 - 공유 1행 전체, 아래에 캠 2열(1개면 가운데) */
 @media (min-width: 1280px) {
-  /* ①-1. 건들지 마시오.(기존코드입니다.) */
   .stage-shell.share-1cam,
   .stage-shell.share-2cam {
     --cam-col: clamp(
@@ -331,7 +318,7 @@
 }
 
 /* ────────────────────────────────────────── */
-/* ③ 768px ~ 1023px: 태블릿 - 전부 세로 스택(공유 → cam1 → cam2) */
+/* VI-2 768px ~ 1023px: 태블릿 - 전부 세로 스택(공유 → cam1 → cam2) */
 @media (max-width: 768px) and (min-width: 426px) {
   /* 화면 레이아웃 모드별 배치 */
   /* 캠2개인 경우 + 화면공유있는 경우 */
@@ -354,7 +341,7 @@
 }
 
 /* ────────────────────────────────────────── */
-/* ④ ≤425px: 모바일 — 세로 스택 + 더 작은 캠 박스 */
+/* VI-3 ≤425px: 모바일 — 세로 스택 + 더 작은 캠 박스 */
 @media (max-width: 425px) {
   /* 화면 별 div 태그 설정 */
   .area-share {
@@ -365,10 +352,7 @@
     align-items: center;
     justify-content: center;
   }
-  
-
-  /* .area-cam1과 .area-cam2는 기본 스타일이 위에서 이미 정의됨 */
-  /* ----------------------------------------------------- */
+  /* <레이아웃 모드별 배치> */
   /* 1. (화면공유상태에서) 캠이 0개인 경우 
   /* 1-1. 화면에 적용되던 grid 레이아웃을 없앰  */
   .stage-shell.share-only {
@@ -477,7 +461,7 @@
   .stage-shell.idle .noscreen {
     text-align: center;
   }
-  /* 화면 문구 태그를 독립화 하여 화면 중앙에 배치*/
+  /* 7. 화면 문구 태그를 독립화 하여 화면 중앙에 배치*/
   .stage-shell.idle .empty.fill {
     position: absolute;
     top: 50%;

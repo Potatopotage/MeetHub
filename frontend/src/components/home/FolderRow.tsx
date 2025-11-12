@@ -74,10 +74,10 @@ export default function FolderRow({
 
         {/* 폴더 아이콘 */}
         <div
-          className='flex h-9 w-9 items-center justify-center text-gray-600'
+          className='flex h-6 w-6 items-center justify-center text-gray-600'
           aria-hidden
         >
-          <svg className='h-7 w-7' viewBox='0 0 20 20' fill='currentColor'>
+          <svg className='h-6 w-6' viewBox='0 0 20 20' fill='currentColor'>
             <path d='M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z' />
           </svg>
         </div>
@@ -95,7 +95,7 @@ export default function FolderRow({
             title='폴더 옵션'
             draggable={false}
           >
-            <MoreVertical size={18} />
+            <MoreVertical size={16} />
           </button>
 
           {isMenuOpen && (

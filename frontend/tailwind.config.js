@@ -3,25 +3,41 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      // 1. 폰트 설정
+      fontFamily: {
+        // 1-1.로고 폰트 설정
+        montserrat: ['Montserrat', 'sans-serif'], 
+      },
+      // 2. 색상 설정
       colors: {
         // className 등에서 활용할 tailwind 색깔 커스텀
         // 예시: 'our-green': '#8ECC2C',
-        'meethub-blue': '#14299F',
         //메인 컬러  
-        'primary-color': '#0024B6',
-        'secondary-color': '#377DF6',
-        'secondary-color-light': '#D6EBFE',
-        'base-color1': '#FAFAFA',
-        // 회색
-        'base-color2': '#1F2937',
-        // 퍼런색
-        'base-color2-light': '#171545',
-        'base-color2-dark': '#100E31',
+        'primary-color': '#337EFE',
+        'primary-color-hover': '#1E6AF5',
+        'secondary-color': '#9B51E0',
 
+        //배경 컬러  
+        'base-background':'#F5F7FF',
+        'base-surface':'#EEF2FF',
+        'base-card':'#FDFDFD',
+
+        // dark
+        'dark-background':'#1E1B4B',
+        'dark-background-hover':'#181540',
+        'dark-surface':'#3B3B6B',
+        
         // 텍스트 컬러 
-        'main-text-color': '#171545',
-        'primary-text-color': '#0024B6',
-        'secondary-text-color': '#377DF6',
+        'text-primary': '#4F46E5',
+        'text-secondary': '#818CF8',
+        'text-base-card': '#FDFDFD',
+        'text-main': '#1E1B4B',
+        'text-sub': '#FDFDFD',
+
+        // 시스템 컬러 
+        'system-danger': '#FF4D2D',
+        'system-warning':'#FFD147',
+        
       },
     },
   },
