@@ -1,14 +1,13 @@
 package com.ssafy.meethub.meeting.model;
 
 import java.io.Serial;
+import java.io.Serializable;
+import java.time.LocalDateTime;
+import java.util.Set;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.io.Serializable;
-import java.time.LocalDateTime;
-import java.util.Set;
 
 @Data
 @Builder
@@ -26,8 +25,12 @@ public class RoomInfo implements Serializable {
     private String hostName;
     private LocalDateTime createdAt;
     private RoomStatus status;
+    private String videoPath;
     private Set<Long> participantIds;
 
     private Boolean hasAgent;
-    private String agentDispatchId;
+    private String agentSid;
+
+    private RecordingStatus recordingStatus;
+    private int segmentNumber;
 }

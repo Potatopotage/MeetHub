@@ -32,7 +32,7 @@ public class Comment extends BaseEntity {
     private Long id;
 
     @Column(nullable = false, columnDefinition = "TINYINT")
-    private Boolean isSolved = false;
+    private Boolean isSolved;
 
     @Column(nullable = false)
     private String content;

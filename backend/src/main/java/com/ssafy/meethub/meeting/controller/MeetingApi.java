@@ -4,6 +4,7 @@ import com.ssafy.meethub.common.response.ApiResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import com.ssafy.meethub.meeting.dto.request.CreateRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.JoinRoomRequest;
+import com.ssafy.meethub.meeting.dto.request.RecordingRequest;
 import com.ssafy.meethub.meeting.dto.response.TokenResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -12,7 +13,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -51,5 +51,39 @@ public interface MeetingApi {
     ResponseEntity<ApiResponse<TokenResponse>> joinRoom(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody JoinRoomRequest request
+    );
+
+    @Operation(
+            summary = "녹화 시작",
+            description = "호스트가 회의 녹화를 시작합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "녹화 시작 성공"
+            )
+    })
+    @PostMapping("/recording/start")
+    ResponseEntity<ApiResponse<Void>> startRecording(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody RecordingRequest request
+    );
+
+    @Operation(
+            summary = "녹화 중지",
+            description = "호스트가 회의 녹화를 중지합니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "녹화 중지 성공"
+            )
+    })
+    @PostMapping("/recording/stop")
+    ResponseEntity<ApiResponse<Void>> stopRecording(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody RecordingRequest request
     );
 }
