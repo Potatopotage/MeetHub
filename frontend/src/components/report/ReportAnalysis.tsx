@@ -25,6 +25,7 @@ function ReportAnalysis({
   const [draftKeyword, setDraftKeyword] = useState('');
   const draftInputRef = useRef<HTMLInputElement | null>(null);
   const keywordEditRef = useRef<HTMLDivElement | null>(null);
+  const summaryTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   // 부모에서 변경되면 여기서도 변경
   useEffect(() => {
@@ -36,12 +37,19 @@ function ReportAnalysis({
     setDraftKeyword('');
   }, [initialKeywords]);
 
-  // 편집 모드 진입 시 입력 포커스
+  // 키워드 편집 모드 진입 시 입력 포커스
   useEffect(() => {
     if (isKeywordEditing && draftInputRef.current) {
       draftInputRef.current.focus();
     }
   }, [isKeywordEditing]);
+
+  // 요약 편집 모드 진입 시 입력 포커스
+  useEffect(() => {
+    if (isSummaryEditing && summaryTextareaRef.current) {
+      summaryTextareaRef.current.focus();
+    }
+  }, [isSummaryEditing]);
 
   // 키워드 입력 필드 외부 클릭 시 편집 모드 종료
   useEffect(() => {
@@ -184,7 +192,7 @@ function ReportAnalysis({
               type='button'
               aria-label='키워드 추가'
               onClick={() => void addKeywordAndPersist(draftKeyword)}
-              className='rounded-md border border-blue-200 p-1.5 text-blue-600 hover:bg-blue-50 disabled:opacity-50'
+              className='rounded-md border border-blue-200 p-1.5 text-sm text-blue-600 hover:bg-blue-50 disabled:opacity-50'
               disabled={
                 normalize(draftKeyword) === '' ||
                 exists(normalize(draftKeyword))
@@ -198,11 +206,11 @@ function ReportAnalysis({
             type='button'
             aria-label='키워드 추가'
             onClick={() => setIsKeywordEditing(true)}
-            className='rounded-full border border-dashed border-blue-300 px-2 py-1 text-sm text-blue-600 hover:bg-blue-50'
+            className='inline-flex items-center justify-center rounded-full border border-dashed border-blue-300 px-2 py-1 text-sm text-blue-600 hover:bg-blue-50'
             title='키워드 추가'
           >
             <span className='inline-flex items-center gap-1'>
-              <Plus className='h-4 w-4' aria-hidden='true' /> 추가
+              <Plus className='h-3.5 w-3.5' aria-hidden='true' /> 추가
             </span>
           </button>
         )}
@@ -238,9 +246,15 @@ function ReportAnalysis({
 
       {isSummaryEditing ? (
         <textarea
+          ref={summaryTextareaRef}
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
-          className='text-md h-40 w-full rounded border border-gray-300 p-2 leading-relaxed text-gray-700'
+          onInput={(e) => {
+            const el = e.currentTarget;
+            el.style.height = 'auto';
+            el.style.height = el.scrollHeight + 'px';
+          }}
+          className='text-md h-40 w-full rounded border border-gray-300 p-2 leading-relaxed text-gray-700 focus:border-blue-300 focus:outline-none focus:ring-1 focus:ring-blue-300'
         />
       ) : (
         <p className='text-md leading-relaxed text-gray-700'>{summary}</p>

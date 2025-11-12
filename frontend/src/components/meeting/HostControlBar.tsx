@@ -31,7 +31,7 @@ interface HostControlBarProps {
 function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
   const room = useRoomContext();
   //사용자 마이크 상태관리
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
   // 사용자 웹캠 상태관리
   const [isVideoOn, setIsVideoOn] = useState(false);
   // 화면공유 상태관리
@@ -40,6 +40,17 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // 공유할 room id 스토에서 꺼내오기
+  const storedRoomId = useMeetingStore((s) => s.roomId);
+  const serverUrl = useMeetingStore((s) => s.serverUrl);
+  const setSidebarActiveItem = useMeetingStore((s) => s.setSidebarActiveItem);
+  const setHideDefaultSidebar = useMeetingStore((s) => s.setHideDefaultSidebar);
+  const sidebarActiveItem = useMeetingStore((s) => s.sidebarActiveItem);
+  const { showSuccess, showError } = useToast();
+
+  // 녹화 관련 훅
+  const { isRecording, loading, start, stop } = useRecording();
 
   // 초기 상태 동기화
   useEffect(() => {
@@ -72,25 +83,19 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
   };
 
   const handleRecordToggle = async () => {
-    if (isRecording) {
-      await stop();
-    } else {
-      if (storedRoomId && serverUrl) {
-        await start({ roomId: storedRoomId, serverUrl });
+    if (!storedRoomId) return;
+    try {
+      if (isRecording) {
+        await stop({ roomId: storedRoomId });
+        showSuccess('녹화를 중지했습니다.');
+      } else {
+        await start({ roomId: storedRoomId });
+        showSuccess('녹화를 시작했습니다.');
       }
+    } catch (e: any) {
+      showError(e?.message ?? '녹화 처리 중 오류');
     }
   };
-
-  // 공유할 room id 스토에서 꺼내오기
-  const storedRoomId = useMeetingStore((s) => s.roomId);
-  const serverUrl = useMeetingStore((s) => s.serverUrl);
-  const setSidebarActiveItem = useMeetingStore((s) => s.setSidebarActiveItem);
-  const setHideDefaultSidebar = useMeetingStore((s) => s.setHideDefaultSidebar);
-  const sidebarActiveItem = useMeetingStore((s) => s.sidebarActiveItem);
-  const { showSuccess } = useToast();
-
-  // 녹화 관련 훅
-  const { isRecording, loading, start, stop } = useRecording();
 
   // 드롭다운 외부 클릭 감지
   useEffect(() => {
@@ -149,7 +154,7 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
   const handleLeave = async () => {
     await livekitOnClick?.();
     try {
-      if (isRecording) await stop();
+      if (isRecording && storedRoomId) await stop({ roomId: storedRoomId });
     } catch {}
     clear();
     navigate('/');

@@ -1,6 +1,7 @@
 import { SquareChartGantt, MessageSquare, Contact, X } from 'lucide-react';
 import ParticipantsPanel from './ParticipantsPanel';
 import ChatPanel from './ChatPanel';
+import SummaryPanel from './SummaryPanel';
 import { useMeetingStore } from '../../store/useMeetingStore';
 
 export default function Sidebar() {
@@ -32,30 +33,9 @@ export default function Sidebar() {
       // 채팅 패널
       case 'chat':
         return <ChatPanel />;
+      // 요약 패널
       case 'summary':
-        return (
-          <div className='flex h-full flex-col space-y-2 overflow-y-auto'>
-            <div className='space-y-3'>
-              <div className='rounded-lg bg-gray-700 p-3'>
-                <h3 className='mb-2 text-sm font-medium text-white'>
-                  회의 내용
-                </h3>
-                <p className='text-xs text-gray-300'>
-                  • 태안교육지원청 일반현황 논의
-                </p>
-                <p className='text-xs text-gray-300'>• 사업방향 확인</p>
-                <p className='text-xs text-gray-300'>
-                  • 2020-2035 타임라인 검토
-                </p>
-              </div>
-              <div className='rounded-lg bg-gray-700 p-3'>
-                <h3 className='mb-2 text-sm font-medium text-white'>참가자</h3>
-                <p className='text-xs text-gray-300'>• 김철수 (발표자)</p>
-                <p className='text-xs text-gray-300'>• 이영희 (참석자)</p>
-              </div>
-            </div>
-          </div>
-        );
+        return <SummaryPanel />;
       default:
         return null;
     }

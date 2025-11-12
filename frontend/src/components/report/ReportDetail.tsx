@@ -200,25 +200,7 @@ const ReportDetail = () => {
             reportId={meetingId!}
             containerRef={listContainerRef}
           />
-          {/* {pageInfo && pageInfo.totalPages > 0 && (
-            <div className='mt-2'>
-              <PaginationBar
-                totalPages={pageInfo.totalPages}
-                currentPage={pageInfo.currentPage}
-                isBusy={
-                  isLoadingTranscriptFirstPage || isLoadingTranscriptNextPage
-                }
-                onGo={(page) => {
-                  if (listContainerRef.current) {
-                    listContainerRef.current.scrollTop = 0;
-                  }
-                  goToPage(page);
-                }}
-              />
-            </div>
-          )} */}
         </div>
-        {/* 페이지네이션은 리스트 내부에서 렌더링 */}
       </div>
 
       {openComments && (

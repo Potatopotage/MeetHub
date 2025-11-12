@@ -1,4 +1,3 @@
-// src/components/chat/ChatPanel.tsx
 import { Send } from 'lucide-react';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useChatStore } from '../../store/useChatStore';

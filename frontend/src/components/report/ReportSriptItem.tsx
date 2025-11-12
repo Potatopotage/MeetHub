@@ -124,7 +124,8 @@ function ReportScriptItem({
     }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      void commitEdit();
+      // void commitEdit();
+      e.currentTarget.blur();
     }
   };
 
@@ -153,9 +154,8 @@ function ReportScriptItem({
       tabIndex={0}
       onClick={handleCardClick}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        if (e.key === 'Enter') {
           e.preventDefault();
-          handleCardClick();
         }
       }}
       className={`cursor-pointer rounded-lg py-3.5 transition-colors ${
