@@ -33,12 +33,14 @@ function LiveCaptions({ enabled }: { enabled: boolean }) {
   return <CaptionsOverlay text={text} />;
 }
 
+function SummaryStreamBridge({ enabled }: { enabled: boolean }) {
+  useMeetingSummaryStream(enabled);
+  return null;
+}
+
 const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
   const { enabled: captionsOn, toggle: toggleCaptions } =
     useCaptionsState(false);
-
-  // 회의 중 5분 요약 수신을 세션 스토어에 누적
-  useMeetingSummaryStream(true);
 
   return (
     <LiveKitRoom
@@ -55,6 +57,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
       }}
     >
       <ChatBridgeProvider>
+        <SummaryStreamBridge enabled={true} />
         <div className='relative flex h-screen flex-col bg-gray-800'>
           <Sidebar />
           <div className='relative z-10 flex-shrink-0'>
