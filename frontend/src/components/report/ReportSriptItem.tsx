@@ -21,6 +21,7 @@ interface ReportScriptItemProps {
   activeScriptId?: number;
   reportId: string;
   disableAutoScroll?: boolean;
+  isReadOnly?: boolean;
 }
 
 function ReportScriptItem({
@@ -30,6 +31,7 @@ function ReportScriptItem({
   activeScriptId,
   reportId,
   disableAutoScroll = true,
+  isReadOnly = false,
 }: ReportScriptItemProps) {
   const isActive = activeScriptId === script.id;
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -184,15 +186,17 @@ function ReportScriptItem({
               <MessageSquareDot className='h-4 w-4' />
             </button>
           ) : (
-            <button
-              type='button'
-              onClick={handleOpenComments}
-              className='rounded p-1 text-gray-600 hover:bg-gray-50'
-              aria-label={`스크립트 #${script.id} 댓글 작성`}
-              title='댓글 작성'
-            >
-              <MessageSquarePlus className='h-4 w-4' />
-            </button>
+            !isReadOnly && (
+              <button
+                type='button'
+                onClick={handleOpenComments}
+                className='rounded p-1 text-gray-600 hover:bg-gray-50'
+                aria-label={`스크립트 #${script.id} 댓글 작성`}
+                title='댓글 작성'
+              >
+                <MessageSquarePlus className='h-4 w-4' />
+              </button>
+            )
           )}
         </div>
       </div>
@@ -220,15 +224,15 @@ function ReportScriptItem({
         <div className={`mt-1 text-gray-700`}>
           {isActive ? (
             <div
-              onClick={handleStartEdit}
+              onClick={isReadOnly ? undefined : handleStartEdit}
               className='text-md inline-block cursor-text rounded bg-yellow-200 px-1 py-0.5'
             >
               {currentContent}
             </div>
           ) : (
             <div
-              onClick={handleStartEdit}
-              className='text-md cursor-text px-1 py-0.5'
+              onClick={isReadOnly ? undefined : handleStartEdit}
+              className='text-md px-1 py-0.5'
             >
               {currentContent}
             </div>

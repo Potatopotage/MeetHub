@@ -6,18 +6,22 @@ interface ReportAnalysisProps {
   reportId: string;
   initialKeywords: string[];
   initialSummary: string;
+  isReadOnly?: boolean;
 }
 
 function ReportAnalysis({
   reportId,
   initialKeywords,
   initialSummary,
+  isReadOnly = false,
 }: ReportAnalysisProps) {
-  const { editReport, error } = useEditReport();
+  const { editReport } = useEditReport();
 
   // 요약 수정 상태
   const [isSummaryEditing, setIsSummaryEditing] = useState(false);
   const [summary, setSummary] = useState(initialSummary);
+  const previousSummaryRef = useRef(initialSummary);
+  const isSubmittingRef = useRef(false);
 
   // 키워드 편집 상태: 칩 배열 + 입력중인 키워드(draft)
   const [isKeywordEditing, setIsKeywordEditing] = useState(false);
@@ -47,7 +51,11 @@ function ReportAnalysis({
   // 요약 편집 모드 진입 시 입력 포커스
   useEffect(() => {
     if (isSummaryEditing && summaryTextareaRef.current) {
-      summaryTextareaRef.current.focus();
+      const el = summaryTextareaRef.current;
+      el.focus();
+      // 자동 높이 조절: 먼저 최소화 후 scrollHeight로 확장
+      el.style.height = '0px';
+      el.style.height = el.scrollHeight + 'px';
     }
   }, [isSummaryEditing]);
 
@@ -75,21 +83,32 @@ function ReportAnalysis({
     };
   }, [isKeywordEditing, draftKeyword]);
 
-  // 요약 저장 핸들러
-  const handleSummarySave = async () => {
-    await editReport(reportId, {
-      content: summary,
-      keyword: keywordList,
-    });
-    if (!error) {
-      setIsSummaryEditing(false);
-    }
+  // 요약 편집 시작
+  const handleSummaryStartEdit: React.MouseEventHandler<
+    HTMLParagraphElement
+  > = (e) => {
+    if (isReadOnly) return;
+    e.stopPropagation();
+    previousSummaryRef.current = summary;
+    setIsSummaryEditing(true);
   };
 
-  // 요약 취소 핸들러
-  const handleSummaryCancel = () => {
-    setIsSummaryEditing(false);
-    setSummary(initialSummary);
+  // 요약 커밋
+  const commitSummary = async () => {
+    if (isSubmittingRef.current) return;
+    const next = summary.trim();
+    const prev = previousSummaryRef.current.trim();
+    if (next === prev) {
+      setIsSummaryEditing(false);
+      return;
+    }
+    isSubmittingRef.current = true;
+    try {
+      await editReport(reportId, { content: next, keyword: keywordList });
+    } finally {
+      isSubmittingRef.current = false;
+      setIsSummaryEditing(false);
+    }
   };
 
   // 키워드 유틸: 트리밍 및 비어있음/중복 방지
@@ -166,17 +185,19 @@ function ReportAnalysis({
             className='inline-flex items-center rounded-full bg-blue-100 py-1 pl-3 pr-2 text-sm text-blue-800'
           >
             {k}
-            <button
-              type='button'
-              onClick={() => void removeKeywordAndPersist(k)}
-              aria-label='키워드 삭제'
-              className='ml-1 rounded-full p-0.5 text-blue-600 hover:bg-blue-200'
-            >
-              <X className='h-3.5 w-3.5' aria-hidden='true' />
-            </button>
+            {!isReadOnly && (
+              <button
+                type='button'
+                onClick={() => void removeKeywordAndPersist(k)}
+                aria-label='키워드 삭제'
+                className='ml-1 rounded-full p-0.5 text-blue-600 hover:bg-blue-200'
+              >
+                <X className='h-3.5 w-3.5' aria-hidden='true' />
+              </button>
+            )}
           </span>
         ))}
-        {isKeywordEditing ? (
+        {!isReadOnly && isKeywordEditing ? (
           <div ref={keywordEditRef} className='flex items-center gap-2'>
             <input
               ref={draftInputRef}
@@ -201,7 +222,7 @@ function ReportAnalysis({
               <Plus className='h-4 w-4' aria-hidden='true' />
             </button>
           </div>
-        ) : (
+        ) : !isReadOnly ? (
           <button
             type='button'
             aria-label='키워드 추가'
@@ -213,38 +234,16 @@ function ReportAnalysis({
               <Plus className='h-3.5 w-3.5' aria-hidden='true' /> 추가
             </span>
           </button>
-        )}
+        ) : null}
       </div>
 
       {/* --- 요약 섹션 --- */}
       <div className='flex items-center justify-between'>
         <h2 className='text-xl font-semibold sm:text-2xl'>요약</h2>
-        {isSummaryEditing ? (
-          <div>
-            <button
-              onClick={handleSummarySave}
-              className='text-sm font-medium text-blue-600'
-            >
-              저장
-            </button>
-            <button
-              onClick={handleSummaryCancel}
-              className='ml-2 text-sm text-gray-600'
-            >
-              취소
-            </button>
-          </div>
-        ) : (
-          <button
-            onClick={() => setIsSummaryEditing(true)}
-            className='text-sm font-medium text-blue-600'
-          >
-            수정
-          </button>
-        )}
+        {/* 에디터에서는 별도 버튼 없이 클릭-인라인 편집 */}
       </div>
 
-      {isSummaryEditing ? (
+      {!isReadOnly && isSummaryEditing ? (
         <textarea
           ref={summaryTextareaRef}
           value={summary}
@@ -254,10 +253,29 @@ function ReportAnalysis({
             el.style.height = 'auto';
             el.style.height = el.scrollHeight + 'px';
           }}
-          className='text-md h-40 w-full rounded border border-gray-300 p-2 leading-relaxed text-gray-700 focus:border-blue-300 focus:outline-none focus:ring-1 focus:ring-blue-300'
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              setIsSummaryEditing(false);
+              setSummary(previousSummaryRef.current);
+            }
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+          }}
+          onBlur={() => {
+            void commitSummary();
+          }}
+          className='text-md w-full resize-none overflow-hidden rounded border border-gray-300 p-2 leading-relaxed text-gray-700 focus:border-blue-300 focus:outline-none focus:ring-1 focus:ring-blue-300'
         />
       ) : (
-        <p className='text-md leading-relaxed text-gray-700'>{summary}</p>
+        <p
+          className='text-md leading-relaxed text-gray-700'
+          onClick={handleSummaryStartEdit}
+        >
+          {summary}
+        </p>
       )}
     </div>
   );

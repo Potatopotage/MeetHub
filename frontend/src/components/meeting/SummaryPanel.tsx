@@ -21,7 +21,7 @@ export default function SummaryPanel() {
     <div className='flex h-full flex-col space-y-3 overflow-y-auto'>
       {empty ? (
         <div className='mt-6 rounded-lg border border-dashed border-gray-600 p-4 text-center text-sm text-gray-300'>
-          회의 중 전달되는 5분 요약이 여기에 누적 표시됩니다.
+          회의 요약이 여기에 표시됩니다.
         </div>
       ) : (
         <div className='space-y-3'>
@@ -29,7 +29,7 @@ export default function SummaryPanel() {
             <div key={it.key} className='rounded-lg bg-gray-700 p-3'>
               <div className='mb-1 flex items-center justify-between'>
                 <span className='text-xs text-gray-300'>
-                  녹화 {formatSeconds(it.atSeconds)} 경
+                  {formatSeconds(it.atSeconds)}
                 </span>
                 <span className='text-[10px] text-gray-400'>
                   {new Date(it.receivedAtMs).toLocaleTimeString()}

@@ -12,6 +12,8 @@ export default function Sidebar() {
   const setStoreExpanded = useMeetingStore((s) => s.setSidebarExpanded);
   const setHideDefaultSidebar = useMeetingStore((s) => s.setHideDefaultSidebar);
 
+  const isChatActive = activeItem === 'chat';
+
   const menuItems = [
     { id: 'contact', icon: Contact, label: '참가자' },
     { id: 'chat', icon: MessageSquare, label: '채팅' },
@@ -48,7 +50,7 @@ export default function Sidebar() {
         <>
           {/* 425px 이하: 전체 화면 모바일 레이아웃 - 채팅방 헤더바가 Meeting 헤더를 가림 */}
           <div className='fixed bottom-16 left-0 right-0 top-0 z-50 max-[425px]:block min-[426px]:hidden'>
-            <div className='bg-base-color1 flex h-full w-full flex-col overflow-hidden shadow-lg'>
+            <div className='bg-white flex h-full w-full flex-col overflow-hidden shadow-lg'>
               {/* 사이드바 헤더바 - 높이 44px, primary-color 배경 */}
               <div className='bg-primary-color flex h-11 flex-shrink-0 items-center justify-between px-4'>
                 <h2 className='flex items-center text-sm font-semibold text-white'>
@@ -65,7 +67,7 @@ export default function Sidebar() {
 
               {/* 사이드바 콘텐츠 영역 - 헤더바 아래부터 시작 */}
               <aside className='flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-4 pt-4'>
-                <div className='scrollbar-hide min-h-0 flex-1 overflow-y-auto'>
+                <div className={`${isChatActive ? 'min-h-0 flex-1' : 'scrollbar-hide min-h-0 flex-1 overflow-y-auto'}`}>
                   {renderSidebarContent()}
                 </div>
               </aside>
@@ -75,7 +77,7 @@ export default function Sidebar() {
           {/* 425px 이상: 기존 사이드바 레이아웃 - 채팅방 헤더바가 Meeting 헤더를 가림 */}
           <div className='absolute right-0 top-0 z-50 h-full max-[425px]:hidden min-[426px]:block'>
             {/* 사이드바 컨테이너 - 헤더바(44px) + 콘텐츠 영역까지 포함 */}
-            <div className='bg-base-color1 absolute bottom-16 right-0 top-0 z-50 flex w-80 translate-x-0 flex-col overflow-hidden rounded-t-lg shadow-lg transition-all duration-300 ease-in-out'>
+            <div className='bg-white absolute bottom-16 right-0 top-0 z-50 flex w-80 translate-x-0 flex-col overflow-hidden rounded-t-lg shadow-lg transition-all duration-300 ease-in-out'>
               {/* 사이드바 헤더바 - 높이 44px, primary-color 배경 */}
               <div className='bg-primary-color flex h-11 flex-shrink-0 items-center justify-between px-4'>
                 <h2 className='flex items-center text-sm font-semibold text-white'>
@@ -92,7 +94,7 @@ export default function Sidebar() {
 
               {/* 사이드바 콘텐츠 영역 - 헤더바 아래부터 시작 */}
               <aside className='flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-4 pt-4'>
-                <div className='scrollbar-hide min-h-0 flex-1 overflow-y-auto'>
+                <div className={`${isChatActive ? 'min-h-0 flex-1' : 'scrollbar-hide min-h-0 flex-1 overflow-y-auto'}`}>
                   {renderSidebarContent()}
                 </div>
               </aside>

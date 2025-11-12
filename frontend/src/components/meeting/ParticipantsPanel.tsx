@@ -1,11 +1,17 @@
 import { useParticipants } from '@livekit/components-react';
 
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 
 import { Mic, MicOff, Video, VideoOff } from 'lucide-react';
 
 const ParticipantsPanel = () => {
   const participants = useParticipants();
+
+  useEffect(() => {
+    const locals = participants.filter((p: any) => (p as any).isLocal);
+    // 로컬 참가자 목록 콘솔 출력
+    console.log('[ParticipantsPanel] local participants:', locals);
+  }, []);
 
   const isAgent = (p: any) => {
     if (typeof p?.identity === 'string' && p.identity.startsWith('agent-')) {
@@ -23,19 +29,21 @@ const ParticipantsPanel = () => {
     [participants]
   );
 
-  // 발표자: hostId와 일치하는 identity를 가진 참여자
-  const host = visible.find((p) => p.identity[0] === '1');
+  // 발표자: 우선 '1', 없으면 '2'
+  const host =
+    visible.find((p) => p.identity?.[0] === '1') ??
+    visible.find((p) => p.identity?.[0] === '2');
 
   return (
     <div className='flex-1 space-y-4 overflow-y-auto'>
       <div>
-        <div className='mb-3 flex items-center gap-2 text-sm font-semibold text-main-text-color'>
+        <div className='text-main-text-color mb-3 flex items-center gap-2 text-sm font-semibold'>
           <div className='h-4 w-1 rounded-full bg-[#D6EBFE]'></div>
           발표자
         </div>
 
-        <div className='flex items-center justify-between gap-3 rounded-lg bg-base-color1 p-3'>
-          <div className='min-w-0 text-sm font-medium text-main-text-color'>
+        <div className='bg-base-color1 flex items-center justify-between gap-3 rounded-lg p-3'>
+          <div className='text-main-text-color min-w-0 text-sm font-medium'>
             {host?.name}
           </div>
           <div className='flex items-center gap-2'>
@@ -54,7 +62,7 @@ const ParticipantsPanel = () => {
       </div>
 
       <div>
-        <div className='mb-3 flex items-center gap-2 text-sm font-semibold text-main-text-color'>
+        <div className='text-main-text-color mb-3 flex items-center gap-2 text-sm font-semibold'>
           <div className='h-4 w-1 rounded-full bg-[#D6EBFE]'></div>
           참가자
         </div>
@@ -62,13 +70,13 @@ const ParticipantsPanel = () => {
         <ul className='space-y-2'>
           {/* 발표자와 agent를 제외한 제외한 참가자 */}
           {visible
-            .filter((p) => p.identity[0] !== '1')
+            .filter((p) => p.identity !== host?.identity)
             .map((p) => (
               <li
                 key={p.sid}
-                className='flex items-center justify-between gap-3 rounded-lg bg-base-color1 p-3'
+                className='bg-base-color1 flex items-center justify-between gap-3 rounded-lg p-3'
               >
-                <div className='min-w-0 text-sm font-medium text-main-text-color'>
+                <div className='text-main-text-color min-w-0 text-sm font-medium'>
                   {p.name ?? p.identity}
                 </div>
                 <div className='flex items-center gap-2'>

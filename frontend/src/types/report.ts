@@ -10,6 +10,7 @@ export interface ReportDetailContent {
   name: string;
   duration: number;
   videoUrl: string;
+  permission: string;
   summary: ReportSummary;
   createdAt: string;
 }
