@@ -10,3 +10,22 @@ export const formatMsToTime = (milliseconds: number): string => {
 
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 };
+
+interface FormattedDateProps {
+  dateString: string;
+}
+
+/**
+ * 날짜 문자열을 한국어 'YYYY. MM. DD.' 형식의 문자열로 변환
+ * * @param dateString - 변환할 날짜 문자열 (예: '2025-11-07T12:44:02')
+ * @returns 'YYYY. MM. DD.' 형식의 날짜 문자열 (예: '2025. 11. 13.')
+ */
+// ⬇️ 수정: 함수 인자에 Props 인터페이스를 적용합니다.
+export const FormattedDate = ({ dateString }: FormattedDateProps) => {
+  const date = new Date(dateString);
+  return date.toLocaleDateString('ko-KR', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+};

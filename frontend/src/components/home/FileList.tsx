@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFolderList } from '../../hooks/Folder/useListFolder';
 import { useFolderMake } from '../../hooks/Folder/useCreateFolder';
@@ -12,15 +12,17 @@ import EditFileNameModal from '../Folder/EditFileNameModal';
 import RelocateFileModal from '../Folder/RelocateFileModal';
 import DeleteFolderModal from '../Folder/DeleteFolderModal';
 import FolderShareModal from '../Folder/FolderShareModal';
-import { ChevronDown, FolderPlus } from 'lucide-react';
+import {
+  FolderPlus,
+  Loader2,
+  FileText,
+  ArrowDown,
+  ArrowUp,
+} from 'lucide-react';
 import FileItem from './FileItem';
 import FolderRow from './FolderRow';
 
 type SortKey = 'time';
-
-const SORT_LABELS: Record<SortKey, string> = {
-  time: '시간',
-};
 
 const SORT_OPTIONS: Record<SortKey, string[]> = {
   time: ['최신순', '오래된순'],
@@ -29,6 +31,14 @@ const SORT_OPTIONS: Record<SortKey, string[]> = {
 const DEFAULT_SORT_SELECTIONS: Record<SortKey, string> = {
   time: SORT_OPTIONS.time[0],
 };
+
+// 정렬 가능한 단일 아이템의 타입을 명시합니다.
+interface SortableItem {
+  id: number;
+  name: string;
+  createdAt: string;
+  parentId?: number | null;
+}
 
 function FileList() {
   // 토스트 창
@@ -109,68 +119,6 @@ function FileList() {
     }));
   };
 
-  const SortDropdown = ({ sortKey }: { sortKey: SortKey }) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const menuRef = useRef<HTMLDivElement>(null);
-    const label = SORT_LABELS[sortKey];
-    const options = SORT_OPTIONS[sortKey];
-    const selected = sortSelections[sortKey];
-
-    useEffect(() => {
-      if (!isOpen) return;
-
-      const handleClickOutside = (event: MouseEvent) => {
-        if (
-          menuRef.current &&
-          !menuRef.current.contains(event.target as Node)
-        ) {
-          setIsOpen(false);
-        }
-      };
-
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [isOpen]);
-
-    return (
-      <div className='relative' ref={menuRef}>
-        <button
-          type='button'
-          onClick={() => setIsOpen((prev) => !prev)}
-          className='inline-flex h-9 items-center gap-1 rounded-md border border-primary-color px-3 text-sm font-medium text-primary-color transition-colors hover:bg-primary-color/10 focus:outline-none focus:ring-2 focus:ring-primary-color/40'
-        >
-          <span>{selected || label}</span>
-          <ChevronDown
-            size={16}
-            className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}
-          />
-        </button>
-        {isOpen && (
-          <div className='absolute left-0 z-10 mt-2 w-40 rounded-md border border-primary-color bg-white shadow-lg'>
-            <ul className='py-1 text-sm text-primary-color'>
-              {options.map((option) => (
-                <li key={option}>
-                  <button
-                    type='button'
-                    onClick={() => {
-                      handleSortChange(sortKey, option);
-                      setIsOpen(false);
-                    }}
-                    className={`flex w-full items-center justify-between px-3 py-1.5 text-left transition-colors hover:bg-primary-color/10 ${
-                      option === selected ? 'font-semibold' : 'font-normal'
-                    }`}
-                  >
-                    <span>{option}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    );
-  };
-
   /**
    * 파일(회의) 클릭 핸들러
    * 파일 ID를 검증하고 리포트 상세 페이지로 이동
@@ -221,6 +169,25 @@ function FileList() {
     return folders.filter((folder) => folder?.parentId === rootFolder.id);
   };
 
+  // 정렬 함수 정의
+  const sortList = (list: SortableItem[]): SortableItem[] => {
+    const sortKey = 'time';
+    const selectedOption = sortSelections[sortKey];
+    const isAscending = selectedOption === '오래된순';
+
+    return [...list].sort((a, b) => {
+      if (!a || !b) return 0;
+
+      const dateA = new Date(a.createdAt || 0).getTime();
+      const dateB = new Date(b.createdAt || 0).getTime();
+
+      // 정렬 로직
+      if (dateA < dateB) return isAscending ? -1 : 1;
+      if (dateA > dateB) return isAscending ? 1 : -1;
+      return 0;
+    });
+  };
+
   /**
    * 폴더 아이템 컴포넌트 (재귀적 렌더링)
    * 2단계, 3단계, 4단계 등 모든 레벨의 폴더를 재귀적으로 표시
@@ -252,6 +219,7 @@ function FileList() {
           name={folder.name || ''}
           level={level}
           isOpen={!!expandedFolders?.[folder.id]}
+          createdAt={folder.createdAt}
           onToggle={() => {
             try {
               if (folder.id && toggleFolder) {
@@ -298,57 +266,94 @@ function FileList() {
     );
   };
 
-  const secondLevelFolders = getSecondLevelFolders();
-
-  const isEmptyList = secondLevelFolders.length === 0 && rootFiles.length === 0;
+  const sortedSecondLevelFolders = sortList(
+    getSecondLevelFolders() as SortableItem[]
+  );
+  const sortedRootFiles = sortList(rootFiles);
+  const isEmptyList =
+    sortedSecondLevelFolders.length === 0 && rootFiles.length === 0;
 
   return (
-    <section className='flex-1 bg-base-background p-6'>
-      <div className='mt-12 mb-5 px-2'>
-        <div className='mb-4 flex items-center justify-between'>
-          <h1 className='text-3xl font-semibold'>내 회의록</h1>
+    <section className='flex-1 bg-gray-50 p-6'>
+      <div className='mb-2 flex items-center justify-between px-2'>
+        {/* 제목 */}
+        <div className='flex items-center gap-3'>
+          <h1 className='text-xl font-semibold md:text-2xl'>내 회의록</h1>
         </div>
+      </div>
 
-        <div className='flex flex-wrap items-center justify-between gap-3 mt-7'>
-            <SortDropdown sortKey='time' />
-          {/* 폴더 추가 버튼 */}
-          <button
-            onClick={openCreateModal}
-            aria-label='새 폴더'
-            className='inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300/40'
-            title='새 폴더'
-          >
-            <FolderPlus size={24} className='shrink-0' />
-          </button>
+      <div className='mb-2 flex items-center text-sm font-semibold text-gray-500'>
+        <div className='flex-1 pl-2'>이름</div>
+
+        <div
+          className='hidden w-40 cursor-pointer items-center justify-start pl-3 sm:flex'
+          onClick={() =>
+            handleSortChange(
+              'time',
+              sortSelections.time === '최신순' ? '오래된순' : '최신순'
+            )
+          }
+        >
+          생성 날짜
+          {sortSelections.time === '최신순' && (
+            <ArrowDown
+              size={15}
+              strokeWidth={3}
+              className='ml-1 text-text-primary'
+              aria-label='내림차순 (최신순) 정렬됨'
+            />
+          )}
+          {sortSelections.time === '오래된순' && (
+            <ArrowUp
+              size={15}
+              strokeWidth={3}
+              className='ml-1 text-text-primary'
+              aria-label='오름차순 (오래된순) 정렬됨'
+            />
+          )}
         </div>
+        <button
+          onClick={openCreateModal}
+          aria-label='새 폴더'
+          className='inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300/40'
+          title='새 폴더'
+        >
+          <FolderPlus size={18} className='shrink-0' />
+        </button>
       </div>
-      <div className='-mt-1 mb-6'>
-        <hr className='border-0 border-t border-primary-color' />
-      </div>
+      <hr className='mb-2 border-gray-300' />
 
       <div className='min-h-[200px]'>
         {isLoading ? (
-          <div className='text-center text-gray-500'>목록을 불러오는 중...</div>
+          <div className='flex flex-col items-center justify-center py-12 text-gray-500'>
+            <Loader2 className='h-8 w-8 animate-spin text-gray-400' />
+          </div>
         ) : !rootFolder ? (
-          <div className='text-center text-gray-500'>
-            오류: 최상위 폴더를 찾을 수 없습니다.        
+          <div className='flex flex-col items-center justify-center rounded-lg bg-red-50/50 py-12 text-center text-red-500'>
+            <p className='mt-3 text-lg font-semibold'>
+              오류: 최상위 폴더를 찾을 수 없습니다.
+            </p>
+            <p className='text-sm text-red-400'>
+              관리자에게 문의하거나, 앱을 재시작해 주세요.{' '}
+            </p>
           </div>
         ) : isEmptyList ? (
-          <div className='py-8 text-center text-gray-500'>
-            파일이 존재하지 않습니다. 위의 + 버튼을 눌러 폴더를 생성하거나
-            회의를 시작하세요.
+          <div className='flex flex-col items-center justify-center rounded-lg py-16 text-center text-gray-500'>
+            <FileText className='h-8 w-8 text-gray-400' />
+            <p className='text-md mt-4 font-semibold'>
+              아직 파일이 존재하지 않습니다.
+            </p>
           </div>
         ) : rootFolder ? (
           <>
-            {/* 2단계 폴더들만 표시 */}
-            {secondLevelFolders.map((folder, _index) => {
+            {sortedSecondLevelFolders.map((folder, _index) => {
               if (!folder || !folder.id) return null;
-              return <FolderItem key={folder.id} folder={folder} />;
+              return <FolderItem key={folder.id} folder={folder as any} />;
             })}
             {/* 루트 폴더 (1단계)에 속한 파일 목록 표시: 2단계 폴더 목록 아래에 배치 */}
             {Array.isArray(rootFiles) && rootFiles.length > 0 && (
-              <ul className='mb-4 space-y-1'>
-                {rootFiles.map((file) => {
+              <ul className='space-y-1'>
+                {sortedRootFiles.map((file) => {
                   if (!file || !file.id) return null;
 
                   return (
