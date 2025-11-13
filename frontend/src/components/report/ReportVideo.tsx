@@ -35,7 +35,7 @@ function ReportVideo({
       ></iframe> */}
       <video
         ref={videoRef}
-        src={videoUrl}
+        src={`https://${import.meta.env.VITE_VIDEO_STORAGE_URL}/${videoUrl}/playlist.m3u8`}
         title={title}
         controls
         className='h-full w-full'
