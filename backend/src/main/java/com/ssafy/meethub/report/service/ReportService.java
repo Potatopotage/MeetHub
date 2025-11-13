@@ -3,6 +3,7 @@ package com.ssafy.meethub.report.service;
 import com.ssafy.meethub.common.domain.Permission;
 import com.ssafy.meethub.common.exception.BusinessException;
 import com.ssafy.meethub.meeting.model.RoomInfo;
+import com.ssafy.meethub.meeting.service.MeetingManager;
 import com.ssafy.meethub.meeting.service.MeetingService;
 import com.ssafy.meethub.report.dto.request.CommentRequest;
 import com.ssafy.meethub.report.dto.request.CommentSolveRequest;
@@ -61,7 +62,7 @@ public class ReportService {
 
     @Transactional
     public void createReport(CreateReportRequest request) {
-        String roomKey = MeetingService.ROOM_INFO_PREFIX + request.roomId();
+        String roomKey = MeetingManager.ROOM_INFO_PREFIX + request.roomId();
         RoomInfo roomInfo = (RoomInfo) redisObjectTemplate.opsForValue().get(roomKey);
         validateRoomAgent(roomInfo, request);
 

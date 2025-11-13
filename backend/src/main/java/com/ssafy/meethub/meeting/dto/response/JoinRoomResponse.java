@@ -4,8 +4,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 
 @Builder
-@Schema(description = "LiveKit 토큰 응답")
-public record TokenResponse(
+@Schema(description = "방 참가 응답")
+public record JoinRoomResponse(
         @Schema(description = "방 고유 ID", example = "rm-abc123def456")
         String roomId,
 

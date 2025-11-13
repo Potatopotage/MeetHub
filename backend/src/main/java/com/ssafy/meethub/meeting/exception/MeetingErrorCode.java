@@ -25,7 +25,8 @@ public enum MeetingErrorCode implements ErrorCode {
     COMMAND_SEND_FAILED("M014", "녹화 명령 전송에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR),
     RECORDING_START_FAILED("M015", "녹화 시작에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR),
     RECORDING_STOP_FAILED("M016", "녹화 중지에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR),
-    RECORDING_NOT_FOUND("M017", "녹화 정보를 찾을 수 없습니다.", HttpStatus.NOT_FOUND);
+    RECORDING_NOT_FOUND("M017", "녹화 정보를 찾을 수 없습니다.", HttpStatus.NOT_FOUND),
+    ROOM_DELETION_FAILED("M018", "Livekit 방 삭제에 실패했습니다", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final String code;
     private final String message;
