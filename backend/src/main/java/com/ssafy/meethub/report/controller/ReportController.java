@@ -14,6 +14,7 @@ import com.ssafy.meethub.report.dto.response.CommentResponse;
 import com.ssafy.meethub.report.dto.response.ReportPermissionResponse;
 import com.ssafy.meethub.report.dto.response.ReportResponse;
 import com.ssafy.meethub.report.dto.response.ScriptResponse;
+import com.ssafy.meethub.report.service.CommentService;
 import com.ssafy.meethub.report.service.ReportService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -40,6 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReportController implements ReportApi {
 
     private final ReportService reportService;
+    private final CommentService commentService;
 
     @PostMapping
     public ResponseEntity<ApiResponse<Void>> createReport(
@@ -136,7 +138,7 @@ public class ReportController implements ReportApi {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long reportId,
             @PathVariable Long scriptId) {
-        List<CommentResponse> response = reportService.getAllComments(userDetails.getUserId(), reportId, scriptId);
+        List<CommentResponse> response = commentService.getAllComments(userDetails.getUserId(), reportId, scriptId);
         return ResponseEntity.ok(ApiResponse.success("댓글 조회에 성공하였습니다.", response));
     }
 
@@ -146,7 +148,7 @@ public class ReportController implements ReportApi {
             @PathVariable Long reportId,
             @PathVariable Long scriptId,
             @Valid @RequestBody CommentRequest request) {
-        reportService.createComment(userDetails.getUserId(), reportId, scriptId, request);
+        commentService.createComment(userDetails.getUserId(), reportId, scriptId, request);
         return ResponseEntity.ok(ApiResponse.success("댓글 생성에 성공하였습니다."));
     }
 
@@ -156,7 +158,7 @@ public class ReportController implements ReportApi {
             @PathVariable Long reportId,
             @PathVariable Long commentId,
             @Valid @RequestBody CommentRequest request) {
-        reportService.updateComment(userDetails.getUserId(), reportId, commentId, request);
+        commentService.updateComment(userDetails.getUserId(), reportId, commentId, request);
         return ResponseEntity.ok(ApiResponse.success("댓글 수정을 완료하였습니다."));
     }
 
@@ -166,7 +168,7 @@ public class ReportController implements ReportApi {
             @PathVariable Long reportId,
             @PathVariable Long commentId,
             @Valid @RequestBody CommentSolveRequest request) {
-        reportService.updateCommentSolve(userDetails.getUserId(), reportId, commentId, request);
+        commentService.updateCommentSolve(userDetails.getUserId(), reportId, commentId, request);
         return ResponseEntity.ok(ApiResponse.success("댓글 해결여부 수정을 완료하였습니다."));
     }
 
@@ -175,7 +177,7 @@ public class ReportController implements ReportApi {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long reportId,
             @PathVariable Long commentId) {
-        reportService.deleteComment(userDetails.getUserId(), reportId, commentId);
+        commentService.deleteComment(userDetails.getUserId(), reportId, commentId);
         return ResponseEntity.ok(ApiResponse.success("댓글 삭제에 성공하였습니다."));
     }
 
