@@ -47,7 +47,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
       serverUrl={serverUrl!}
       token={token!}
       connect
-      audio
+      audio={false}
       video={false}
       options={{
         adaptiveStream: true,

@@ -11,7 +11,8 @@ import {
   Ellipsis,
   Square,
   X,
-  ClosedCaption,
+  Captions,
+  CaptionsOff,
   ScreenShare,
   ScreenShareOff,
   UsersRound,
@@ -191,9 +192,11 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
               }`}
               title={captionsOn ? '실시간 자막: 켜짐' : '실시간 자막: 꺼짐'}
             >
-              <ClosedCaption
-                className={`h-4 w-4 flex-shrink-0 md:h-5 md:w-5 ${captionsOn ? 'text-blue-300' : 'text-white'}`}
-              />
+              {captionsOn ? (
+                <Captions className='h-4 w-4 flex-shrink-0 text-blue-300 md:h-5 md:w-5' />
+              ) : (
+                <CaptionsOff className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
+              )}
               <span className='hidden whitespace-nowrap text-sm font-medium text-white md:inline'>
                 자막
               </span>

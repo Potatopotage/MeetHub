@@ -47,7 +47,7 @@ const ParticipantsPanel = () => {
             {host?.name}
           </div>
           <div className='flex items-center gap-2'>
-            {host?.isMicrophoneEnabled ? (
+            {!host?.isMicrophoneEnabled ? (
               <MicOff className='h-4 w-4 text-red-400 md:h-5 md:w-5' />
             ) : (
               <Mic className='h-4 w-4 text-green-400 md:h-5 md:w-5' />
@@ -80,7 +80,7 @@ const ParticipantsPanel = () => {
                   {p.name ?? p.identity}
                 </div>
                 <div className='flex items-center gap-2'>
-                  {p.isMicrophoneEnabled ? (
+                  {!p.isMicrophoneEnabled ? (
                     <MicOff className='h-4 w-4 text-red-400 md:h-5 md:w-5' />
                   ) : (
                     <Mic className='h-4 w-4 text-green-400 md:h-5 md:w-5' />
