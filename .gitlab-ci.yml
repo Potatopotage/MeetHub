@@ -29,6 +29,8 @@ include:
 build_frontend:
   stage: build
   image: node:21-alpine
+  before_script:
+    - echo "$FRONTEND_ENV_FILE" > frontend/.env
   script:
     - cd frontend
     - echo "Building the frontend project..."
