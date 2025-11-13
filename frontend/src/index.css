@@ -1,36 +1,56 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-
 /* 가로 스크롤 전역 차단 */
-html, body, #root {
+html,
+body,
+#root {
   overflow-x: hidden;
 }
 
 @font-face {
-  font-family: 'Pretendard-Regular';
-  font-weight: normal;
-  src: url('./fonts/Pretendard-Regular.otf') format('truetype');
+  font-family: 'Pretendard';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/Pretendard-Regular.woff2') format('woff2');
+  /* url('./fonts/Pretendard-Regular.otf') format('opentype'); */
 }
 
 @font-face {
-  font-family: 'Pretendard-Bold';
-  font-weight: normal;
-  src: url('./fonts/Pretendard-Bold.otf') format('truetype');
+  font-family: 'Pretendard';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/Pretendard-Bold.woff2') format('woff2');
+  /* url('./fonts/Pretendard-Bold.otf') format('opentype'); */
 }
 
-/* 전체 바디에 pretendard-regular, h 태그에 pretendard-bold */
+/* 전체 바디 Pretendard, 헤딩은 굵기 700 */
 body {
-  font-family: 'Pretendard-Regular';
+  font-family:
+    'Pretendard',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Malgun Gothic',
+    sans-serif;
 }
 
 h1,
 h2,
 h3 {
-  font-family: 'Pretendard-Bold';
+  font-family:
+    'Pretendard',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Malgun Gothic',
+    sans-serif;
+  font-weight: 700;
 }
 
 /* 스크롤바 숨기기 */
@@ -57,7 +77,11 @@ h3 {
   top: 0;
   bottom: 0;
   width: 20px;
-  background: linear-gradient(to left, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0));
+  background: linear-gradient(
+    to left,
+    rgba(255, 255, 255, 0.15),
+    rgba(255, 255, 255, 0)
+  );
   pointer-events: none;
 }
 
