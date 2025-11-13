@@ -4,8 +4,10 @@ import com.ssafy.meethub.common.response.ApiResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import com.ssafy.meethub.meeting.dto.request.CreateRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.JoinRoomRequest;
+import com.ssafy.meethub.meeting.dto.request.LeaveRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.RecordingRequest;
-import com.ssafy.meethub.meeting.dto.response.TokenResponse;
+import com.ssafy.meethub.meeting.dto.response.CreateRoomResponse;
+import com.ssafy.meethub.meeting.dto.response.JoinRoomResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -31,7 +33,7 @@ public interface MeetingApi {
             )
     })
     @PostMapping
-    ResponseEntity<ApiResponse<TokenResponse>> createRoom(
+    ResponseEntity<ApiResponse<CreateRoomResponse>> createRoom(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody CreateRoomRequest request
     );
@@ -48,7 +50,7 @@ public interface MeetingApi {
             )
     })
     @PostMapping("/join")
-    ResponseEntity<ApiResponse<TokenResponse>> joinRoom(
+    ResponseEntity<ApiResponse<JoinRoomResponse>> joinRoom(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody JoinRoomRequest request
     );
@@ -85,5 +87,22 @@ public interface MeetingApi {
     ResponseEntity<ApiResponse<Void>> stopRecording(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestBody RecordingRequest request
+    );
+
+    @Operation(
+            summary = "방 나가기",
+            description = "참가자가 회의실에서 나갑니다.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200",
+                    description = "방 나가기 성공"
+            )
+    })
+    @PostMapping("/leave")
+    ResponseEntity<ApiResponse<Void>> leaveRoom(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @Valid @RequestBody LeaveRoomRequest request
     );
 }

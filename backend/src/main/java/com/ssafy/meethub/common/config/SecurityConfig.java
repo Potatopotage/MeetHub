@@ -59,11 +59,9 @@ public class SecurityConfig {
                         "/auth/signup",
                         "/auth/refresh",
                         "/auth/check-email",
-                        "/livekit/webhook",
-                        "/livekitwebhook/receiveWebhook"
+                        "/livekit/webhook"
                 ).permitAll()
-                .requestMatchers(HttpMethod.GET, "/actuator/prometheus", "/actuator/health",
-                        "/livekitwebhook/receiveWebhook").permitAll()
+                .requestMatchers(HttpMethod.GET, "/actuator/prometheus", "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/reports").permitAll()
                 .anyRequest()
                 .authenticated();
