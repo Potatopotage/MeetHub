@@ -75,7 +75,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
       <aside
         className={`flex h-screen w-56 flex-shrink-0 flex-col border-r border-gray-300 bg-dark-background transition-transform duration-300 ease-out ${
           isOpen ? 'max-[768px]:translate-x-0' : 'max-[768px]:translate-x-full'
-        } max-[768px]:fixed max-[768px]:top-0 max-[768px]:right-0 max-[768px]:z-30 max-[768px]:h-full max-[768px]:border-r-0 max-[768px]:bg-dark-background max-[768px]:shadow-xl`}
+        } max-[768px]:fixed max-[768px]:right-0 max-[768px]:top-0 max-[768px]:z-30 max-[768px]:h-full max-[768px]:border-r-0 max-[768px]:bg-dark-background max-[768px]:shadow-xl`}
       >
         <div className='hidden items-center justify-end p-4 text-text-base-card max-[768px]:flex'>
           <button
@@ -87,7 +87,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </button>
         </div>
         <div className='flex-1 overflow-y-auto p-4 pt-4 text-text-base-card max-[768px]:pt-0'>
-          <div className='mb-4 -mx-4 px-4 pb-3 shadow-[0_4px_6px_-4px_rgba(0,0,0,0.3)] max-[768px]:hidden'>
+          <div className='-mx-4 mb-4 px-4 pb-3 max-[768px]:hidden'>
             <Link to='/' className='transition-opacity hover:opacity-80'>
               <h1 className='text-lg font-medium'>MeetHub</h1>
             </Link>
@@ -96,31 +96,35 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
             <div
               className={`${
                 isOpen ? 'flex' : 'hidden'
-              } flex-col items-center gap-2 text-left min-[769px]:flex`}
+              } w-full flex-col gap-2 min-[769px]:flex`}
             >
+              {/* 텍스트: text-left 유지 */}
               <p className='w-full whitespace-pre-line text-left text-lg font-medium'>
-                {userName ? `${userName}님,\n환영합니다.` : '로그인 후 이용해주세요.'}
+                {userName
+                  ? `${userName}님,\n환영합니다.`
+                  : '로그인 후 이용해주세요.'}
               </p>
-              <div className='flex items-center gap-2'>
+
+              {/* 버튼 그룹: 왼쪽 시작점 일치를 위해 justify-start로 변경 */}
+              <div className='flex w-full items-center justify-start gap-2'>
                 <button
                   onClick={handleOpenStartModal}
-                  className='h-9 w-20 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
+                  className='h-9 w-20 flex-shrink-0 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
                 >
                   회의 시작
                 </button>
                 <button
                   onClick={handleOpenEnterModal}
-                  className='h-9 w-20 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
+                  className='h-9 w-20 flex-shrink-0 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
                 >
                   회의 입장
                 </button>
               </div>
-              
             </div>
           </div>
 
           {/* 구분선 */}
-          <div className='my-4 border-t border-gray-300' />
+          <div className='my-4 border-t border-white border-opacity-30' />
 
           {/* 내 회의 목록 / 공유 회의 목록 섹션 */}
           <div className='mt-4 space-y-1'>
@@ -132,7 +136,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               className={`${isOpen ? 'flex' : 'hidden'} w-36 items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-40 hover:bg-primary-color/40 min-[769px]:flex`}
             >
               <Folder className='h-4 w-4' />
-              <span>내 회의 목록</span>
+              <span>내 회의록</span>
             </button>
 
             <button
@@ -143,12 +147,12 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               className={`${isOpen ? 'flex' : 'hidden'} w-36 items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-40 hover:bg-primary-color/40 min-[769px]:flex`}
             >
               <Share2 className='h-4 w-4' />
-              <span>공유 회의 목록</span>
+              <span>공유 받은 회의록</span>
             </button>
           </div>
         </div>
         <div className='mt-4 space-y-2 p-4 text-sm text-text-base-card max-[768px]:bg-dark-background'>
-          <div className='my-4 border-t border-gray-300' />
+          <div className='my-4 border-t border-white border-opacity-30' />
           <button
             onClick={() => {
               navigate('/userinfo');

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MoreVertical } from 'lucide-react';
+import { FormattedDate } from '../../utils/time';
 
 interface FolderRowProps {
   id: number;
@@ -10,6 +11,7 @@ interface FolderRowProps {
   onRename: (id: number, name: string) => void;
   onShare: (id: number) => void;
   onDelete: (id: number) => void;
+  createdAt: string;
 }
 
 /**
@@ -26,6 +28,7 @@ export default function FolderRow({
   onRename,
   onShare,
   onDelete,
+  createdAt,
 }: FolderRowProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -49,8 +52,8 @@ export default function FolderRow({
 
   return (
     <div className='rounded-lg pl-2 pt-1'>
-      <div
-        className='flex h-14 items-center'
+      <li
+        className='flex h-12 items-center'
         style={{ paddingLeft: `${Math.max(0, Math.min(level - 1, 7)) * 24}px` }}
       >
         {/* 토글 버튼 */}
@@ -74,7 +77,7 @@ export default function FolderRow({
 
         {/* 폴더 아이콘 */}
         <div
-          className='flex h-6 w-6 items-center justify-center text-gray-600'
+          className='flex h-6 w-6 items-center justify-center text-gray-500'
           aria-hidden
         >
           <svg className='h-6 w-6' viewBox='0 0 20 20' fill='currentColor'>
@@ -83,10 +86,12 @@ export default function FolderRow({
         </div>
 
         {/* 폴더명 */}
-        <span className='ml-2 flex-1 truncate font-medium'>
+        <span className='ml-3 flex-1 truncate font-medium'>
           {name || '이름 없음'}
         </span>
-
+        <div className='hidden w-40 justify-start pr-4 text-sm text-gray-500 sm:flex'>
+          <FormattedDate dateString={createdAt} />
+        </div>
         {/* 컨텍스트 메뉴 */}
         <div className='relative' ref={menuRef}>
           <button
@@ -138,7 +143,7 @@ export default function FolderRow({
             </div>
           )}
         </div>
-      </div>
+      </li>
     </div>
   );
 }
