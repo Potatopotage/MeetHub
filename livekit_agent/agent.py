@@ -3,6 +3,7 @@ import asyncio
 import json
 import logging
 import time
+import boto3
 from typing import Optional, Dict, Any, List
 
 from livekit import agents, rtc, api
@@ -514,21 +515,23 @@ class MeetingAgent:
                 region=self.config.s3_region,
                 bucket=self.config.s3_bucket
             )
-            file_output = egress_protocol.EncodedFileOutput(
-                filepath=file_path + f"/segment_{segment_number}",
-                file_type=egress_protocol.EncodedFileType.MP4,
-                s3=output_config
+
+            file_output = egress_protocol.SegmentedFileOutput(
+                s3=output_config,
+                filename_prefix=file_path + f"/segment_{segment_number:04d}",
+                playlist_name=f"playlist_{segment_number}.m3u8",
+                segment_duration=10
             )
-            
+
             # 2. Room Composite Egress 요청 객체 생성 (방 전체 녹화)
             egress_request = egress_protocol.RoomCompositeEgressRequest(
                 room_name=self.room_id,
-                file_outputs=[file_output],
                 video_only=False,
                 audio_only=False,
-                preset=egress_protocol.EncodingOptionsPreset.H264_720P_30
+                preset=egress_protocol.EncodingOptionsPreset.H264_720P_30,
+                segment_outputs=[file_output]
             )
-            
+
             egress_response: Optional[api.EgressInfo] = None
             
             try:
@@ -733,11 +736,84 @@ class MeetingAgent:
             logger.error(f"❌ Error generating summary: {e}")
             return '{"keyword": [],"content": "요약 내용 없음"}'
     
+    async def create_master_playlist(self):
+        """모든 세그먼트를 하나의 마스터 플레이리스트로 병합"""
+        
+        s3 = boto3.client(
+            's3',
+            aws_access_key_id=self.config.s3_access_key,
+            aws_secret_access_key=self.config.s3_secret_key,
+            region_name=self.config.s3_region
+        )
+        
+        bucket = self.config.s3_bucket
+        prefix = self.file_path + "/"
+        
+        try:
+            # 1. S3에서 모든 .ts 파일 목록 가져오기
+            response = s3.list_objects_v2(
+                Bucket=bucket,
+                Prefix=prefix
+            )
+            
+            # segment_1_00000.ts, segment_1_00001.ts, segment_2_00000.ts... 순서대로 정렬
+            ts_files = sorted([
+                obj['Key']
+                for obj in response.get('Contents', [])
+                if obj['Key'].endswith('.ts')
+            ])
+            
+            if not ts_files:
+                logger.warning("⚠️ No .ts files found for master playlist")
+                return None
+            
+            logger.info(f"📹 Found {len(ts_files)} segment files")
+            
+            # 2. 세그먼트 duration (녹화 시작 시 설정한 값)
+            segment_duration = 10.0
+            
+            # 3. 마스터 플레이리스트 내용 생성
+            master_content = "#EXTM3U\n"
+            master_content += "#EXT-X-VERSION:3\n"
+            master_content += f"#EXT-X-TARGETDURATION:{int(segment_duration)}\n"
+            master_content += "#EXT-X-MEDIA-SEQUENCE:0\n"
+            
+            for ts_file in ts_files:
+                # 파일명만 추출 (같은 폴더 내 상대 경로)
+                filename = ts_file.split('/')[-1]
+                master_content += f"#EXTINF:{segment_duration:.3f},\n"
+                master_content += f"{filename}\n"
+            
+            master_content += "#EXT-X-ENDLIST\n"
+            
+            # 4. S3에 마스터 플레이리스트 업로드
+            master_key = f"{prefix}playlist.m3u8"
+            s3.put_object(
+                Bucket=bucket,
+                Key=master_key,
+                Body=master_content.encode('utf-8'),
+                ContentType='application/x-mpegURL'
+            )
+            
+            total_duration = len(ts_files) * segment_duration
+            
+            logger.info(
+                f"✅ Master playlist created: {master_key}\n"
+                f"   Total segments: {len(ts_files)}\n"
+                f"   Total duration: ~{total_duration:.1f}s"
+            )
+            
+        except Exception as e:
+            logger.error(f"❌ Failed to create master playlist: {e}", exc_info=True)
+    
     async def finalize_meeting(self):
         """회의 종료 처리"""
         logger.info("🏁 Finalizing meeting...")
 
         await self.stop_recording()
+
+        # 마스터 플레이리스트 생성
+        await self.create_master_playlist()
         
         # 모든 버퍼 플러시
         await self.flush_all_speech_buffers()
