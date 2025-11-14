@@ -4,8 +4,7 @@ import com.ssafy.meethub.meeting.dto.request.CreateRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.JoinRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.LeaveRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.RecordingRequest;
-import com.ssafy.meethub.meeting.dto.response.CreateRoomResponse;
-import com.ssafy.meethub.meeting.dto.response.JoinRoomResponse;
+import com.ssafy.meethub.meeting.dto.response.TokenResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -20,11 +19,11 @@ public class MeetingService {
     private final MeetingManager meetingManager;
     private final MeetingRecorder meetingRecorder;
 
-    public CreateRoomResponse createRoom(Long userId, CreateRoomRequest request) {
+    public TokenResponse createRoom(Long userId, CreateRoomRequest request) {
         return meetingManager.createRoom(userId, request);
     }
 
-    public JoinRoomResponse joinRoom(Long userId, JoinRoomRequest request) {
+    public TokenResponse joinRoom(Long userId, JoinRoomRequest request) {
         return meetingManager.joinRoom(userId, request);
     }
 

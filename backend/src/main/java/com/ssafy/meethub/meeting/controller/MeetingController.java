@@ -6,8 +6,7 @@ import com.ssafy.meethub.meeting.dto.request.CreateRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.JoinRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.LeaveRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.RecordingRequest;
-import com.ssafy.meethub.meeting.dto.response.CreateRoomResponse;
-import com.ssafy.meethub.meeting.dto.response.JoinRoomResponse;
+import com.ssafy.meethub.meeting.dto.response.TokenResponse;
 import com.ssafy.meethub.meeting.service.MeetingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,21 +28,21 @@ public class MeetingController implements MeetingApi {
 
     @Override
     @PostMapping
-    public ResponseEntity<ApiResponse<CreateRoomResponse>> createRoom(
+    public ResponseEntity<ApiResponse<TokenResponse>> createRoom(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody CreateRoomRequest request
     ) {
-        CreateRoomResponse response = meetingService.createRoom(userDetails.getUserId(), request);
+        TokenResponse response = meetingService.createRoom(userDetails.getUserId(), request);
         return ResponseEntity.ok(ApiResponse.success("방이 생성되었습니다.", response));
     }
 
     @Override
     @PostMapping("/join")
-    public ResponseEntity<ApiResponse<JoinRoomResponse>> joinRoom(
+    public ResponseEntity<ApiResponse<TokenResponse>> joinRoom(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody JoinRoomRequest request
     ) {
-        JoinRoomResponse response = meetingService.joinRoom(userDetails.getUserId(), request);
+        TokenResponse response = meetingService.joinRoom(userDetails.getUserId(), request);
         return ResponseEntity.ok(ApiResponse.success("방에 입장되었습니다.", response));
     }
 

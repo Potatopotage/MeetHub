@@ -7,10 +7,8 @@ from livekit.agents import JobContext, WorkerOptions, cli
 
 from agent import MeetingAgent
 from config import AgentConfig
-from utils import setup_logging
 
 # 로깅 설정
-setup_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -49,13 +47,18 @@ async def entrypoint(ctx: JobContext):
     )
     
     await agent.initialize()
-       # 방 연결
+
+    # 방 연결
     await ctx.connect()
     logger.info(f"✅ Connected to room: {room_id}")
+
+    # 연결 후 초기 참가자 수 카운팅
+    await agent.initialize_participant_count()
+
     try:
         await agent.wait_for_completion()
-    except:
-        logger.error("agent error")
+    except Exception as e:
+        logger.error(f"❌ Agent error: {e}")
     finally:
         await agent.cleanup()
         ctx.shutdown(reason="meeting ended")

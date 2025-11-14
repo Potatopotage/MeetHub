@@ -1,11 +1,12 @@
 package com.ssafy.meethub.meeting.dto.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDateTime;
 import lombok.Builder;
 
 @Builder
-@Schema(description = "방 참가 응답")
-public record JoinRoomResponse(
+@Schema(description = "방 입장 토큰 발급")
+public record TokenResponse(
         @Schema(description = "방 고유 ID", example = "rm-abc123def456")
         String roomId,
 
@@ -19,6 +20,9 @@ public record JoinRoomResponse(
         String serverUrl,
 
         @Schema(description = "LiveKit 접속 토큰", example = "eyJhbGciOiJIUzI1...")
-        String token
+        String token,
+
+        @Schema(description = "방 생성 시간")
+        LocalDateTime createdAt
 ) {
 }
