@@ -21,9 +21,11 @@ import {
   BotMessageSquare,
 } from 'lucide-react';
 import { useRecording } from '../../hooks/meeting/useRecording';
+import { useLeaveMeeting } from '../../hooks/meeting/useLeaveMeeting';
 import { RoomEvent } from 'livekit-client';
 import { useMeetingStore } from '../../store/useMeetingStore';
 import { useToast } from '../../hooks/common/useToast';
+import LeaveMeetingModal from './LeaveMeetingModal';
 
 interface HostControlBarProps {
   captionsOn: boolean;
@@ -42,6 +44,8 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  // 회의 나가기 모달 상태관리
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
   // 툴팁 상태 관리
   const [showSummaryTooltip, setShowSummaryTooltip] = useState(false);
 
@@ -55,6 +59,8 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
 
   // 녹화 관련 훅
   const { isRecording, loading, start, stop } = useRecording();
+  // 방 나가기 관련 훅
+  const { leave } = useLeaveMeeting();
 
   // 초기 상태 동기화
   useEffect(() => {
@@ -169,13 +175,34 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
   const navigate = useNavigate();
   const clear = useMeetingStore((s) => s.clear);
 
-  const handleLeave = async () => {
-    await livekitOnClick?.();
+  const handleLeaveClick = () => {
+    setShowLeaveModal(true);
+  };
+
+  const handleLeaveConfirm = async () => {
     try {
-      if (isRecording && storedRoomId) await stop({ roomId: storedRoomId });
-    } catch {}
+      // 백엔드 API 호출
+      if (storedRoomId) {
+        await leave({ roomId: storedRoomId });
+      }
+      // 녹화 중이면 중지
+      if (isRecording && storedRoomId) {
+        try {
+          await stop({ roomId: storedRoomId });
+        } catch {}
+      }
+      // LiveKit 연결 종료
+      await livekitOnClick?.();
+    } catch (e: any) {
+      showError(e?.message ?? '방 나가기 중 오류가 발생했습니다.');
+      return;
+    }
     clear();
     navigate('/home');
+  };
+
+  const handleLeaveCancel = () => {
+    setShowLeaveModal(false);
   };
 
   return (
@@ -365,7 +392,7 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
             {/* 회의 화면 종료 버튼*/}
             <button
               {...disconnectProps}
-              onClick={handleLeave}
+              onClick={handleLeaveClick}
               className='flex h-9 w-9 items-center justify-center rounded-full bg-red-600 transition-colors hover:bg-red-700 md:h-10 md:w-10'
             >
               <X className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
@@ -444,6 +471,12 @@ function HostControlBar({ captionsOn, onToggleCaptions }: HostControlBarProps) {
           </div>
         </div>
       </div>
+      {/* 회의 나가기 확인 모달 */}
+      <LeaveMeetingModal
+        isOpen={showLeaveModal}
+        onClose={handleLeaveCancel}
+        onConfirm={handleLeaveConfirm}
+      />
     </div>
   );
 }

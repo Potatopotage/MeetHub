@@ -1,5 +1,11 @@
 import { useEffect } from 'react';
-import { LiveKitRoom, RoomAudioRenderer } from '@livekit/components-react';
+import {
+  LiveKitRoom,
+  RoomAudioRenderer,
+  useRoomContext,
+} from '@livekit/components-react';
+import { useNavigate } from 'react-router-dom';
+import { RoomEvent } from 'livekit-client';
 import MeetingHeader from './MeetingHeader';
 import HostControlBar from './HostControlBar';
 import ParticipantControlBar from './ParticipantControlBar';
@@ -10,6 +16,8 @@ import { useCaptionsState } from '../../hooks/meeting/useCaptions';
 import { ChatBridgeProvider } from '../../hooks/meeting/useLivekitChatBridge';
 import { useMeetingSummaryStream } from '../../hooks/meeting/useMeetingSummaryStream';
 import { useLivekitCaptions } from '../../hooks/meeting/useLivekitCaptions';
+import { useMeetingStore } from '../../store/useMeetingStore';
+import { useToast } from '../../hooks/common/useToast';
 export interface MeetingRoomProps {
   serverUrl: string;
   token: string;
@@ -38,6 +46,32 @@ function SummaryStreamBridge({ enabled }: { enabled: boolean }) {
   return null;
 }
 
+// 방 삭제 시 참가자에게 알림 및 리다이렉트 처리
+function RoomDisconnectHandler() {
+  const room = useRoomContext();
+  const navigate = useNavigate();
+  const clear = useMeetingStore((s) => s.clear);
+  const { showError } = useToast();
+
+  useEffect(() => {
+    if (!room) return;
+
+    const handleDisconnect = () => {
+      showError('회의가 종료되었습니다.');
+      clear();
+      navigate('/home');
+    };
+
+    room.on(RoomEvent.Disconnected, handleDisconnect);
+
+    return () => {
+      room.off(RoomEvent.Disconnected, handleDisconnect);
+    };
+  }, [room, navigate, clear, showError]);
+
+  return null;
+}
+
 const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
   const { enabled: captionsOn, toggle: toggleCaptions } =
     useCaptionsState(false);
@@ -58,6 +92,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
     >
       <ChatBridgeProvider>
         <SummaryStreamBridge enabled={true} />
+        <RoomDisconnectHandler />
         <div className='relative flex h-screen flex-col bg-gray-800'>
           <Sidebar />
           <div className='relative z-10 flex-shrink-0'>

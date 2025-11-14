@@ -65,3 +65,8 @@ export interface StopRecordingResponse {
   content?: string;
   errorCode?: string;
 }
+
+// 방 나가기 요청
+export interface LeaveMeetingRequest {
+  roomId: string;
+}
