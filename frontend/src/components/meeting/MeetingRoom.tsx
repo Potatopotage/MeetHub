@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   LiveKitRoom,
   RoomAudioRenderer,
@@ -12,10 +12,12 @@ import ParticipantControlBar from './ParticipantControlBar';
 import Sidebar from './Sidebar';
 import StageLayout from './StageLayout';
 import CaptionsOverlay from '../captions/CaptionsOverlay';
+import TutorialModal from './TutorialModal';
 import { useCaptionsState } from '../../hooks/meeting/useCaptions';
 import { ChatBridgeProvider } from '../../hooks/meeting/useLivekitChatBridge';
 import { useMeetingSummaryStream } from '../../hooks/meeting/useMeetingSummaryStream';
 import { useLivekitCaptions } from '../../hooks/meeting/useLivekitCaptions';
+import { useTutorialModal } from '../../hooks/meeting/useTutorials';
 import { useMeetingStore } from '../../store/useMeetingStore';
 import { useToast } from '../../hooks/common/useToast';
 export interface MeetingRoomProps {
@@ -76,6 +78,289 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
   const { enabled: captionsOn, toggle: toggleCaptions } =
     useCaptionsState(false);
 
+  const recordButtonRef = useRef<HTMLButtonElement>(null);
+  const summaryButtonRef = useRef<HTMLButtonElement>(null);
+  const screenShareButtonRef = useRef<HTMLButtonElement>(null);
+  const captionButtonRef = useRef<HTMLButtonElement>(null);
+  const participantButtonRef = useRef<HTMLButtonElement>(null);
+  const chattingButtonRef = useRef<HTMLButtonElement>(null);
+  const [highlightPositions, setHighlightPositions] = useState<{
+    record: DOMRect | null;
+    summary: DOMRect | null;
+    screen: DOMRect | null;
+    caption: DOMRect | null;
+    participant: DOMRect | null;
+    chatting: DOMRect | null;
+  }>({
+    record: null,
+    summary: null,
+    screen: null,
+    caption: null,
+    participant: null,
+    chatting: null,
+  });
+  useEffect(() => {
+    const updatePositions = () => {
+      setHighlightPositions({
+        record: recordButtonRef.current?.getBoundingClientRect() ?? null,
+        summary: summaryButtonRef.current?.getBoundingClientRect() ?? null,
+        screen: screenShareButtonRef.current?.getBoundingClientRect() ?? null,
+        caption: captionButtonRef.current?.getBoundingClientRect() ?? null,
+        participant:
+          participantButtonRef.current?.getBoundingClientRect() ?? null,
+        chatting: chattingButtonRef.current?.getBoundingClientRect() ?? null,
+      });
+    };
+
+    const timeoutId = setTimeout(updatePositions, 100);
+    window.addEventListener('resize', updatePositions);
+
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener('resize', updatePositions);
+    };
+  }, []);
+
+  const role: 'host' | 'guest' = isHost ? 'host' : 'guest';
+  const { open, completeTutorial, skipTutorial } = useTutorialModal(role);
+
+  const hostTutorialSteps: Array<{
+    title: string;
+    content: string;
+    highlightStyle: React.CSSProperties;
+  }> = [
+    {
+      title: '녹화',
+      content: '화면을 녹화해 회의록으로 만들 수 있습니다',
+      highlightStyle: {
+        position: 'absolute',
+        top: highlightPositions.record
+          ? highlightPositions.record.top + window.scrollY - 10
+          : 0,
+        left: highlightPositions.record
+          ? highlightPositions.record.left + window.scrollX - 10
+          : 0,
+        width: highlightPositions.record
+          ? highlightPositions.record.width + 20
+          : 0,
+        height: highlightPositions.record
+          ? highlightPositions.record.height + 20
+          : 0,
+        borderRadius: '5px',
+        border: '2px solid rgba(255, 255, 0,0.5)',
+        pointerEvents: 'none',
+      },
+    },
+    {
+      title: '화면 공유',
+      content: '화면을 공유해 회의를 진행하세요',
+      highlightStyle: {
+        position: 'absolute',
+        top: highlightPositions.screen
+          ? highlightPositions.screen.top + window.scrollY - 10
+          : 0,
+        left: highlightPositions.screen
+          ? highlightPositions.screen.left + window.scrollX - 10
+          : 0,
+        width: highlightPositions.screen
+          ? highlightPositions.screen.width + 20
+          : 0,
+        height: highlightPositions.screen
+          ? highlightPositions.screen.height + 20
+          : 0,
+        borderRadius: '5px',
+        border: '2px solid rgba(255, 255, 0,0.5)',
+        pointerEvents: 'none',
+      },
+    },
+    {
+      title: '자막',
+      content: '자막을 사용해 회의를 진행해 보세요',
+      highlightStyle: {
+        position: 'absolute',
+        top: highlightPositions.caption
+          ? highlightPositions.caption.top + window.scrollY - 10
+          : 0,
+        left: highlightPositions.caption
+          ? highlightPositions.caption.left + window.scrollX - 10
+          : 0,
+        width: highlightPositions.caption
+          ? highlightPositions.caption.width + 20
+          : 0,
+        height: highlightPositions.caption
+          ? highlightPositions.caption.height + 20
+          : 0,
+        borderRadius: '5px',
+        border: '2px solid rgba(255, 255, 0,0.5)',
+        pointerEvents: 'none',
+      },
+    },
+    {
+      title: '요약',
+      content: '잠시 놓쳤나요? 요약을 확인해 보세요',
+      highlightStyle: {
+        position: 'absolute',
+        top: highlightPositions.summary
+          ? highlightPositions.summary.top + window.scrollY - 10
+          : 0,
+        left: highlightPositions.summary
+          ? highlightPositions.summary.left + window.scrollX - 10
+          : 0,
+        width: highlightPositions.summary
+          ? highlightPositions.summary.width + 20
+          : 0,
+        height: highlightPositions.summary
+          ? highlightPositions.summary.height + 20
+          : 0,
+        borderRadius: '5px',
+        border: '2px solid rgba(255, 255, 0,0.5)',
+        pointerEvents: 'none',
+      },
+    },
+    {
+      title: '참가자',
+      content: '회의 참가자 목록을 확인해 보세요',
+      highlightStyle: {
+        position: 'absolute',
+        top: highlightPositions.participant
+          ? highlightPositions.participant.top + window.scrollY - 10
+          : 0,
+        left: highlightPositions.participant
+          ? highlightPositions.participant.left + window.scrollX - 10
+          : 0,
+        width: highlightPositions.participant
+          ? highlightPositions.participant.width + 20
+          : 0,
+        height: highlightPositions.participant
+          ? highlightPositions.participant.height + 20
+          : 0,
+        borderRadius: '5px',
+        border: '2px solid rgba(255, 255, 0,0.5)',
+        pointerEvents: 'none',
+      },
+    },
+    {
+      title: '채팅',
+      content: '참가자들과 채팅으로 소통할 수 있어요',
+      highlightStyle: {
+        position: 'absolute',
+        top: highlightPositions.chatting
+          ? highlightPositions.chatting.top + window.scrollY - 10
+          : 0,
+        left: highlightPositions.chatting
+          ? highlightPositions.chatting.left + window.scrollX - 10
+          : 0,
+        width: highlightPositions.chatting
+          ? highlightPositions.chatting.width + 20
+          : 0,
+        height: highlightPositions.chatting
+          ? highlightPositions.chatting.height + 20
+          : 0,
+        borderRadius: '5px',
+        border: '2px solid rgba(255, 255, 0,0.5)',
+        pointerEvents: 'none',
+      },
+    },
+  ];
+
+  const guestTutorialSteps: Array<{
+    title: string;
+    content: string;
+    highlightStyle: React.CSSProperties;
+  }> = [
+    {
+      title: '자막',
+      content: '자막을 사용해 회의를 진행해 보세요',
+      highlightStyle: {
+        position: 'absolute',
+        top: highlightPositions.caption
+          ? highlightPositions.caption.top + window.scrollY - 10
+          : 0,
+        left: highlightPositions.caption
+          ? highlightPositions.caption.left + window.scrollX - 10
+          : 0,
+        width: highlightPositions.caption
+          ? highlightPositions.caption.width + 20
+          : 0,
+        height: highlightPositions.caption
+          ? highlightPositions.caption.height + 20
+          : 0,
+        borderRadius: '5px',
+        border: '2px solid rgba(255, 255, 0,0.5)',
+        pointerEvents: 'none',
+      },
+    },
+    {
+      title: '요약',
+      content: '잠시 놓쳤나요? 요약을 확인해 보세요',
+      highlightStyle: {
+        position: 'absolute',
+        top: highlightPositions.summary
+          ? highlightPositions.summary.top + window.scrollY - 10
+          : 0,
+        left: highlightPositions.summary
+          ? highlightPositions.summary.left + window.scrollX - 10
+          : 0,
+        width: highlightPositions.summary
+          ? highlightPositions.summary.width + 20
+          : 0,
+        height: highlightPositions.summary
+          ? highlightPositions.summary.height + 20
+          : 0,
+        borderRadius: '5px',
+        border: '2px solid rgba(255, 255, 0,0.5)',
+        pointerEvents: 'none',
+      },
+    },
+    {
+      title: '참가자',
+      content: '회의 참가자 목록을 확인해 보세요',
+      highlightStyle: {
+        position: 'absolute',
+        top: highlightPositions.participant
+          ? highlightPositions.participant.top + window.scrollY - 10
+          : 0,
+        left: highlightPositions.participant
+          ? highlightPositions.participant.left + window.scrollX - 10
+          : 0,
+        width: highlightPositions.participant
+          ? highlightPositions.participant.width + 20
+          : 0,
+        height: highlightPositions.participant
+          ? highlightPositions.participant.height + 20
+          : 0,
+        borderRadius: '5px',
+        border: '2px solid rgba(255, 255, 0,0.5)',
+        pointerEvents: 'none',
+      },
+    },
+    {
+      title: '채팅',
+      content: '참가자들과 채팅으로 소통할 수 있어요',
+      highlightStyle: {
+        position: 'absolute',
+        top: highlightPositions.chatting
+          ? highlightPositions.chatting.top + window.scrollY - 10
+          : 0,
+        left: highlightPositions.chatting
+          ? highlightPositions.chatting.left + window.scrollX - 10
+          : 0,
+        width: highlightPositions.chatting
+          ? highlightPositions.chatting.width + 20
+          : 0,
+        height: highlightPositions.chatting
+          ? highlightPositions.chatting.height + 20
+          : 0,
+        borderRadius: '5px',
+        border: '2px solid rgba(255, 255, 0,0.5)',
+        pointerEvents: 'none',
+      },
+    },
+  ];
+
+  const tutorialSteps = isHost ? hostTutorialSteps : guestTutorialSteps;
+  const [stepIdx, setStepIdx] = useState(0);
+
   return (
     <LiveKitRoom
       serverUrl={serverUrl!}
@@ -90,6 +375,21 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
         stopLocalTrackOnUnpublish: true,
       }}
     >
+      {open && (
+        <TutorialModal
+          steps={tutorialSteps}
+          currentStep={stepIdx}
+          onPrev={() =>
+            stepIdx > 0 ? setStepIdx(stepIdx - 1) : completeTutorial()
+          }
+          onNext={() =>
+            stepIdx < tutorialSteps.length - 1
+              ? setStepIdx(stepIdx + 1)
+              : completeTutorial()
+          }
+          onSkip={skipTutorial}
+        />
+      )}
       <ChatBridgeProvider>
         <SummaryStreamBridge enabled={true} />
         <RoomDisconnectHandler />
@@ -111,11 +411,23 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
               <HostControlBar
                 captionsOn={captionsOn}
                 onToggleCaptions={toggleCaptions}
+                recordButtonRef={recordButtonRef}
+                summaryButtonRef={summaryButtonRef}
+                screenShareButtonRef={screenShareButtonRef}
+                captionButtonRef={captionButtonRef}
+                participantButtonRef={participantButtonRef}
+                chattingButtonRef={chattingButtonRef}
               />
             ) : (
               <ParticipantControlBar
                 captionsOn={captionsOn}
                 onToggleCaptions={toggleCaptions}
+                recordButtonRef={recordButtonRef}
+                summaryButtonRef={summaryButtonRef}
+                screenShareButtonRef={screenShareButtonRef}
+                captionButtonRef={captionButtonRef}
+                participantButtonRef={participantButtonRef}
+                chattingButtonRef={chattingButtonRef}
               />
             )}
           </div>
