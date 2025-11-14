@@ -5,8 +5,7 @@ import com.ssafy.meethub.common.exception.BusinessException;
 import com.ssafy.meethub.meeting.dto.request.CreateRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.JoinRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.LeaveRoomRequest;
-import com.ssafy.meethub.meeting.dto.response.CreateRoomResponse;
-import com.ssafy.meethub.meeting.dto.response.JoinRoomResponse;
+import com.ssafy.meethub.meeting.dto.response.TokenResponse;
 import com.ssafy.meethub.meeting.exception.MeetingErrorCode;
 import com.ssafy.meethub.meeting.model.RecordingStatus;
 import com.ssafy.meethub.meeting.model.RoomInfo;
@@ -18,11 +17,13 @@ import io.livekit.server.AccessToken;
 import io.livekit.server.AgentDispatchServiceClient;
 import io.livekit.server.RoomServiceClient;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import livekit.LivekitAgentDispatch.AgentDispatch;
+import livekit.LivekitModels.ParticipantInfo;
 import livekit.LivekitModels.Room;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,7 +52,7 @@ public class MeetingManager {
     @Value("${agent.name}")
     private String agentName;
 
-    public CreateRoomResponse createRoom(Long userId, CreateRoomRequest request) {
+    public TokenResponse createRoom(Long userId, CreateRoomRequest request) {
         User host = getUserById(userId);
         checkCooldown(userId);
         String roomId = generateUniqueRoomId();
@@ -63,28 +64,25 @@ public class MeetingManager {
         AccessToken hostToken = tokenGenerator.createHostToken(roomId, host);
         log.info("Room created - ID: {}, Display: '{}', Host: {}",
                 roomId, request.displayName(), host.getName());
-        return tokenGenerator.CreateTokenResponse(roomId, request.displayName(), host.getId(), hostToken);
+        return tokenGenerator.CreateTokenResponse(roomInfo, hostToken);
     }
 
-    public JoinRoomResponse joinRoom(Long userId, JoinRoomRequest request) {
+    public TokenResponse joinRoom(Long userId, JoinRoomRequest request) {
         User user = getUserById(userId);
         RoomInfo roomInfo = getRoomInfo(request.roomId());
         validatePassword(roomInfo, request.password());
         if (Objects.equals(userId, roomInfo.getHostId())) {
             AccessToken hostToken = tokenGenerator.createHostToken(request.roomId(), user);
-            return tokenGenerator.JoinTokenResponse(request.roomId(), roomInfo.getDisplayName(),
-                    roomInfo.getHostId(), hostToken);
+            tokenGenerator.CreateTokenResponse(roomInfo, hostToken);
         }
         AccessToken participantToken = tokenGenerator.createParticipantToken(request.roomId(), user);
-        return tokenGenerator.JoinTokenResponse(request.roomId(), roomInfo.getDisplayName(),
-                roomInfo.getHostId(), participantToken);
+        return tokenGenerator.CreateTokenResponse(roomInfo, participantToken);
     }
 
     public void leaveRoom(Long userId, LeaveRoomRequest request) {
         RoomInfo roomInfo = getRoomInfo(request.roomId());
         if (Objects.equals(roomInfo.getHostId(), userId)) {
-            deleteLiveKitRoom(request.roomId());
-            deleteRoomInfo(request.roomId());
+            removeAllParticipants(roomInfo.getRoomId());
         }
         log.info("User {} left room {}", userId, request.roomId());
     }
@@ -93,18 +91,19 @@ public class MeetingManager {
         redisObjectTemplate.delete(ROOM_INFO_PREFIX + roomId);
     }
 
-    private void deleteLiveKitRoom(String roomId) {
+    private void removeAllParticipants(String roomId) {
         try {
-            Response<Void> response = roomServiceClient.deleteRoom(roomId).execute();
-            if (!response.isSuccessful()) {
-                String errorBody = response.errorBody() != null ? response.errorBody().string() : "no body";
-                log.error("Failed to delete LiveKit room: HTTP {} - {}", response.code(), errorBody);
-                throw new BusinessException(MeetingErrorCode.ROOM_DELETION_FAILED);
+            Response<List<ParticipantInfo>> response = roomServiceClient.listParticipants(roomId).execute();
+            if (response.isSuccessful() && response.body() != null) {
+                for (livekit.LivekitModels.ParticipantInfo participant : response.body()) {
+                    if (participant.getIdentity().startsWith("agent")) {
+                        continue;
+                    }
+                    roomServiceClient.removeParticipant(roomId, participant.getIdentity()).execute();
+                }
             }
-            log.info("LiveKit room deleted successfully: {}", roomId);
         } catch (Exception e) {
-            log.error("Error deleting LiveKit room: {}", roomId, e);
-            throw new BusinessException(MeetingErrorCode.ROOM_DELETION_FAILED);
+            log.error("Failed to remove participants in room {}", roomId, e);
         }
     }
 

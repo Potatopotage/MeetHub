@@ -30,7 +30,7 @@ class MeetingAgent:
         config: AgentConfig
     ):
         self.room_id = room_id
-        self.host_id = host_id
+        # host_id는 현재 사용되지 않지만 시그니처 호환성을 위해 파라미터로 유지
         self.room = room
         self.config = config
         self.remaining = 0
@@ -40,7 +40,6 @@ class MeetingAgent:
         # Lock 추가
         self._recording_lock = asyncio.Lock()
         self._finalize_lock = asyncio.Lock()
-        self._time_lock = asyncio.Lock()
         self._summary_lock = asyncio.Lock()
         self._stt_lock = asyncio.Lock()
         self._speaker_locks: Dict[str, asyncio.Lock] = {}
@@ -77,8 +76,7 @@ class MeetingAgent:
         self.speech_buffers: Dict[str, SpeechBuffer] = {}
         
         # 5분 단위 요약
-        self.last_summary_time: Optional[float] = None
-        self.summary_task: Optional[asyncio.Task] = None
+        self.last_summary_time: float = 0.0
         
         # STT 스트림 관리
         self.active_stt_streams: Dict[str, asyncio.Task] = {}
@@ -89,31 +87,222 @@ class MeetingAgent:
         self.non_recording_time: float = time.time()
 
         self.agent_start_time: float = time.time()
-        
-        logger.info(f"✅ MeetingAgent initialized - Room: {room_id}, Host: {host_id}")
+
+        # 비동기 DB Write 큐
+        self.db_write_queue: asyncio.Queue = asyncio.Queue()
+        self.db_writer_task: Optional[asyncio.Task] = None
+
+        logger.info(f"✅ MeetingAgent initialized - Room: {room_id}")
     
     async def initialize(self):
         """초기화"""
         await self.db.connect()
         self.setup_event_listeners()
+
+        # DB Writer 워커 시작
+        self.db_writer_task = asyncio.create_task(self._db_writer_worker())
+        logger.info("✅ DB Writer worker started")
+
         logger.info("✅ MeetingAgent ready")
+
+    async def initialize_participant_count(self):
+        """방에 연결된 후 초기 참가자 수 카운팅"""
+        async with self._finalize_lock:
+            # remote_participants는 dict 형태 {identity: participant}
+            current_participants = len(self.room.remote_participants)
+            self.remaining = current_participants
+            logger.info(f"📊 Initial participant count: {self.remaining}")
+
+            # 각 참가자에 대해 로그 출력
+            for identity, participant in self.room.remote_participants.items():
+                logger.info(f"   - {participant.name or participant.identity} (kind: {participant.kind})")
+
+            # Agent 자신은 제외 (local_participant)
+            if self.room.local_participant:
+                logger.info(f"   - [Agent] {self.room.local_participant.identity} (local)")
+
+            logger.info(f"✅ Participant count initialized to {self.remaining}")
     
     async def cleanup(self):
-        """정리"""
-        # 모든 STT 스트림 종료
-        async with self._stt_lock:
-            identities = list(self.active_stt_streams.keys())
-        
-        for identity in identities:
-            await self._cleanup_stt_stream(identity)
-        
-        await self.db.close()
-        await self.http_client.aclose()
-        os.remove(f"./meeting_{self.room_id}.db")
-        os.remove(f"./meeting_{self.room_id}.db-shm")
-        os.remove(f"./meeting_{self.room_id}.db-wal")
-        logger.info("✅ MeetingAgent cleaned up")
-    
+        """
+        리소스 정리 - 방 연결 종료 후 실행
+        각 단계는 독립적으로 실행되며, 하나가 실패해도 다음 단계를 계속 진행
+        """
+        logger.info("🧹 Starting cleanup process...")
+        cleanup_errors = []
+
+        # 1. 남아있는 Egress 정리 (최우선)
+        try:
+            logger.info("   [1/6] Cleaning up remaining Egress instances...")
+            active_egress_count = 0
+
+            for segment in self.recording_segments:
+                if segment.egress_id and not segment.end_timestamp:
+                    active_egress_count += 1
+                    logger.info(f"   Found active Egress: {segment.egress_id} (Segment #{segment.segment_number})")
+
+                    try:
+                        await self._stop_egress_with_retry(segment.egress_id, max_retries=3)
+                        segment.end_timestamp = time.time()
+                        logger.info(f"   ✅ Stopped Egress: {segment.egress_id}")
+                    except Exception as e:
+                        logger.error(f"   ❌ Failed to stop Egress {segment.egress_id}: {e}")
+                        cleanup_errors.append(f"Egress {segment.egress_id}: {e}")
+
+            if active_egress_count == 0:
+                logger.info("   No active Egress instances found")
+            else:
+                logger.info(f"   ✅ Processed {active_egress_count} Egress instance(s)")
+        except Exception as e:
+            logger.error(f"   ❌ Error during Egress cleanup: {e}")
+            cleanup_errors.append(f"Egress cleanup: {e}")
+
+        # 2. 모든 STT 스트림 종료
+        try:
+            logger.info("   [2/6] Cleaning up STT streams...")
+            async with self._stt_lock:
+                identities = list(self.active_stt_streams.keys())
+
+            logger.info(f"   Found {len(identities)} active STT streams to cleanup")
+
+            for identity in identities:
+                try:
+                    await self._cleanup_stt_stream(identity)
+                except Exception as e:
+                    logger.error(f"   ❌ Failed to cleanup STT stream for {identity}: {e}")
+                    cleanup_errors.append(f"STT cleanup for {identity}: {e}")
+
+            logger.info("   ✅ STT streams cleanup completed")
+        except Exception as e:
+            logger.error(f"   ❌ Error during STT streams cleanup: {e}")
+            cleanup_errors.append(f"STT streams: {e}")
+
+
+        # 0. DB Writer 워커 종료 (가장 먼저)
+        try:
+            logger.info("   [0/6] Stopping DB Writer worker...")
+            if self.db_writer_task:
+                # 큐에 남은 작업 처리 대기
+                await self.db_write_queue.join()
+                # 종료 신호 전송
+                await self.db_write_queue.put(None)
+                # 워커 종료 대기 (최대 5초)
+                try:
+                    await asyncio.wait_for(self.db_writer_task, timeout=5.0)
+                    logger.info("   ✅ DB Writer worker stopped gracefully")
+                except asyncio.TimeoutError:
+                    logger.warning("   ⚠️  DB Writer worker timeout, cancelling...")
+                    self.db_writer_task.cancel()
+                    try:
+                        await self.db_writer_task
+                    except asyncio.CancelledError:
+                        pass
+                    logger.info("   ✅ DB Writer worker cancelled")
+            else:
+                logger.info("   No DB Writer worker to stop")
+        except Exception as e:
+            logger.error(f"   ❌ Error stopping DB Writer worker: {e}")
+            cleanup_errors.append(f"DB Writer worker: {e}")
+
+        # 3. 데이터베이스 연결 종료 (논블로킹)
+        try:
+            logger.info("   [3/6] Closing database connection...")
+            # close()는 백그라운드에서 실행되므로 즉시 리턴
+            await self.db.close()
+            logger.info("   ✅ Database close initiated")
+        except Exception as e:
+            logger.error(f"   ❌ Error closing database: {e}")
+            cleanup_errors.append(f"Database: {e}")
+
+        # 4. HTTP 클라이언트 종료
+        try:
+            logger.info("   [4/6] Closing HTTP client...")
+            await self.http_client.aclose()
+            logger.info("   ✅ HTTP client closed")
+        except Exception as e:
+            logger.error(f"   ❌ Error closing HTTP client: {e}")
+            cleanup_errors.append(f"HTTP client: {e}")
+
+        # 5. LiveKit API 클라이언트 종료
+        try:
+            logger.info("   [5/6] Closing LiveKit API client...")
+            await self.lkapi.aclose()
+            logger.info("   ✅ LiveKit API client closed")
+        except Exception as e:
+            logger.error(f"   ❌ Error closing LiveKit API: {e}")
+            cleanup_errors.append(f"LiveKit API: {e}")
+
+        # 6. 정리 결과 요약 
+        if cleanup_errors:
+            logger.warning(f"⚠️  Cleanup completed with {len(cleanup_errors)} error(s):")
+            for error in cleanup_errors:
+                logger.warning(f"   - {error}")
+        else:
+            logger.info("✅ MeetingAgent cleaned up successfully (no errors)")
+
+        logger.info("🧹 Cleanup process finished")
+
+    async def _db_writer_worker(self):
+        """DB Write 전용 워커 - 큐에서 작업을 가져와 순차 처리"""
+        logger.info("🔧 DB Writer worker started")
+        processed_count = 0
+
+        try:
+            while True:
+                # 큐에서 작업 가져오기
+                item = await self.db_write_queue.get()
+
+                # 종료 신호 체크
+                if item is None:
+                    logger.info(f"🛑 DB Writer received shutdown signal (processed {processed_count} items)")
+                    self.db_write_queue.task_done()
+                    break
+
+                # DB Write 처리
+                try:
+                    write_type = item.get("type")
+
+                    if write_type == "transcript":
+                        await self.db.add_transcript(
+                            room_id=item["room_id"],
+                            speaker_id=item["speaker_id"],
+                            speaker_name=item["speaker_name"],
+                            text=item["text"],
+                            start_time=item["start_time"],
+                            end_time=item["end_time"],
+                            recording_timestamp=item["recording_timestamp"],
+                            segment_number=item["segment_number"]
+                        )
+                        processed_count += 1
+                        logger.debug(f"💾 DB Write completed ({processed_count}): [{item['speaker_name']}] {item['text'][:30]}...")
+
+                    elif write_type == "summary_5min":
+                        await self.db.add_5min_summary(
+                            room_id=item["room_id"],
+                            summary=item["summary"]
+                        )
+                        processed_count += 1
+                        logger.debug(f"💾 DB Write completed ({processed_count}): 5min summary")
+
+                    else:
+                        logger.warning(f"⚠️  Unknown DB write type: {write_type}")
+
+                except Exception as e:
+                    logger.error(f"❌ DB Write error: {e}")
+                    # 에러가 발생해도 계속 진행 (큐의 다음 작업 처리)
+
+                finally:
+                    # 작업 완료 표시 (join을 위해 필수)
+                    self.db_write_queue.task_done()
+
+        except asyncio.CancelledError:
+            logger.info("🛑 DB Writer worker cancelled")
+            raise
+        except Exception as e:
+            logger.error(f"❌ DB Writer worker unexpected error: {e}")
+
+        logger.info(f"✅ DB Writer worker stopped (total processed: {processed_count})")
+
     async def wait_for_completion(self):
         await self._completion_event.wait()
 
@@ -242,17 +431,57 @@ class MeetingAgent:
         except Exception as e:
             logger.debug(f"Cleanup error for {identity}: {e}")
 
+    async def _stop_egress_with_retry(self, egress_id: str, max_retries: int = 3):
+        """
+        Egress 중지 - 재시도 로직 포함
+
+        Args:
+            egress_id: 중지할 Egress ID
+            max_retries: 최대 재시도 횟수 (기본값: 3)
+
+        Raises:
+            Exception: 모든 재시도 실패 시
+        """
+        last_error = None
+
+        for attempt in range(max_retries):
+            try:
+                logger.debug(f"   Stopping Egress {egress_id} (attempt {attempt + 1}/{max_retries})...")
+                request = egress_protocol.StopEgressRequest(egress_id=egress_id)
+                await self.lkapi.egress.stop_egress(request)
+                logger.debug(f"   ✅ Egress {egress_id} stopped successfully on attempt {attempt + 1}")
+                return  # 성공
+
+            except api.APIException as e:
+                last_error = e
+                logger.warning(f"   ⚠️ Attempt {attempt + 1}/{max_retries} failed: {e}")
+
+                # 마지막 시도가 아니면 대기 후 재시도
+                if attempt < max_retries - 1:
+                    wait_time = 1 * (attempt + 1)  # 1초, 2초, 3초...
+                    logger.debug(f"   Waiting {wait_time}s before retry...")
+                    await asyncio.sleep(wait_time)
+
+            except Exception as e:
+                last_error = e
+                logger.warning(f"   ⚠️ Unexpected error on attempt {attempt + 1}/{max_retries}: {e}")
+
+                if attempt < max_retries - 1:
+                    wait_time = 1 * (attempt + 1)
+                    await asyncio.sleep(wait_time)
+
+        # 모든 재시도 실패
+        error_msg = f"Failed to stop Egress {egress_id} after {max_retries} attempts: {last_error}"
+        logger.error(f"   ❌ {error_msg}")
+        raise Exception(error_msg)
+
     async def _handle_start_recording_command(self, segment_number: int, file_path: str):
-        """녹화 시작 명령 처리 (시간 계산 lock 보호)"""
-        async with self._time_lock:
-            self.non_recording_duration += time.time() - self.non_recording_time
+        """녹화 시작 명령 처리"""
         await self.start_recording(segment_number, file_path)
 
     async def _handle_stop_recording_command(self):
-        """녹화 중지 명령 처리 (시간 계산 lock 보호)"""
+        """녹화 중지 명령 처리"""
         await self.stop_recording()
-        async with self._time_lock:
-            self.non_recording_time = time.time()
 
     async def process_audio_track(
         self,
@@ -300,10 +529,6 @@ class MeetingAgent:
                     if not alternative or not alternative.text.strip():
                         continue
                     
-                    # 비녹화 시간 읽기
-                    async with self._time_lock:
-                        non_recording_duration = self.non_recording_duration
-                    
                     # 1. INTERIM TRANSCRIPT - 실시간 자막으로 즉시 전송
                     if event.type == agents.stt.SpeechEventType.INTERIM_TRANSCRIPT:
                         await self.send_realtime_caption({
@@ -312,15 +537,16 @@ class MeetingAgent:
                             "text": alternative.text,
                             "is_final": False
                         })
-                        
+
                         # 버퍼에 현재 문장 업데이트 (녹화 중일 때만)
                         if self.is_recording:
+                            # non_recording_duration 읽기 (float 읽기는 atomic)
                             await self.update_speech_buffer(
                                 speaker_id=participant.identity,
                                 speaker_name=participant.name or participant.identity,
                                 text=alternative.text,
-                                start_time=alternative.start_time + stt_start_time - non_recording_duration,
-                                end_time=alternative.end_time + stt_start_time - non_recording_duration,
+                                start_time=alternative.start_time + stt_start_time - self.non_recording_duration,
+                                end_time=alternative.end_time + stt_start_time - self.non_recording_duration,
                                 is_final=False
                             )
                     
@@ -334,15 +560,16 @@ class MeetingAgent:
                             "timestamp": self.get_recording_timestamp(time.time()) if self.is_recording else None,
                             "is_recording": self.is_recording
                         })
-                        
+
                         # 버퍼에 문장 확정 (녹화 중일 때만)
                         if self.is_recording:
+                            # non_recording_duration 읽기 (float 읽기는 atomic)
                             await self.update_speech_buffer(
                                 speaker_id=participant.identity,
                                 speaker_name=participant.name or participant.identity,
                                 text=alternative.text,
-                                start_time=alternative.start_time + stt_start_time - non_recording_duration,
-                                end_time=alternative.end_time + stt_start_time - non_recording_duration,
+                                start_time=alternative.start_time + stt_start_time - self.non_recording_duration,
+                                end_time=alternative.end_time + stt_start_time - self.non_recording_duration,
                                 is_final=True
                             )
                             
@@ -351,21 +578,25 @@ class MeetingAgent:
         except Exception as e:
             logger.error(f"❌ STT error for {participant.identity}: {e}")
         finally:
+
             if push_task and not push_task.done():
                 push_task.cancel()
-            
-            if push_task:
                 try:
-                    await push_task
-                except (asyncio.CancelledError, RuntimeError, Exception) as e:
-                    logger.debug(f"Push task cleanup: {type(e).__name__}")
+                    await asyncio.wait_for(push_task, timeout=1.0)
+                except (asyncio.CancelledError, asyncio.TimeoutError):
+                    pass
             
-            # 2. stt_stream 정리
             if stt_stream:
                 try:
                     await stt_stream.aclose()
-                except Exception as e:
-                    logger.debug(f"STT stream close error: {e}")
+                except Exception:
+                    pass
+            
+            if audio_stream:
+                try:
+                    await audio_stream.aclose()
+                except Exception:
+                    pass
             
             # 3. 딕셔너리 정리
             async with self._stt_lock:
@@ -414,45 +645,49 @@ class MeetingAgent:
                 buffer.update_current_sentence(text, start_time, end_time)
     
     async def _flush_speech_buffer_internal(self, speaker_id: str):
-        """내부용 - lock 없이 버퍼 플러시 (update_speech_buffer에서 호출)"""
+        """내부용 - lock 없이 버퍼 플러시 (update_speech_buffer에서 호출)
+
+        DB write는 큐로 전송하므로 블로킹되지 않음
+        """
         if speaker_id not in self.speech_buffers:
             return
-        
+
         buffer = self.speech_buffers[speaker_id]
-        
+
         if not buffer.sentences:
             return
-        
+
         # 버퍼의 모든 문장을 하나로 병합
         merged_text, start_time, end_time = buffer.get_merged_transcript()
-        
+
         # Recording timestamp 계산
         recording_timestamp = self.get_recording_timestamp(start_time)
-        
+
         # 현재 세그먼트 번호 가져오기
         segment_number = self.current_segment.segment_number if self.current_segment else 1
-        
-        # DB 저장
-        await self.db.add_transcript(
-            room_id=self.room_id,
-            speaker_id=buffer.speaker_id,
-            speaker_name=buffer.speaker_name,
-            text=merged_text,
-            start_time=start_time,
-            end_time=end_time,
-            recording_timestamp=recording_timestamp,
-            segment_number=segment_number
-        )
-        
+
+        # DB Write를 큐에 추가 (논블로킹)
+        await self.db_write_queue.put({
+            "type": "transcript",
+            "room_id": self.room_id,
+            "speaker_id": buffer.speaker_id,
+            "speaker_name": buffer.speaker_name,
+            "text": merged_text,
+            "start_time": start_time,
+            "end_time": end_time,
+            "recording_timestamp": recording_timestamp,
+            "segment_number": segment_number
+        })
+
         logger.info(
-            f"💾 Flushed buffer [{buffer.speaker_name}]: "
+            f"📦 Queued buffer [{buffer.speaker_name}]: "
             f"{len(buffer.sentences)} sentences, {end_time - start_time:.2f}s\n"
             f"   Text: {merged_text[:100]}..."
         )
-        
-        # 버퍼 비우기
+
+        # 버퍼 즉시 비우기 (DB write 완료를 기다리지 않음)
         buffer.clear()
-        
+
         # 5분 단위 요약 체크
         asyncio.create_task(self.check_and_summarize())
     
@@ -463,13 +698,19 @@ class MeetingAgent:
             await self._flush_speech_buffer_internal(speaker_id)
     
     async def flush_all_speech_buffers(self):
-        """모든 화자의 버퍼 플러시"""
+        """모든 화자의 버퍼 플러시 (병렬 처리)"""
         async with self._speaker_locks_lock:
             speaker_ids = list(self.speech_buffers.keys())
-    
-        # 각 화자를 순차적으로 플러시 (동시에 플러시하면 DB 부하)
-        for speaker_id in speaker_ids:
-            await self.flush_speech_buffer(speaker_id)
+
+        # DB write가 큐이므로 병렬 플러시 안전
+        if speaker_ids:
+            tasks = [self.flush_speech_buffer(sid) for sid in speaker_ids]
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+
+            # 예외 발생 확인 및 로깅
+            for idx, result in enumerate(results):
+                if isinstance(result, Exception):
+                    logger.error(f"❌ Error flushing buffer for {speaker_ids[idx]}: {result}")
     
     def get_recording_timestamp(self, current_timestamp: float) -> float:
         """현재 시간을 녹화 타임스탬프로 변환 (세그먼트 내 상대 시간)"""
@@ -518,11 +759,11 @@ class MeetingAgent:
 
             file_output = egress_protocol.SegmentedFileOutput(
                 s3=output_config,
-                filename_prefix=file_path + f"/segment_{segment_number:04d}",
+                filename_prefix=file_path + f"/segment_{int(segment_number):04d}",
                 playlist_name=f"playlist_{segment_number}.m3u8",
                 segment_duration=10
             )
-
+            
             # 2. Room Composite Egress 요청 객체 생성 (방 전체 녹화)
             egress_request = egress_protocol.RoomCompositeEgressRequest(
                 room_name=self.room_id,
@@ -531,7 +772,7 @@ class MeetingAgent:
                 preset=egress_protocol.EncodingOptionsPreset.H264_720P_30,
                 segment_outputs=[file_output]
             )
-
+            
             egress_response: Optional[api.EgressInfo] = None
             
             try:
@@ -543,7 +784,7 @@ class MeetingAgent:
                 
                 logger.info(f"✅ LiveKit Egress started. ID: {egress_id}")
 
-            except api.APIException as e:
+            except Exception as e:
                 logger.error(f"❌ Failed to start LiveKit Egress: {e}")
                 # 녹화 시작 실패 시 에이전트의 녹화 상태를 변경하지 않습니다.
                 return
@@ -558,9 +799,11 @@ class MeetingAgent:
             
             self.recording_segments.append(self.current_segment)
             self.is_recording = True
-        
-        # lock 밖에서 실행
-        async with self._time_lock:
+
+            # 비녹화 시간 누적 (recording_lock 안에서 수정)
+            self.non_recording_duration += time.time() - self.non_recording_time
+
+            # 요약 시작 시간 설정
             self.last_summary_time = time.time() - self.agent_start_time - self.non_recording_duration
         
         logger.info(
@@ -582,16 +825,15 @@ class MeetingAgent:
                 # 중지 시점에 egress_id를 사용하기 위해 current_segment 확인
                 egress_to_stop = self.current_segment.egress_id
 
-                # 2. LiveKit Egress 중지 API 호출
+                # LiveKit Egress 중지 API 호출 (재시도 로직 포함)
                 if egress_to_stop:
                     try:
-                        logger.info(f"📤 Calling LiveKit API to stop Egress ID: {egress_to_stop}")
-                        # 중지 요청. LiveKit Webhook을 통해 최종 파일 경로를 받아야 합니다.
-                        request = egress_protocol.StopEgressRequest(egress_id=egress_to_stop)
-                        await self.lkapi.egress.stop_egress(request)
-                        logger.info(f"✅ LiveKit Egress ID {egress_to_stop} stop command sent.")
-                    except api.APIException as e:
-                        logger.error(f"❌ Failed to stop LiveKit Egress ID {egress_to_stop}: {e}")
+                        logger.info(f"📤 Stopping Egress ID: {egress_to_stop}")
+                        await self._stop_egress_with_retry(egress_to_stop, max_retries=3)
+                        logger.info(f"✅ Egress ID {egress_to_stop} stopped successfully")
+                    except Exception as e:
+                        logger.error(f"❌ Failed to stop Egress ID {egress_to_stop} after all retries: {e}")
+                        # Egress 중지 실패해도 녹화 상태는 변경
 
                 self.current_segment.end_timestamp = time.time()
                 duration = self.current_segment.end_timestamp - self.current_segment.start_timestamp
@@ -599,21 +841,28 @@ class MeetingAgent:
                     f"⏹️ Recording stopped - Segment #{self.current_segment.segment_number}, "
                     f"Duration: {duration:.2f}s, EgressID: {self.current_segment.egress_id}"
                 )
-            
+
             asyncio.create_task(self.generate_5min_summary())
             self.is_recording = False
             self.current_segment = None
+
+            # 비녹화 시작 시간 기록 (recording_lock 안에서 수정)
+            self.non_recording_time = time.time()
     
     async def check_and_summarize(self):
+        logger.info("check_and_summarize")
         """5분 경과 체크 및 요약 생성"""
         async with self._summary_lock:
-            if not self.is_recording or not self.last_summary_time:
+            logger.info("summary_lock acquire")
+            logger.info(f"is_recording:{self.is_recording}, last_summary_time:{self.last_summary_time}")
+            if not self.is_recording:
                 return
-            
-            async with self._time_lock:
-                current_time = time.time() - self.agent_start_time - self.non_recording_duration
-                elapsed = current_time - self.last_summary_time
-            
+
+            # 시간 계산 (float 읽기는 atomic)
+            current_time = time.time() - self.agent_start_time - self.non_recording_duration
+            elapsed = current_time - self.last_summary_time
+            logger.info(f"elapsed time: {elapsed}")
+
             if elapsed >= self.config.summary_interval:
                 logger.info("⏰ 5 minutes elapsed, generating summary...")
                 asyncio.create_task(self.generate_5min_summary())
@@ -621,15 +870,12 @@ class MeetingAgent:
     async def generate_5min_summary(self):
         """5분 단위 요약 생성"""
         async with self._summary_lock:
-            if not self.last_summary_time:
-                return
-            
             # 지난 5분간의 자막 조회
             transcripts = await self.db.get_transcripts_since(
                 room_id=self.room_id,
                 since_time=self.last_summary_time
             )
-            if (not transcripts or len(transcripts) < 3):
+            if (not transcripts or len(transcripts) < 5):
                 logger.info("No transcripts to summarize")
                 return
             
@@ -641,15 +887,17 @@ class MeetingAgent:
             
             # 요약 생성
             summary = await self.summarize_text(transcript_text, is_final=False)
-            
-            async with self._time_lock:
-                current_time = time.time() - self.agent_start_time - self.non_recording_duration
-            
-            await self.db.add_5min_summary(
-                room_id=self.room_id,
-                summary=summary
-            )
-            
+
+            # 현재 시간 계산 (float 읽기는 atomic)
+            current_time = time.time() - self.agent_start_time - self.non_recording_duration
+
+            # DB Write를 큐에 추가 (논블로킹)
+            await self.db_write_queue.put({
+                "type": "summary_5min",
+                "room_id": self.room_id,
+                "summary": summary
+            })
+
             self.last_summary_time = current_time
             
             # 프론트엔드로 전송
@@ -728,12 +976,23 @@ class MeetingAgent:
                 json=body
             )
 
-            logger.info(f'Response : {response.json()["choices"][0]["message"]["content"].strip()}')
-                
-            return response.json()["choices"][0]["message"]["content"].strip()
-            
+            # HTTP 에러 체크
+            response.raise_for_status()
+
+            result = response.json()
+            content = result["choices"][0]["message"]["content"].strip()
+            logger.info(f'Response : {content}')
+
+            return content
+
+        except httpx.HTTPStatusError as e:
+            logger.error(f"❌ HTTP error generating summary: {e.response.status_code} - {e.response.text}")
+            return '{"keyword": [],"content": "요약 내용 없음"}'
+        except (KeyError, IndexError) as e:
+            logger.error(f"❌ Error parsing LLM response: {e}")
+            return '{"keyword": [],"content": "요약 내용 없음"}'
         except Exception as e:
-            logger.error(f"❌ Error generating summary: {e}")
+            logger.error(f"❌ Error generating summary: {type(e).__name__}: {str(e)}")
             return '{"keyword": [],"content": "요약 내용 없음"}'
     
     async def create_master_playlist(self):
@@ -757,36 +1016,56 @@ class MeetingAgent:
             )
             
             # segment_1_00000.ts, segment_1_00001.ts, segment_2_00000.ts... 순서대로 정렬
-            ts_files = sorted([
+            playlists = sorted([
                 obj['Key']
                 for obj in response.get('Contents', [])
-                if obj['Key'].endswith('.ts')
+                if obj['Key'].endswith('.m3u8')
             ])
             
-            if not ts_files:
-                logger.warning("⚠️ No .ts files found for master playlist")
+            if not playlists:
+                logger.warning("⚠️ No .m3u8 files found for master playlist")
                 return None
             
-            logger.info(f"📹 Found {len(ts_files)} segment files")
+            logger.info(f"📹 Found {len(playlists)} playlist files")
             
-            # 2. 세그먼트 duration (녹화 시작 시 설정한 값)
-            segment_duration = 10.0
-            
-            # 3. 마스터 플레이리스트 내용 생성
+            # 2. 마스터 플레이리스트 내용 생성
             master_content = "#EXTM3U\n"
-            master_content += "#EXT-X-VERSION:3\n"
-            master_content += f"#EXT-X-TARGETDURATION:{int(segment_duration)}\n"
+            master_content += "#EXT-X-VERSION:4\n"
+            master_content += "#EXT-X-PLAYLIST-TYPE:VOD\n"
+            master_content += "#EXT-X-TARGETDURATION:10\n"
             master_content += "#EXT-X-MEDIA-SEQUENCE:0\n"
+
+            total_segments = 0
             
-            for ts_file in ts_files:
+            for j in range(len(playlists)):
+                playlist = playlists[j]
                 # 파일명만 추출 (같은 폴더 내 상대 경로)
-                filename = ts_file.split('/')[-1]
-                master_content += f"#EXTINF:{segment_duration:.3f},\n"
-                master_content += f"{filename}\n"
+                obj = s3.get_object(Bucket=bucket, Key=playlist)
+                content = obj['Body'].read().decode('utf-8')
+
+                lines = content.strip().split('\n')
+                i = 0
+                while i < len(lines):
+                    line = lines[i].strip()
+                    if line.startswith("#EXTINF:"):
+                        duration_str = line.split(':')[1].split(',')[0]
+                        duration = float(duration_str)
+
+                        if i+1 < len(lines):
+                            ts_filename = lines[i+1].strip()
+                            master_content += f"#EXTINF:{duration:.3f},\n{ts_filename}\n"
+                            total_segments += 1
+
+                        i += 2
+                    else:
+                        i += 1
+                
+                if j < len(playlists) - 1:
+                    master_content += "#EXT-X-DISCONTINUITY\n"
             
             master_content += "#EXT-X-ENDLIST\n"
             
-            # 4. S3에 마스터 플레이리스트 업로드
+            # 3. S3에 마스터 플레이리스트 업로드
             master_key = f"{prefix}playlist.m3u8"
             s3.put_object(
                 Bucket=bucket,
@@ -795,59 +1074,123 @@ class MeetingAgent:
                 ContentType='application/x-mpegURL'
             )
             
-            total_duration = len(ts_files) * segment_duration
-            
             logger.info(
                 f"✅ Master playlist created: {master_key}\n"
-                f"   Total segments: {len(ts_files)}\n"
-                f"   Total duration: ~{total_duration:.1f}s"
+                f"   Total segments: {total_segments}\n"
             )
             
         except Exception as e:
             logger.error(f"❌ Failed to create master playlist: {e}", exc_info=True)
-    
+
     async def finalize_meeting(self):
-        """회의 종료 처리"""
+        """
+        회의 종료 처리 - 모든 참가자가 나간 후 실행
+        각 단계는 독립적으로 실행되며, 하나가 실패해도 다음 단계를 계속 진행
+        """
         logger.info("🏁 Finalizing meeting...")
+        finalize_errors = []
 
-        await self.stop_recording()
+        # 1. 녹화 중지 (진행 중이라면) - 내부에서 버퍼 플러시 수행
+        was_recording = self.is_recording
+        try:
+            logger.info("   [1/7] Stopping recording...")
+            await self.stop_recording()
+            logger.info("   ✅ Recording stopped")
+        except Exception as e:
+            logger.error(f"   ❌ Error stopping recording: {e}")
+            finalize_errors.append(f"Stop recording: {e}")
+        
+        try:
+            logger.info("   [2/7] Generating master playlist...")
+            await self.create_master_playlist()
+            logger.info("   ✅ Complete generating")
+        except Exception as e:
+            logger.error(f"   ❌ Error generating master playlist: {e}")
 
-        # 마스터 플레이리스트 생성
-        await self.create_master_playlist()
-        
-        # 모든 버퍼 플러시
-        await self.flush_all_speech_buffers()
-
-        await self.generate_5min_summary()
-        
-        # 1. 최종 요약 생성
-        all_summaries = await self.db.get_all_5min_summaries(self.room_id)
-        
-        if all_summaries:
-            combined_summaries = "\n\n".join([
-                f"{s['summary']}"
-                for s in all_summaries
-            ])
-            final_summary = await self.summarize_text(combined_summaries, is_final=True)
+        # 3. 남은 버퍼 플러시 (녹화 중이 아니었다면)
+        if not was_recording:
+            try:
+                logger.info("   [3/7] Flushing remaining speech buffers...")
+                await self.flush_all_speech_buffers()
+                logger.info("   ✅ Remaining buffers flushed")
+            except Exception as e:
+                logger.error(f"   ❌ Error flushing buffers: {e}")
+                finalize_errors.append(f"Flush buffers: {e}")
         else:
-            # 5분 요약이 없으면 전체 자막으로 요약
-            all_transcripts = await self.db.get_all_transcripts(self.room_id)
-            if all_transcripts:
-                transcript_text = "\n".join([
-                    f"[{t['speaker_name']}] {t['text']}"
-                    for t in all_transcripts
+            logger.info("   [3/7] Buffers already flushed by stop_recording")
+
+        # 4. 마지막 5분 요약 생성
+        try:
+            logger.info("   [4/7] Generating final 5-minute summary...")
+            await self.generate_5min_summary()
+            logger.info("   ✅ Final 5-minute summary generated")
+        except Exception as e:
+            logger.error(f"   ❌ Error generating 5-minute summary: {e}")
+            finalize_errors.append(f"5-min summary: {e}")
+
+        # 5. 최종 요약 생성
+        final_summary = '{"keyword": [],"content": "요약 내용 없음"}'
+        try:
+            logger.info("   [5/7] Generating final summary from DB...")
+            all_summaries = await self.db.get_all_5min_summaries(self.room_id)
+
+            if all_summaries:
+                combined_summaries = "\n\n".join([
+                    f"{s['summary']}"
+                    for s in all_summaries
                 ])
-                final_summary = await self.summarize_text(transcript_text, is_final=True)
+                final_summary = await self.summarize_text(combined_summaries, is_final=True)
             else:
-                final_summary = '{"keyword": [],"content": "요약 내용 없음"}'
-        
-        logger.info("✅ Final summary generated")
-        logger.info(f"Final Summary : {final_summary}")
-        
-        # 2. Spring으로 데이터 전송
-        await self.send_to_spring(final_summary)
-        ## todo: 회의에서 스스로 나가기
-        logger.info("✅ Meeting finalized successfully")
+                # 5분 요약이 없으면 전체 자막으로 요약
+                all_transcripts = await self.db.get_all_transcripts(self.room_id)
+                if all_transcripts:
+                    transcript_text = "\n".join([
+                        f"[{t['speaker_name']}] {t['text']}"
+                        for t in all_transcripts
+                    ])
+                    final_summary = await self.summarize_text(transcript_text, is_final=True)
+
+            logger.info("   ✅ Final summary generated")
+            logger.info(f"   Summary: {final_summary[:100]}...")
+        except Exception as e:
+            logger.error(f"   ❌ Error generating final summary: {e}")
+            finalize_errors.append(f"Final summary: {e}")
+            # 기본값 유지
+
+        # 6. Spring으로 데이터 전송 (실패해도 계속 진행)
+        try:
+            logger.info("   [6/7] Sending data to Spring backend...")
+            # 녹화 세그먼트가 하나라도 있으면 전송
+            if self.recording_segments:
+                await self.send_to_spring(final_summary)
+                logger.info("   ✅ Data sent to Spring successfully")
+            else:
+                logger.info("   ⏭️  No recording segments, skipping Spring upload")
+        except Exception as e:
+            logger.error(f"   ❌ Error sending data to Spring: {e}")
+            finalize_errors.append(f"Send to Spring: {e}")
+            # 전송 실패해도 방은 나가야 함
+
+        # 7. 방 나가기 (반드시 실행)
+        try:
+            logger.info("   [7/7] Disconnecting from room...")
+            await self.room.disconnect()
+            logger.info("   ✅ Disconnected from room successfully")
+        except Exception as e:
+            logger.error(f"   ❌ Error disconnecting from room: {e}")
+            finalize_errors.append(f"Room disconnect: {e}")
+
+        # 7. 종료 결과 요약
+        if finalize_errors:
+            logger.warning(f"⚠️  Meeting finalized with {len(finalize_errors)} error(s):")
+            for error in finalize_errors:
+                logger.warning(f"   - {error}")
+        else:
+            logger.info("✅ Meeting finalized successfully (no errors)")
+
+        logger.info("🏁 Meeting finalization complete, starting cleanup...")
+
+        # Completion 이벤트 설정
         self._completion_event.set()
     
     async def send_to_spring(self, final_summary: str):

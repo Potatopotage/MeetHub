@@ -85,23 +85,57 @@ class MeetingDatabase:
         
     
     async def close(self):
-        """데이터베이스 연결 종료"""
-        errors = []
-        
-        if self.write_conn:
+        """데이터베이스 연결 종료 - 강제 종료 방식"""
+        logger.debug("Starting database close...")
+
+        # 연결 객체 참조만 저장하고 None으로 설정
+        write_conn = self.write_conn
+        read_conn = self.read_conn
+
+        self.write_conn = None
+        self.read_conn = None
+
+        # 백그라운드에서 정리 (블로킹하지 않음)
+        async def cleanup_in_background():
             try:
-                await self.write_conn.close()
+                if write_conn:
+                    try:
+                        # WAL 체크포인트 시도 (타임아웃)
+                        await asyncio.wait_for(
+                            write_conn.execute("PRAGMA wal_checkpoint(TRUNCATE)"),
+                            timeout=1.0
+                        )
+                        logger.debug("✅ WAL checkpoint completed")
+                    except asyncio.TimeoutError:
+                        logger.debug("WAL checkpoint timeout - skipping")
+                    except Exception as e:
+                        logger.debug(f"WAL checkpoint error: {e}")
+
+                    # 연결 종료 시도 (타임아웃)
+                    try:
+                        await asyncio.wait_for(write_conn.close(), timeout=1.0)
+                        logger.debug("✅ Write connection closed")
+                    except asyncio.TimeoutError:
+                        logger.debug("Write connection close timeout - forcing")
+                    except Exception as e:
+                        logger.debug(f"Write connection error: {e}")
+
+                if read_conn and read_conn != write_conn:
+                    try:
+                        await asyncio.wait_for(read_conn.close(), timeout=0.5)
+                        logger.debug("✅ Read connection closed")
+                    except Exception as e:
+                        logger.debug(f"Read connection error: {e}")
+
             except Exception as e:
-                errors.append(f"write_conn: {e}")
-        
-        if self.read_conn:
-            try:
-                await self.read_conn.close()
-            except Exception as e:
-                errors.append(f"read_conn: {e}")
-        
-        if errors:
-            logger.error(f"❌ DB close errors: {', '.join(errors)}")
+                logger.debug(f"Background cleanup error: {e}")
+
+        # 백그라운드 태스크 생성 (await 하지 않음 - fire and forget)
+        asyncio.create_task(cleanup_in_background())
+
+        # 즉시 리턴
+        logger.info("Database close initiated (cleanup in background)")
+        return
     
     @db_operation(DBOperation.WRITE)
     async def _create_tables(self):

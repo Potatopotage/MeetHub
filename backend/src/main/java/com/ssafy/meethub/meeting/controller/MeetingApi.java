@@ -6,8 +6,7 @@ import com.ssafy.meethub.meeting.dto.request.CreateRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.JoinRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.LeaveRoomRequest;
 import com.ssafy.meethub.meeting.dto.request.RecordingRequest;
-import com.ssafy.meethub.meeting.dto.response.CreateRoomResponse;
-import com.ssafy.meethub.meeting.dto.response.JoinRoomResponse;
+import com.ssafy.meethub.meeting.dto.response.TokenResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -33,7 +32,7 @@ public interface MeetingApi {
             )
     })
     @PostMapping
-    ResponseEntity<ApiResponse<CreateRoomResponse>> createRoom(
+    ResponseEntity<ApiResponse<TokenResponse>> createRoom(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody CreateRoomRequest request
     );
@@ -50,7 +49,7 @@ public interface MeetingApi {
             )
     })
     @PostMapping("/join")
-    ResponseEntity<ApiResponse<JoinRoomResponse>> joinRoom(
+    ResponseEntity<ApiResponse<TokenResponse>> joinRoom(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody JoinRoomRequest request
     );

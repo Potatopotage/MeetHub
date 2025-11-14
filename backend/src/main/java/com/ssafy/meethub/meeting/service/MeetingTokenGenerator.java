@@ -2,15 +2,14 @@ package com.ssafy.meethub.meeting.service;
 
 import com.ssafy.meethub.common.exception.BusinessException;
 import com.ssafy.meethub.meeting.config.LiveKitConfig;
-import com.ssafy.meethub.meeting.dto.response.CreateRoomResponse;
-import com.ssafy.meethub.meeting.dto.response.JoinRoomResponse;
+import com.ssafy.meethub.meeting.dto.response.TokenResponse;
 import com.ssafy.meethub.meeting.exception.MeetingErrorCode;
+import com.ssafy.meethub.meeting.model.RoomInfo;
 import com.ssafy.meethub.user.entity.User;
 import io.livekit.server.AccessToken;
 import io.livekit.server.RoomAdmin;
 import io.livekit.server.RoomJoin;
 import io.livekit.server.RoomName;
-import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
@@ -40,24 +39,14 @@ public class MeetingTokenGenerator {
         return participantToken;
     }
 
-    public CreateRoomResponse CreateTokenResponse(String roomId, String displayName, Long hostId, AccessToken token) {
-        return CreateRoomResponse.builder()
-                .roomId(roomId)
-                .displayName(displayName)
-                .hostId(hostId)
+    public TokenResponse CreateTokenResponse(RoomInfo roomInfo, AccessToken token) {
+        return TokenResponse.builder()
+                .roomId(roomInfo.getRoomId())
+                .displayName(roomInfo.getDisplayName())
+                .hostId(roomInfo.getHostId())
                 .token(token.toJwt())
                 .serverUrl(liveKitConfig.getLivekitUrl().replace("https://", "wss://"))
-                .createdAt(LocalDateTime.now())
-                .build();
-    }
-
-    public JoinRoomResponse JoinTokenResponse(String roomId, String displayName, Long hostId, AccessToken token) {
-        return JoinRoomResponse.builder()
-                .roomId(roomId)
-                .displayName(displayName)
-                .hostId(hostId)
-                .token(token.toJwt())
-                .serverUrl(liveKitConfig.getLivekitUrl().replace("https://", "wss://"))
+                .createdAt(roomInfo.getCreatedAt())
                 .build();
     }
 
