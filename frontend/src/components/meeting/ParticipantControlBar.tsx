@@ -9,7 +9,7 @@ import {
   Captions,
   CaptionsOff,
   Ellipsis,
-  SquareChartGantt,
+  BotMessageSquare,
   Share2,
   UsersRound,
   MessageSquareText,
@@ -33,6 +33,9 @@ function ParticipantControlBar({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // 툴팁 상태 관리
+  const [showSummaryTooltip, setShowSummaryTooltip] = useState(false);
 
   const navigate = useNavigate();
 
@@ -124,7 +127,7 @@ function ParticipantControlBar({
   const handleClick = async () => {
     await livekitOnClick?.();
     clear();
-    navigate('/');
+    navigate('/home');
   };
 
   return (
@@ -211,17 +214,6 @@ function ParticipantControlBar({
                     <Share2 className='h-4 w-4 flex-shrink-0' />
                     <span>회의 ID 복사</span>
                   </button>
-                  <button
-                    onClick={() => {
-                      setSidebarActiveItem('summary');
-                      setHideDefaultSidebar(true);
-                      setIsDropdownOpen(false);
-                    }}
-                    className='flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-white transition-colors hover:bg-gray-700'
-                  >
-                    <SquareChartGantt className='h-4 w-4 flex-shrink-0' />
-                    <span>회의 요약</span>
-                  </button>
                   {/* 모바일에서만 표시되는 참가자 버튼 */}
                   <button
                     onClick={() => {
@@ -271,6 +263,27 @@ function ParticipantControlBar({
 
           {/* 오른쪽 정렬 - 참가자, 채팅 버튼 (모바일에서 숨김) */}
           <div className='absolute right-2.5 hidden items-center gap-2 max-[425px]:hidden md:flex'>
+            {/* 요약 버튼 */}
+            <button
+              onClick={() => {
+                if (sidebarActiveItem === 'summary') {
+                  setSidebarActiveItem('');
+                  setHideDefaultSidebar(false);
+                } else {
+                  setSidebarActiveItem('summary');
+                  setHideDefaultSidebar(true);
+                }
+              }}
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-10 ${
+                sidebarActiveItem === 'summary'
+                  ? 'bg-base-color2-light'
+                  : 'bg-base-color2-light'
+              }`}
+              onMouseEnter={() => setShowSummaryTooltip(true)}
+              onMouseLeave={() => setShowSummaryTooltip(false)}
+            >
+              <BotMessageSquare className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
+            </button>
             {/* 참가자 버튼 */}
             <button
               onClick={() => {
@@ -310,6 +323,12 @@ function ParticipantControlBar({
             >
               <MessageSquareText className='h-4 w-4 text-white md:h-5 md:w-5' />
             </button>
+
+            {showSummaryTooltip && (
+              <div className="absolute left-[40%] top-[-0.75rem] z-10 w-48 -translate-x-full -translate-y-full transform rounded-lg bg-gray-800 p-2 text-xs text-white shadow-lg before:absolute before:left-1/2 before:top-full before:-translate-x-1/2 before:border-4 before:border-transparent before:border-t-gray-800 before:content-['']">
+                회의 내용을 5분마다 요약해줍니다.
+              </div>
+            )}
           </div>
         </div>
       </div>

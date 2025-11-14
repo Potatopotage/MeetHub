@@ -107,7 +107,7 @@ export const useSignUp = (): UseSignUpReturn => {
 
             showSuccess('회원가입이 완료되었습니다.');
 
-            navigate('/');
+            navigate('/home');
           } else {
             showSuccess('회원가입이 완료되었습니다.');
             navigate('/signin');

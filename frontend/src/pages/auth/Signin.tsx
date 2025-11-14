@@ -50,10 +50,7 @@ const SignIn = () => {
             required
           />
           <div className='pt-4'>
-            <Button
-              onClick={handleSignIn}
-              disabled={!isFormValid() || isLoading}
-            >
+            <Button type='submit' disabled={!isFormValid() || isLoading}>
               로그인
             </Button>
           </div>
@@ -63,7 +60,6 @@ const SignIn = () => {
               회원가입
             </Link>
           </p>
-
         </form>
       </section>
     </main>

@@ -98,7 +98,7 @@ const UserInfo = () => {
       setConfirmPasswordError('');
 
       // 홈화면으로 이동
-      navigate('/');
+      navigate('/home');
     } catch (err: any) {
       // 현재 비밀번호 불일치 에러 처리
       const errorCode = err.response?.data?.errorCode || '';
@@ -121,7 +121,7 @@ const UserInfo = () => {
   // 탈퇴 로직은 useWithdrawModal 훅에서 처리
   // 화면 컴포넌트 시작
   return (
-    <main className='grid bg-base-background min-h-screen w-full max-w-[100vw] place-items-center px-4 overflow-x-hidden overflow-y-hidden'>
+    <main className='grid min-h-screen w-full max-w-[100vw] place-items-center overflow-x-hidden overflow-y-hidden bg-base-background px-4'>
       <section className='mx-4 my-0 w-full max-w-lg overflow-hidden rounded-2xl bg-base-card p-6 shadow-2xl shadow-[0_35px_60px_rgba(30,106,245,0.35)]'>
         {/* 헤더 */}
         <header className='mb-8'>
@@ -131,7 +131,7 @@ const UserInfo = () => {
               className='absolute left-0 flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200 hover:bg-gray-100'
               aria-label='뒤로가기'
             >
-              <ChevronLeft className='h-6 w-6 text-meethub-blue' />
+              <ChevronLeft className='text-meethub-blue h-6 w-6' />
             </button>
             <h1 className='font-montserrat text-4xl font-extrabold tracking-tight text-primary-color'>
               MeetHub
@@ -274,16 +274,16 @@ const UserInfo = () => {
             </div>
 
             {/* 저장 버튼 */}
-             <div className='pt-3'>
+            <div className='pt-3'>
               <button
                 type='submit'
-                 className='w-full rounded-md bg-primary-color px-6 py-2.5 font-medium text-white shadow-md transition-colors duration-200 hover:bg-primary-color-hover focus:outline-none focus:ring-2 focus:ring-opacity-50'
+                className='w-full rounded-md bg-primary-color px-6 py-2.5 font-medium text-white shadow-md transition-colors duration-200 hover:bg-primary-color-hover focus:outline-none focus:ring-2 focus:ring-opacity-50'
               >
                 저장하기
               </button>
 
               {/* 탈퇴하기 링크 */}
-               <div className='mt-3 text-center'>
+              <div className='mt-3 text-center'>
                 <button
                   type='button'
                   onClick={openWithdrawModal}
@@ -311,7 +311,9 @@ const UserInfo = () => {
             </header>
             <div className='space-y-6'>
               <div className='rounded-2xl bg-base-surface p-6 text-center text-text-main'>
-                <p className='text-base font-semibold'>정말로 탈퇴하시겠습니까?</p>
+                <p className='text-base font-semibold'>
+                  정말로 탈퇴하시겠습니까?
+                </p>
                 <p className='mt-2 text-sm text-gray-500'>
                   탈퇴 후에는 모든 데이터가 삭제되며 복구가 불가능합니다.
                 </p>

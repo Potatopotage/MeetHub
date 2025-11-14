@@ -20,8 +20,8 @@ export default function SummaryPanel() {
   return (
     <div className='flex h-full flex-col space-y-3 overflow-y-auto'>
       {empty ? (
-        <div className='mt-6 rounded-lg border border-dashed border-gray-600 p-4 text-center text-sm text-gray-300'>
-          회의 요약이 여기에 표시됩니다.
+        <div className='mt-6 rounded-lg p-4 text-center text-sm text-gray-200'>
+          아직 진행된 회의가 없습니다.
         </div>
       ) : (
         <div className='space-y-3'>

@@ -130,7 +130,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           <div className='mt-4 space-y-1'>
             <button
               onClick={() => {
-                navigate('/');
+                navigate('/home');
                 onClose();
               }}
               className={`${isOpen ? 'flex' : 'hidden'} w-36 items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-40 hover:bg-primary-color/40 min-[769px]:flex`}

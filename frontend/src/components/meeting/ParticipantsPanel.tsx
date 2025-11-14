@@ -37,13 +37,13 @@ const ParticipantsPanel = () => {
   return (
     <div className='flex-1 space-y-4 overflow-y-auto'>
       <div>
-        <div className='text-main-text-color mb-3 flex items-center gap-2 text-sm font-semibold'>
-          <div className='h-4 w-1 rounded-full bg-[#D6EBFE]'></div>
+        <div className='text-main-text-color text-md mb-3 flex items-center gap-2 font-medium text-gray-100'>
+          <div className='h-5 w-1 rounded-full bg-blue-600'></div>
           발표자
         </div>
 
         <div className='bg-base-color1 flex items-center justify-between gap-3 rounded-lg p-3'>
-          <div className='text-main-text-color min-w-0 text-sm font-medium'>
+          <div className='text-main-text-color min-w-0 text-sm font-medium text-gray-100'>
             {host?.name}
           </div>
           <div className='flex items-center gap-2'>
@@ -62,8 +62,8 @@ const ParticipantsPanel = () => {
       </div>
 
       <div>
-        <div className='text-main-text-color mb-3 flex items-center gap-2 text-sm font-semibold'>
-          <div className='h-4 w-1 rounded-full bg-[#D6EBFE]'></div>
+        <div className='text-main-text-color text-md mb-3 flex items-center gap-2 font-medium text-gray-100'>
+          <div className='h-5 w-1 rounded-full bg-blue-600'></div>
           참가자
         </div>
 
@@ -76,7 +76,7 @@ const ParticipantsPanel = () => {
                 key={p.sid}
                 className='bg-base-color1 flex items-center justify-between gap-3 rounded-lg p-3'
               >
-                <div className='text-main-text-color min-w-0 text-sm font-medium'>
+                <div className='text-main-text-color min-w-0 text-sm font-medium text-gray-100'>
                   {p.name ?? p.identity}
                 </div>
                 <div className='flex items-center gap-2'>

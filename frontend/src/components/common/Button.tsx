@@ -5,6 +5,7 @@ interface ButtonProps {
   onClick?: () => void;
   disabled?: boolean;
   backgroundColor?: string;
+  type?: 'button' | 'submit' | 'reset';
 }
 
 const Button = ({
@@ -12,9 +13,11 @@ const Button = ({
   onClick,
   disabled = false,
   backgroundColor = '#4F46E5',
+  type = 'button',
 }: ButtonProps) => {
   return (
     <button
+      type={type}
       onClick={onClick}
       disabled={disabled}
       style={
@@ -22,7 +25,7 @@ const Button = ({
           backgroundColor: disabled ? '#9CA3AF' : backgroundColor,
         } as React.CSSProperties
       }
-      className={`text-text-base-card block w-full rounded-md px-6 py-3 font-medium shadow-md focus:outline-none focus:ring-2 focus:ring-opacity-50 disabled:cursor-not-allowed`.trim()}
+      className={`block w-full rounded-md px-6 py-3 font-medium text-text-base-card shadow-md focus:outline-none focus:ring-2 focus:ring-opacity-50 disabled:cursor-not-allowed`.trim()}
     >
       {children}
     </button>
