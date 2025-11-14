@@ -1,30 +1,42 @@
 import { useTyping } from '../../hooks/landing/useTyping';
+import { useNavigate } from 'react-router-dom';
 
 function Visitwebsite() {
-    const fullText = "회의에만 집중할 수 있도록,";
-    const displayText = useTyping({ 
-        text: fullText,
-        speed: 100 
-    });
-    
-    const isTypingComplete = displayText.length === fullText.length;
+  const fullText = '회의에만 집중할 수 있도록,';
+  const navigate = useNavigate();
+  const displayText = useTyping({
+    text: fullText,
+    speed: 100,
+  });
 
-    return (
-        <div className="flex flex-col items-center justify-center min-h-screen w-full bg-base-card">
-            <div className="flex flex-col items-center space-y-2 mb-8">
-                <p className="text-4xl font-bold text-black">
-                    {displayText}
-                    <span className="typing-cursor">|</span>
-                </p>
-                <p className={`text-2xl font-normal text-gray-600 fade-in-up ${isTypingComplete ? 'visible' : ''}`}>
-                    당신의 회의 메이트, <span className="text-4xl font-extrabold text-primary-color">meethub</span>
-                </p>
-            </div>
-            <button className={`bg-primary-color text-white px-16 py-3 rounded-full text-lg font-normal hover:bg-primary-color-hover transition-colors fade-in-up ${isTypingComplete ? 'visible' : ''}`}>
-                시작하기
-            </button>
-        </div>
-    )
+  const isTypingComplete = displayText.length === fullText.length;
+
+  return (
+    <div className='flex min-h-screen w-full flex-col items-center justify-center bg-base-card'>
+      <div className='mb-8 flex flex-col items-center space-y-2'>
+        <p className='text-4xl font-bold text-black'>
+          {displayText}
+          <span className='typing-cursor'>|</span>
+        </p>
+        <p
+          className={`fade-in-up text-2xl font-normal text-gray-600 ${isTypingComplete ? 'visible' : ''}`}
+        >
+          당신의 회의 메이트,{' '}
+          <span className='text-4xl font-extrabold text-primary-color'>
+            meethub
+          </span>
+        </p>
+      </div>
+      <button
+        onClick={() => {
+          navigate('/signin');
+        }}
+        className={`fade-in-up rounded-full bg-primary-color px-16 py-3 text-lg font-normal text-white transition-colors hover:bg-primary-color-hover ${isTypingComplete ? 'visible' : ''}`}
+      >
+        시작하기
+      </button>
+    </div>
+  );
 }
 
 export default Visitwebsite;

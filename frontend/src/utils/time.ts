@@ -29,3 +29,12 @@ export const FormattedDate = ({ dateString }: FormattedDateProps) => {
     day: '2-digit',
   });
 };
+
+// 채팅 시간 변환 함수
+export const formatTime = (timestamp: number) => {
+  return new Date(timestamp).toLocaleTimeString('ko-KR', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+};

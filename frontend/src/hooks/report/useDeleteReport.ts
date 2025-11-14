@@ -30,7 +30,7 @@ function useDeleteReport() {
 
         if (response.success) {
           addToast({ message: '리포트가 성공적으로 삭제되었습니다.' });
-          navigate('/');
+          navigate('/home');
           return true;
         } else {
           throw new Error(response.message || '리포트 삭제에 실패했습니다.');

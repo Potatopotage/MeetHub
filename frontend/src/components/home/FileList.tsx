@@ -329,7 +329,7 @@ function FileList() {
             <Loader2 className='h-8 w-8 animate-spin text-gray-400' />
           </div>
         ) : !rootFolder ? (
-          <div className='flex flex-col items-center justify-center rounded-lg bg-red-50/50 py-12 text-center text-red-500'>
+          <div className='flex flex-col items-center justify-center rounded-lg py-12 text-center text-red-500'>
             <p className='mt-3 text-lg font-semibold'>
               오류: 최상위 폴더를 찾을 수 없습니다.
             </p>

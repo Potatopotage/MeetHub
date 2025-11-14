@@ -18,13 +18,13 @@ function App() {
     <>
       <BrowserRouter>
         <Routes>
-          <Route path='/landing' element={<Landing />} />
+          <Route path='/' element={<Landing />} />
           {/* 홈 라우터 */}
-          <Route path='/' element={<Home />} />
+          <Route path='/home' element={<Home />} />
           {/* auth 관련 라우터 */}
           <Route path='/signin' element={<SignIn />} />
           <Route path='/signup' element={<SignUp />} />
-          <Route path='/userinfo' element={<UserInfo />}></Route>
+          <Route path='/userinfo' element={<UserInfo />} />
           {/* meeting 페이지 라우터 */}
           <Route path='/meeting' element={<Meeting />} />
           {/* 회의 리포트 라우터 */}

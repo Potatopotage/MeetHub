@@ -6,9 +6,9 @@ function MeetingHeader() {
   // const currentTime = useHeaderTime();
 
   return (
-    <div className='flex h-11 items-center justify-between bg-base-color2-light px-2 text-white md:px-4'>
+    <div className='bg-base-color2-light flex h-11 items-center justify-between px-2 text-white md:px-4'>
       {/* Left side - Title and Logo */}
-      <div className='flex items-center space-x-2 md:space-x-4'>
+      <div className='flex items-center space-x-2 p-2 md:space-x-4'>
         <h1 className='text-sm font-semibold md:text-lg'>
           {storedDisplayName}
         </h1>
