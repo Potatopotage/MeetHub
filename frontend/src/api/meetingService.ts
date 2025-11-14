@@ -10,6 +10,7 @@ import type {
   StartRecordingResponse,
   StopRecordingRequest,
   StopRecordingResponse,
+  LeaveMeetingRequest,
 } from '../types/meeting';
 
 // 회의 생성 API
@@ -51,6 +52,17 @@ export const stopRecording = async (
 ): Promise<ApiResponse<StopRecordingResponse>> => {
   const response = await apiClient.post<ApiResponse<StopRecordingResponse>>(
     '/meetings/recording/stop',
+    data
+  );
+  return response.data;
+};
+
+// 방 나가기 API
+export const leaveMeeting = async (
+  data: LeaveMeetingRequest
+): Promise<ApiResponse<void>> => {
+  const response = await apiClient.post<ApiResponse<void>>(
+    '/meetings/leave',
     data
   );
   return response.data;

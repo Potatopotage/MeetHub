@@ -3,4 +3,6 @@ export interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
   headerHeight?: number;
+  overlayMode?: boolean;
+  onToggle?: () => void;
 }

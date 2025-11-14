@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useMeetingStore } from '../../store/useMeetingStore';
 import { useToast } from '../../hooks/common/useToast';
+import { useLeaveMeeting } from '../../hooks/meeting/useLeaveMeeting';
+import LeaveMeetingModal from './LeaveMeetingModal';
 
 interface ParticipantControlBarProps {
   captionsOn: boolean;
@@ -33,6 +35,8 @@ function ParticipantControlBar({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  // 회의 나가기 모달 상태관리
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
 
   // 툴팁 상태 관리
   const [showSummaryTooltip, setShowSummaryTooltip] = useState(false);
@@ -96,7 +100,9 @@ function ParticipantControlBar({
   const setSidebarActiveItem = useMeetingStore((s) => s.setSidebarActiveItem);
   const setHideDefaultSidebar = useMeetingStore((s) => s.setHideDefaultSidebar);
   const sidebarActiveItem = useMeetingStore((s) => s.sidebarActiveItem);
-  const { showSuccess } = useToast();
+  const { showSuccess, showError } = useToast();
+  // 방 나가기 관련 훅
+  const { leave } = useLeaveMeeting();
 
   const {
     onClick: livekitOnClick,
@@ -124,10 +130,28 @@ function ParticipantControlBar({
     }
   }, [isDropdownOpen]);
 
-  const handleClick = async () => {
-    await livekitOnClick?.();
+  const handleLeaveClick = () => {
+    setShowLeaveModal(true);
+  };
+
+  const handleLeaveConfirm = async () => {
+    try {
+      // 백엔드 API 호출
+      if (storedRoomId) {
+        await leave({ roomId: storedRoomId });
+      }
+      // LiveKit 연결 종료
+      await livekitOnClick?.();
+    } catch (e: any) {
+      showError(e?.message ?? '방 나가기 중 오류가 발생했습니다.');
+      return;
+    }
     clear();
     navigate('/home');
+  };
+
+  const handleLeaveCancel = () => {
+    setShowLeaveModal(false);
   };
 
   return (
@@ -254,7 +278,7 @@ function ParticipantControlBar({
             {/* 회의 화면 종료 버튼*/}
             <button
               {...disconnectProps}
-              onClick={handleClick}
+              onClick={handleLeaveClick}
               className='flex h-9 w-9 items-center justify-center rounded-full bg-red-600 transition-colors hover:bg-red-700 md:h-10 md:w-10'
             >
               <X className='h-4 w-4 flex-shrink-0 text-white md:h-5 md:w-5' />
@@ -332,6 +356,12 @@ function ParticipantControlBar({
           </div>
         </div>
       </div>
+      {/* 회의 나가기 확인 모달 */}
+      <LeaveMeetingModal
+        isOpen={showLeaveModal}
+        onClose={handleLeaveCancel}
+        onConfirm={handleLeaveConfirm}
+      />
     </div>
   );
 }
