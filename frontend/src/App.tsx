@@ -11,12 +11,14 @@ import UserInfo from './pages/UserInfo';
 import Report from './pages/Report';
 import Record from './pages/Record';
 import SharedReports from './pages/SharedReports';
+import Landing from './pages/Landing';
 
 function App() {
   return (
     <>
       <BrowserRouter>
         <Routes>
+          <Route path='/landing' element={<Landing />} />
           {/* 홈 라우터 */}
           <Route path='/' element={<Home />} />
           {/* auth 관련 라우터 */}
