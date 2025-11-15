@@ -63,6 +63,7 @@ public class SecurityConfig {
                 ).permitAll()
                 .requestMatchers(HttpMethod.GET, "/actuator/prometheus", "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/reports").permitAll()
+                .requestMatchers(HttpMethod.PUT, "/reports").permitAll()
                 .anyRequest()
                 .authenticated();
     }

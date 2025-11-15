@@ -5,12 +5,14 @@ import com.ssafy.meethub.common.response.PageResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import com.ssafy.meethub.report.dto.request.CommentRequest;
 import com.ssafy.meethub.report.dto.request.CommentSolveRequest;
+import com.ssafy.meethub.report.dto.request.CreateMockReportRequest;
 import com.ssafy.meethub.report.dto.request.CreateReportRequest;
 import com.ssafy.meethub.report.dto.request.ReportShareRequest;
 import com.ssafy.meethub.report.dto.request.UpdatePermissionRequest;
 import com.ssafy.meethub.report.dto.request.UpdateReportRequest;
 import com.ssafy.meethub.report.dto.request.UpdateScriptRequest;
 import com.ssafy.meethub.report.dto.response.CommentResponse;
+import com.ssafy.meethub.report.dto.response.CreateMockReportResponse;
 import com.ssafy.meethub.report.dto.response.ReportPermissionResponse;
 import com.ssafy.meethub.report.dto.response.ReportResponse;
 import com.ssafy.meethub.report.dto.response.ScriptResponse;
@@ -29,8 +31,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Tag(name = "회의록", description = "회의록 조회 및 관리 API")
 public interface ReportApi {
 
+    @Operation(summary = "임시 회의록 생성 API", description = "임시 회의록을 생성합니다.")
+    ResponseEntity<ApiResponse<CreateMockReportResponse>> createMockReport(
+            @Valid @RequestBody CreateMockReportRequest request);
+
     @Operation(summary = "회의록 생성 API", description = "회의록을 생성합니다.")
-    ResponseEntity<ApiResponse<Void>> createReport(
+    ResponseEntity<ApiResponse<Void>> completeReport(
             @Valid @RequestBody CreateReportRequest request);
 
     @Operation(summary = "회의록 상세 조회 API", description = "회의록을 상세 조회합니다.")

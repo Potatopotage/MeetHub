@@ -5,12 +5,14 @@ import com.ssafy.meethub.common.exception.BusinessException;
 import com.ssafy.meethub.meeting.model.RoomInfo;
 import com.ssafy.meethub.meeting.service.MeetingManager;
 import com.ssafy.meethub.meeting.service.MeetingService;
+import com.ssafy.meethub.report.dto.request.CreateMockReportRequest;
 import com.ssafy.meethub.report.dto.request.CreateReportRequest;
 import com.ssafy.meethub.report.dto.request.ReportShareRequest;
 import com.ssafy.meethub.report.dto.request.ScriptRequest;
 import com.ssafy.meethub.report.dto.request.UpdatePermissionRequest;
 import com.ssafy.meethub.report.dto.request.UpdateReportRequest;
 import com.ssafy.meethub.report.dto.request.UpdateScriptRequest;
+import com.ssafy.meethub.report.dto.response.CreateMockReportResponse;
 import com.ssafy.meethub.report.dto.response.ReportPermissionResponse;
 import com.ssafy.meethub.report.dto.response.ReportResponse;
 import com.ssafy.meethub.report.dto.response.ScriptResponse;
@@ -57,14 +59,30 @@ public class ReportService {
 
 
     @Transactional
-    public void createReport(CreateReportRequest request) {
+    public CreateMockReportResponse createMockReport(CreateMockReportRequest request) {
         String roomKey = MeetingManager.ROOM_INFO_PREFIX + request.roomId();
         RoomInfo roomInfo = (RoomInfo) redisObjectTemplate.opsForValue().get(roomKey);
-        validateRoomAgent(roomInfo, request);
+        validateRoomAgent(roomInfo, request.roomId(), request.agentDispatchId());
 
         Folder rootFolder = filesystemService.getRootFolder(roomInfo.getHostId());
-        Report report = reportRepository.save(Report.of(request, roomInfo, rootFolder.getId()));
 
+        Report report = reportRepository.save(Report.createMock(roomInfo, rootFolder.getId()));
+
+        return CreateMockReportResponse.builder()
+                .reportId(report.getId())
+                .build();
+    }
+
+    @Transactional
+    public void completeReport(CreateReportRequest request) {
+        String roomKey = MeetingManager.ROOM_INFO_PREFIX + request.roomId();
+        RoomInfo roomInfo = (RoomInfo) redisObjectTemplate.opsForValue().get(roomKey);
+        validateRoomAgent(roomInfo, request.roomId(), request.agentDispatchId());
+
+        Report report = reportRepository.findByIdAndIsDeletedFalse(request.reportId())
+                .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_NOT_FOUND));
+
+        report.completeData(request);
         createScripts(report.getId(), request.scripts());
         meetingService.deleteRoom(roomInfo.getRoomId());
     }
@@ -83,8 +101,8 @@ public class ReportService {
                 .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_NOT_FOUND));
 
         Permission permission = reportPermissionService.getPermission(reportId, userId);
-
-        return ReportResponse.from(report, permission);
+        boolean isOwner = reportRepository.isOwner(reportId, userId);
+        return ReportResponse.of(report, permission, isOwner);
     }
 
     @Transactional
@@ -187,15 +205,15 @@ public class ReportService {
     }
 
 
-    private void validateRoomAgent(RoomInfo roomInfo, CreateReportRequest request) {
+    private void validateRoomAgent(RoomInfo roomInfo, String roomId, String agentDispatchId) {
         if (roomInfo == null) {
-            log.warn("Report creation failed - Room Not Found: roomId= {}", request.roomId());
+            log.warn("Report creation failed - Room Not Found: roomId= {}", roomId);
             throw new BusinessException(ReportErrorCode.ROOM_ACCESS_DENIED);
         }
 
-        if (!roomInfo.getAgentSid().equals(request.agentDispatchId())) {
+        if (!roomInfo.getAgentSid().equals(agentDispatchId)) {
             log.warn("Report creation failed - Not Room Agent: roomId= {}, hostAgentId= {}, requestAgentId= {}",
-                    roomInfo.getRoomId(), roomInfo.getAgentSid(), request.agentDispatchId());
+                    roomInfo.getRoomId(), roomInfo.getAgentSid(), agentDispatchId);
             throw new BusinessException(ReportErrorCode.ROOM_ACCESS_DENIED);
         }
     }

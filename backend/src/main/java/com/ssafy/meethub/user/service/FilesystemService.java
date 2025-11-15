@@ -6,6 +6,7 @@ import com.ssafy.meethub.report.entity.Report;
 import com.ssafy.meethub.report.exception.ReportErrorCode;
 import com.ssafy.meethub.report.repository.ReportRepository;
 import com.ssafy.meethub.report.repository.ReportShareRepository;
+import com.ssafy.meethub.report.service.ReportPermissionService;
 import com.ssafy.meethub.user.dto.response.FileResponse;
 import com.ssafy.meethub.user.dto.response.FolderPermissionResponse;
 import com.ssafy.meethub.user.dto.response.FolderResponse;
@@ -38,6 +39,7 @@ public class FilesystemService {
     private final UserRepository userRepository;
     private final FolderShareRepository folderShareRepository;
     private final ReportShareRepository reportShareRepository;
+    private final ReportPermissionService reportPermissionService;
 
     @Value("${app.max-folder-depth}")
     private Integer maxFolderDepth;
@@ -81,14 +83,39 @@ public class FilesystemService {
         User sharedUser = userRepository.findByEmailAndIsDeletedFalse(email)
                 .orElseThrow(() -> new BusinessException(UserErrorCode.NOT_FOUND_USER));
 
-        if (folderRepository.countDuplicatePermissionAncestor(folderId, sharedUser.getId(), permission.name()) > 0) {
-            throw new BusinessException(UserErrorCode.DUPLICATE_PERMISSION);
-        }
-
         removeUnnecessaryFolderShare(sharedUser.getId(), folderId, permission);
+
+        checkPermission(folderId, permission, sharedUser);
 
         folderShareRepository.save(
                 FolderShare.builder().userId(sharedUser.getId()).folderId(folderId).permission(permission).build());
+
+        List<Long> folderIds = folderRepository.findIdSubtreeById(folderId);
+        List<Long> reportIds = reportRepository.findIdsByFolderIds(folderIds);
+        reportIds.forEach(reportPermissionService::evictCacheForReport);
+    }
+
+    private void checkPermission(Long folderId, Permission permission, User sharedUser) {
+        if (permission == Permission.VIEWER) {
+            if (hasViewerPermission(folderId, sharedUser.getId()) ||
+                    hasEditorPermission(folderId, sharedUser.getId())) {
+                throw new BusinessException(UserErrorCode.DUPLICATE_PERMISSION);
+            }
+            return;
+        }
+        if (hasEditorPermission(folderId, sharedUser.getId())) {
+            throw new BusinessException(UserErrorCode.DUPLICATE_PERMISSION);
+        }
+    }
+
+    private boolean hasViewerPermission(Long folderId, Long userId) {
+        return folderRepository.countDuplicatePermissionAncestor(
+                folderId, userId, Permission.VIEWER.name()) > 0;
+    }
+
+    private boolean hasEditorPermission(Long folderId, Long userId) {
+        return folderRepository.countDuplicatePermissionAncestor(
+                folderId, userId, Permission.EDITOR.name()) > 0;
     }
 
     @Transactional(readOnly = true)
@@ -113,6 +140,10 @@ public class FilesystemService {
         }
 
         folderShareRepository.delete(directShare.get());
+
+        List<Long> folderIds = folderRepository.findIdSubtreeById(folderId);
+        List<Long> reportIds = reportRepository.findIdsByFolderIds(folderIds);
+        reportIds.forEach(reportPermissionService::evictCacheForReport);
     }
 
     @Transactional(readOnly = true)
@@ -184,10 +215,15 @@ public class FilesystemService {
         }
     }
 
-    public void removeUnnecessaryFolderShare(Long userId, Long folderId, Permission permission) {
+    private void removeUnnecessaryFolderShare(Long userId, Long folderId, Permission permission) {
         List<Long> folderShares = folderShareRepository.findByFolderSubtreeAndUserId(folderId, userId);
         folderShareRepository.findByFolderIdAndUserId(folderId, userId).ifPresent(folderShareRepository::delete);
-        folderShareRepository.bulkDeleteByIdInAndPermission(folderShares, permission.name());
+        if (permission == Permission.VIEWER) {
+            folderShareRepository.bulkDeleteByIdInAndPermission(folderShares, Permission.VIEWER.name());
+            return;
+        }
+        folderShareRepository.bulkDeleteByIdInAndPermission(folderShares, Permission.VIEWER.name());
+        folderShareRepository.bulkDeleteByIdInAndPermission(folderShares, Permission.EDITOR.name());
     }
 
     public void validateFolderRules(Long userId, Long parentId) {

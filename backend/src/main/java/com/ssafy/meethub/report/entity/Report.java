@@ -48,11 +48,11 @@ public class Report extends BaseEntity {
     @Column(nullable = false)
     private Long folderId;
 
-    public static Report of(CreateReportRequest request, RoomInfo roomInfo, Long folderId) {
+    public static Report createMock(RoomInfo roomInfo, Long folderId) {
         return Report.builder()
                 .name(createName(roomInfo.getDisplayName()))
-                .summary(request.summary())
-                .duration(request.duration())
+                .summary(Summary.builder().build())
+                .duration(0)
                 .videoPath(roomInfo.getVideoPath())
                 .folderId(folderId)
                 .build();
@@ -72,5 +72,10 @@ public class Report extends BaseEntity {
 
     public void updateFolderId(Long folderId) {
         this.folderId = folderId;
+    }
+
+    public void completeData(CreateReportRequest request) {
+        this.summary = request.summary();
+        this.duration = request.duration();
     }
 }
