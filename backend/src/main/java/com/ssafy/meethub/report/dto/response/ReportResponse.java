@@ -23,10 +23,12 @@ public record ReportResponse(
         Summary summary,
         @Schema(description = "조회한 사용자의 권한", requiredMode = RequiredMode.REQUIRED)
         Permission permission,
+        @Schema(description = "조회한 사용자가 회의록 생성자인지 여부", requiredMode = RequiredMode.REQUIRED)
+        Boolean isOwner,
         @Schema(description = "생성일자", requiredMode = RequiredMode.REQUIRED)
         LocalDateTime createdAt
 ) {
-    public static ReportResponse from(Report report, Permission permission) {
+    public static ReportResponse of(Report report, Permission permission, boolean isOwner) {
         return ReportResponse.builder()
                 .id(report.getId())
                 .name(report.getName())
@@ -34,6 +36,7 @@ public record ReportResponse(
                 .videoUrl(report.getVideoPath())
                 .summary(report.getSummary())
                 .permission(permission)
+                .isOwner(isOwner)
                 .createdAt(report.getCreatedAt())
                 .build();
     }

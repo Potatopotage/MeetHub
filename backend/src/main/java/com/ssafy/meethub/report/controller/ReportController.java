@@ -5,12 +5,14 @@ import com.ssafy.meethub.common.response.PageResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import com.ssafy.meethub.report.dto.request.CommentRequest;
 import com.ssafy.meethub.report.dto.request.CommentSolveRequest;
+import com.ssafy.meethub.report.dto.request.CreateMockReportRequest;
 import com.ssafy.meethub.report.dto.request.CreateReportRequest;
 import com.ssafy.meethub.report.dto.request.ReportShareRequest;
 import com.ssafy.meethub.report.dto.request.UpdatePermissionRequest;
 import com.ssafy.meethub.report.dto.request.UpdateReportRequest;
 import com.ssafy.meethub.report.dto.request.UpdateScriptRequest;
 import com.ssafy.meethub.report.dto.response.CommentResponse;
+import com.ssafy.meethub.report.dto.response.CreateMockReportResponse;
 import com.ssafy.meethub.report.dto.response.ReportPermissionResponse;
 import com.ssafy.meethub.report.dto.response.ReportResponse;
 import com.ssafy.meethub.report.dto.response.ScriptResponse;
@@ -44,9 +46,16 @@ public class ReportController implements ReportApi {
     private final CommentService commentService;
 
     @PostMapping
-    public ResponseEntity<ApiResponse<Void>> createReport(
+    public ResponseEntity<ApiResponse<CreateMockReportResponse>> createMockReport(
+            @Valid @RequestBody CreateMockReportRequest request) {
+        CreateMockReportResponse response = reportService.createMockReport(request);
+        return ResponseEntity.ok(ApiResponse.success("회의록 생성에 성공하였습니다.", response));
+    }
+
+    @PutMapping
+    public ResponseEntity<ApiResponse<Void>> completeReport(
             @Valid @RequestBody CreateReportRequest request) {
-        reportService.createReport(request);
+        reportService.completeReport(request);
         return ResponseEntity.ok(ApiResponse.success("회의록 생성에 성공하였습니다."));
     }
 

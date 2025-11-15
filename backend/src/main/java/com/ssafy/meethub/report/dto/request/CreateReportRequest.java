@@ -15,6 +15,9 @@ public record CreateReportRequest(
         @NotBlank(message = "에이전트 고유 ID를 입력해주세요")
         String agentDispatchId,
 
+        @NotNull(message = "에이전트 고유 ID를 입력해주세요")
+        Long reportId,
+
         @Valid
         @NotNull(message = "요약 내용을 입력해주세요")
         Summary summary,
