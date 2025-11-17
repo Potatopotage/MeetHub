@@ -76,8 +76,7 @@ def main():
     
     worker_options = WorkerOptions(
         entrypoint_fnc=entrypoint,
-        agent_name=config.agent_name,
-        load_threshold=0.7,
+        agent_name=config.agent_name
     )
     
     logger.info("=" * 60)
