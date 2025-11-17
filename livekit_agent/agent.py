@@ -56,7 +56,8 @@ class MeetingAgent:
         self.stt = deepgram.STT(
             model=config.stt_model,
             language=config.stt_language,
-            interim_results=True,   # 임시 결과 활성화
+            interim_results=True,
+            endpointing_ms=250
         )
         
         # HTTP 클라이언트
@@ -132,82 +133,9 @@ class MeetingAgent:
         logger.info("🧹 Starting cleanup process...")
         cleanup_errors = []
 
-        # 1. 남아있는 Egress 정리 (최우선)
+        # 1. 데이터베이스 연결 종료 (논블로킹)
         try:
-            logger.info("   [1/6] Cleaning up remaining Egress instances...")
-            active_egress_count = 0
-
-            for segment in self.recording_segments:
-                if segment.egress_id and not segment.end_timestamp:
-                    active_egress_count += 1
-                    logger.info(f"   Found active Egress: {segment.egress_id} (Segment #{segment.segment_number})")
-
-                    try:
-                        await self._stop_egress_with_retry(segment.egress_id, max_retries=3)
-                        segment.end_timestamp = time.time()
-                        logger.info(f"   ✅ Stopped Egress: {segment.egress_id}")
-                    except Exception as e:
-                        logger.error(f"   ❌ Failed to stop Egress {segment.egress_id}: {e}")
-                        cleanup_errors.append(f"Egress {segment.egress_id}: {e}")
-
-            if active_egress_count == 0:
-                logger.info("   No active Egress instances found")
-            else:
-                logger.info(f"   ✅ Processed {active_egress_count} Egress instance(s)")
-        except Exception as e:
-            logger.error(f"   ❌ Error during Egress cleanup: {e}")
-            cleanup_errors.append(f"Egress cleanup: {e}")
-
-        # 2. 모든 STT 스트림 종료
-        try:
-            logger.info("   [2/6] Cleaning up STT streams...")
-            async with self._stt_lock:
-                identities = list(self.active_stt_streams.keys())
-
-            logger.info(f"   Found {len(identities)} active STT streams to cleanup")
-
-            for identity in identities:
-                try:
-                    await self._cleanup_stt_stream(identity)
-                except Exception as e:
-                    logger.error(f"   ❌ Failed to cleanup STT stream for {identity}: {e}")
-                    cleanup_errors.append(f"STT cleanup for {identity}: {e}")
-
-            logger.info("   ✅ STT streams cleanup completed")
-        except Exception as e:
-            logger.error(f"   ❌ Error during STT streams cleanup: {e}")
-            cleanup_errors.append(f"STT streams: {e}")
-
-
-        # 0. DB Writer 워커 종료 (가장 먼저)
-        try:
-            logger.info("   [0/6] Stopping DB Writer worker...")
-            if self.db_writer_task:
-                # 큐에 남은 작업 처리 대기
-                await self.db_write_queue.join()
-                # 종료 신호 전송
-                await self.db_write_queue.put(None)
-                # 워커 종료 대기 (최대 5초)
-                try:
-                    await asyncio.wait_for(self.db_writer_task, timeout=5.0)
-                    logger.info("   ✅ DB Writer worker stopped gracefully")
-                except asyncio.TimeoutError:
-                    logger.warning("   ⚠️  DB Writer worker timeout, cancelling...")
-                    self.db_writer_task.cancel()
-                    try:
-                        await self.db_writer_task
-                    except asyncio.CancelledError:
-                        pass
-                    logger.info("   ✅ DB Writer worker cancelled")
-            else:
-                logger.info("   No DB Writer worker to stop")
-        except Exception as e:
-            logger.error(f"   ❌ Error stopping DB Writer worker: {e}")
-            cleanup_errors.append(f"DB Writer worker: {e}")
-
-        # 3. 데이터베이스 연결 종료 (논블로킹)
-        try:
-            logger.info("   [3/6] Closing database connection...")
+            logger.info("Closing database connection...")
             # close()는 백그라운드에서 실행되므로 즉시 리턴
             await self.db.close()
             logger.info("   ✅ Database close initiated")
@@ -215,25 +143,25 @@ class MeetingAgent:
             logger.error(f"   ❌ Error closing database: {e}")
             cleanup_errors.append(f"Database: {e}")
 
-        # 4. HTTP 클라이언트 종료
+        # 2. HTTP 클라이언트 종료
         try:
-            logger.info("   [4/6] Closing HTTP client...")
+            logger.info("Closing HTTP client...")
             await self.http_client.aclose()
             logger.info("   ✅ HTTP client closed")
         except Exception as e:
             logger.error(f"   ❌ Error closing HTTP client: {e}")
             cleanup_errors.append(f"HTTP client: {e}")
 
-        # 5. LiveKit API 클라이언트 종료
+        # 3. LiveKit API 클라이언트 종료
         try:
-            logger.info("   [5/6] Closing LiveKit API client...")
+            logger.info("Closing LiveKit API client...")
             await self.lkapi.aclose()
             logger.info("   ✅ LiveKit API client closed")
         except Exception as e:
             logger.error(f"   ❌ Error closing LiveKit API: {e}")
             cleanup_errors.append(f"LiveKit API: {e}")
 
-        # 6. 정리 결과 요약 
+        # 4. 정리 결과 요약 
         if cleanup_errors:
             logger.warning(f"⚠️  Cleanup completed with {len(cleanup_errors)} error(s):")
             for error in cleanup_errors:
@@ -412,22 +340,26 @@ class MeetingAgent:
             stt_stream = self.stt_stream_objects.pop(identity, None)
             self.start_stt_streams.pop(identity, None)
         
-        # Lock 밖에서 정리 (블로킹 방지)
         try:
-            # 1. Task 취소 및 완료 대기
-            if task:
-                if not task.done():
-                    task.cancel()
-                try:
-                    await asyncio.wait_for(task, timeout=2.0)
-                except (asyncio.CancelledError, asyncio.TimeoutError):
-                    pass
-                except Exception as e:
-                    logger.debug(f"Task cleanup error: {e}")
-            
-            # 2. STT 스트림 닫기
+          # 1. STT 스트림 먼저 닫기 ⭐ 순서 변경
             if stt_stream:
-                await stt_stream.aclose()
+                try:
+                    await stt_stream.aclose()
+                except Exception as e:
+                    logger.debug(f"STT stream close error: {e}")
+
+          # 2. Task 취소
+            if task and not task.done():
+                try:
+                    # ⭐ cancel 하지 않고 자연스럽게 종료될 때까지 대기
+                    await asyncio.wait_for(task, timeout=1.5)
+                    # 정상 종료됨!
+                except asyncio.TimeoutError:
+                    task.cancel()
+                    try:
+                        await task
+                    except asyncio.CancelledError:
+                        pass
         
         except Exception as e:
             logger.debug(f"Cleanup error for {identity}: {e}")
@@ -576,6 +508,7 @@ class MeetingAgent:
                             
         except asyncio.CancelledError:
             logger.info(f"🛑 STT cancelled for {participant.identity}")
+            raise
         except Exception as e:
             logger.error(f"❌ STT error for {participant.identity}: {e}")
         finally:
@@ -926,11 +859,14 @@ class MeetingAgent:
     
     async def summarize_text(self, text: str, is_final: bool = False) -> str:
         """텍스트 요약"""
-        system_prompt = """당신은 회의 내용을 요약하는 전문가입니다."""
+        system_prompt = """
+        당신은 회의 내용을 요약하는 전문가입니다.
+        내용이 충분하지 않은 경우에는 발화 내용을 인용하여 간단하게 요약을 완성하세요.
+        """
         
         if is_final:
             user_prompt = f"""다음 회의 내용을 종합적으로 요약하고, 주요 키워드를 5가지 이하로 추출하여 주세요.
-    요약 내용에는 주요 안건, 결정사항, 액션 아이템을 포함해주세요.
+    요약 내용에는 주요 안건, 결정사항, 결론을 포함해주세요.
     출력 형식은 출력 예시의 형태대로 json 형식으로 주세요.
 
     회의 내용:
@@ -944,7 +880,7 @@ class MeetingAgent:
 
     최종 요약:"""
         else:
-            user_prompt = f"""다음은 회의의 일부 내용입니다. 지난 5분간의 핵심 내용을 간결하게 요약해주세요.
+            user_prompt = f"""다음은 회의의 일부 내용입니다. 핵심 내용을 간결하게 요약해주세요.
 
     회의 내용:
     {text}
@@ -1089,47 +1025,86 @@ class MeetingAgent:
         각 단계는 독립적으로 실행되며, 하나가 실패해도 다음 단계를 계속 진행
         """
         logger.info("🏁 Finalizing meeting...")
-        finalize_errors = []
         
-        # 녹화가 한번이라도 진행되었다면 레포트 더미 생성
+        # 1. 녹화가 한번이라도 진행되었다면 레포트 더미 생성
         if self.recording_segments:
             await self.send_to_spring_dummy()
 
-        # 1. 녹화 중지 (진행 중이라면) - 내부에서 버퍼 플러시 수행
+        # 2. STT 닫기
+        try:
+            logger.info("Cleaning up STT streams...")
+            async with self._stt_lock:
+                identities = list(self.active_stt_streams.keys())
+
+            logger.info(f"   Found {len(identities)} active STT streams to cleanup")
+
+            for identity in identities:
+                try:
+                    await self._cleanup_stt_stream(identity)
+                except Exception as e:
+                    logger.error(f"   ❌ Failed to cleanup STT stream for {identity}: {e}")
+
+            logger.info("   ✅ STT streams cleanup completed")
+        except Exception as e:
+            logger.error(f"   ❌ Error during STT streams cleanup: {e}")
+
+        # 3. 녹화 중지 (진행 중이라면) - 내부에서 버퍼 플러시 수행
         was_recording = self.is_recording
         try:
-            logger.info("   [1/7] Stopping recording...")
+            logger.info("Stopping recording...")
             await self.stop_recording()
             logger.info("   ✅ Recording stopped")
         except Exception as e:
             logger.error(f"   ❌ Error stopping recording: {e}")
-            finalize_errors.append(f"Stop recording: {e}")
-
+            
         # 3. 남은 버퍼 플러시 (녹화 중이 아니었다면)
         if not was_recording:
             try:
-                logger.info("   [3/7] Flushing remaining speech buffers...")
+                logger.info("Flushing remaining speech buffers...")
                 await self.flush_all_speech_buffers()
                 logger.info("   ✅ Remaining buffers flushed")
             except Exception as e:
                 logger.error(f"   ❌ Error flushing buffers: {e}")
-                finalize_errors.append(f"Flush buffers: {e}")
         else:
-            logger.info("   [3/7] Buffers already flushed by stop_recording")
+            logger.info("Buffers already flushed by stop_recording")
 
         # 4. 마지막 5분 요약 생성
         try:
-            logger.info("   [4/7] Generating final 5-minute summary...")
+            logger.info("Generating final 5-minute summary...")
             await self.generate_5min_summary()
             logger.info("   ✅ Final 5-minute summary generated")
         except Exception as e:
             logger.error(f"   ❌ Error generating 5-minute summary: {e}")
-            finalize_errors.append(f"5-min summary: {e}")
 
-        # 5. 최종 요약 생성
+        # 5. DB writer 작업 큐 종료
+        try:
+            logger.info("Stopping DB Writer worker...")
+            if self.db_writer_task:
+                # 큐에 남은 작업 처리 대기
+                await self.db_write_queue.join()
+                # 종료 신호 전송
+                await self.db_write_queue.put(None)
+                # 워커 종료 대기 (최대 60초)
+                try:
+                    await asyncio.wait_for(self.db_writer_task, timeout=60)
+                    logger.info("   ✅ DB Writer worker stopped gracefully")
+                except asyncio.TimeoutError:
+                    logger.warning("   ⚠️  DB Writer worker timeout, cancelling...")
+                    self.db_writer_task.cancel()
+                    try:
+                        await self.db_writer_task
+                    except asyncio.CancelledError:
+                        pass
+                    logger.info("   ✅ DB Writer worker cancelled")
+            else:
+                logger.info("   No DB Writer worker to stop")
+        except Exception as e:
+            logger.error(f"   ❌ Error stopping DB Writer worker: {e}")
+
+        # 6. 최종 요약 생성
         final_summary = '{"keyword": [],"content": "요약 내용 없음"}'
         try:
-            logger.info("   [5/7] Generating final summary from DB...")
+            logger.info("Generating final summary from DB...")
             all_summaries = await self.db.get_all_5min_summaries(self.room_id)
 
             if all_summaries:
@@ -1149,15 +1124,13 @@ class MeetingAgent:
                     final_summary = await self.summarize_text(transcript_text, is_final=True)
 
             logger.info("   ✅ Final summary generated")
-            logger.info(f"   Summary: {final_summary[:100]}...")
+            logger.info(f"   Summary: {final_summary}...")
         except Exception as e:
             logger.error(f"   ❌ Error generating final summary: {e}")
-            finalize_errors.append(f"Final summary: {e}")
-            # 기본값 유지
 
-        # 6. Spring으로 데이터 전송 (실패해도 계속 진행)
+        # 7. Spring으로 데이터 전송 (실패해도 계속 진행)
         try:
-            logger.info("   [6/7] Sending data to Spring backend...")
+            logger.info("Sending data to Spring backend...")
             # 녹화 세그먼트가 하나라도 있으면 전송
             if self.recording_segments:
                 await self.send_to_spring(final_summary)
@@ -1166,32 +1139,21 @@ class MeetingAgent:
                 logger.info("   ⏭️  No recording segments, skipping Spring upload")
         except Exception as e:
             logger.error(f"   ❌ Error sending data to Spring: {e}")
-            finalize_errors.append(f"Send to Spring: {e}")
-            # 전송 실패해도 방은 나가야 함
 
         try:
-            logger.info("   [2/7] Generating master playlist...")
+            logger.info("Generating master playlist...")
             await self.create_master_playlist()
             logger.info("   ✅ Complete generating")
         except Exception as e:
             logger.error(f"   ❌ Error generating master playlist: {e}")
 
-        # 7. 방 나가기 (반드시 실행)
+        # 8. 방 나가기 (반드시 실행)
         try:
-            logger.info("   [7/7] Disconnecting from room...")
+            logger.info("Disconnecting from room...")
             await self.room.disconnect()
             logger.info("   ✅ Disconnected from room successfully")
         except Exception as e:
             logger.error(f"   ❌ Error disconnecting from room: {e}")
-            finalize_errors.append(f"Room disconnect: {e}")
-
-        # 7. 종료 결과 요약
-        if finalize_errors:
-            logger.warning(f"⚠️  Meeting finalized with {len(finalize_errors)} error(s):")
-            for error in finalize_errors:
-                logger.warning(f"   - {error}")
-        else:
-            logger.info("✅ Meeting finalized successfully (no errors)")
 
         logger.info("🏁 Meeting finalization complete, starting cleanup...")
 

@@ -95,47 +95,37 @@ class MeetingDatabase:
         self.write_conn = None
         self.read_conn = None
 
-        # 백그라운드에서 정리 (블로킹하지 않음)
-        async def cleanup_in_background():
+        # 직접 실행 (백그라운드가 아님)
+        if write_conn:
             try:
-                if write_conn:
-                    try:
-                        # WAL 체크포인트 시도 (타임아웃)
-                        await asyncio.wait_for(
-                            write_conn.execute("PRAGMA wal_checkpoint(TRUNCATE)"),
-                            timeout=1.0
-                        )
-                        logger.debug("✅ WAL checkpoint completed")
-                    except asyncio.TimeoutError:
-                        logger.debug("WAL checkpoint timeout - skipping")
-                    except Exception as e:
-                        logger.debug(f"WAL checkpoint error: {e}")
-
-                    # 연결 종료 시도 (타임아웃)
-                    try:
-                        await asyncio.wait_for(write_conn.close(), timeout=1.0)
-                        logger.debug("✅ Write connection closed")
-                    except asyncio.TimeoutError:
-                        logger.debug("Write connection close timeout - forcing")
-                    except Exception as e:
-                        logger.debug(f"Write connection error: {e}")
-
-                if read_conn and read_conn != write_conn:
-                    try:
-                        await asyncio.wait_for(read_conn.close(), timeout=0.5)
-                        logger.debug("✅ Read connection closed")
-                    except Exception as e:
-                        logger.debug(f"Read connection error: {e}")
-
+                # WAL 체크포인트 (타임아웃 포함)
+                await asyncio.wait_for(
+                    write_conn.execute("PRAGMA wal_checkpoint(TRUNCATE)"),
+                    timeout=5.0
+                )
+                logger.debug("✅ WAL checkpoint completed")
+            except asyncio.TimeoutError:
+                logger.warning("⚠️ WAL checkpoint timeout - forcing close")
             except Exception as e:
-                logger.debug(f"Background cleanup error: {e}")
+                logger.warning(f"WAL checkpoint error: {e}")
 
-        # 백그라운드 태스크 생성 (await 하지 않음 - fire and forget)
-        asyncio.create_task(cleanup_in_background())
+            # 연결 종료
+            try:
+                await asyncio.wait_for(write_conn.close(), timeout=3.0)
+                logger.info("✅ Write connection closed")
+            except asyncio.TimeoutError:
+                logger.warning("⚠️ Write connection close timeout")
+            except Exception as e:
+                logger.warning(f"Write connection error: {e}")
 
-        # 즉시 리턴
-        logger.info("Database close initiated (cleanup in background)")
-        return
+        if read_conn:
+            try:
+                await asyncio.wait_for(read_conn.close(), timeout=2.0)
+                logger.debug("✅ Read connection closed")
+            except Exception as e:
+                logger.debug(f"Read connection error: {e}")
+
+        logger.info("✅ Database closed successfully")
     
     @db_operation(DBOperation.WRITE)
     async def _create_tables(self):
@@ -306,14 +296,4 @@ class MeetingDatabase:
         """자막 삭제 (쓰기 작업 - 자동 락)"""
         await self.write_conn.execute("""
             DELETE FROM transcripts WHERE room_id = ?
-        """, (room_id,))
-    
-    @db_operation(DBOperation.WRITE)
-    async def cleanup_room_data(self, room_id: str):
-        """회의 종료 시 모든 데이터 정리 (쓰기 작업 - 자동 락)"""
-        await self.write_conn.execute("""
-            DELETE FROM transcripts WHERE room_id = ?
-        """, (room_id,))
-        await self.write_conn.execute("""
-            DELETE FROM summaries_5min WHERE room_id = ?
         """, (room_id,))
