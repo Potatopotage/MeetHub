@@ -73,7 +73,10 @@ function Sidebar({
   const getSidebarClasses = () => {
     if (overlayMode) {
       if (isOpen) {
-        return `flex h-screen w-56 flex-shrink-0 flex-col border-r border-gray-300 bg-dark-background transition-transform duration-300 ease-out fixed left-0 top-0 z-30 h-full shadow-xl`;
+        // 열린 상태
+        return `flex h-screen w-56 flex-shrink-0 flex-col border-r border-gray-300 bg-dark-background transition-transform duration-300 ease-out ${
+          isOpen ? 'max-[768px]:translate-x-0' : 'max-[768px]:translate-x-full'
+        } fixed left-0 top-0 z-30 h-full shadow-xl min-[769px]:left-0 max-[768px]:right-0 max-[768px]:left-auto max-[768px]:border-r-0 max-[768px]:bg-dark-background`;
       } else {
         return `flex h-screen w-full flex-shrink-0 flex-col items-center bg-dark-background min-[769px]:flex`;
       }
@@ -91,7 +94,9 @@ function Sidebar({
       {isOpen && (
         <div
           className={`fixed inset-0 z-20 bg-black/50 ${
-            overlayMode ? 'min-[769px]:block' : 'max-[768px]:block'
+            overlayMode
+              ? 'max-[768px]:block min-[769px]:block'
+              : 'max-[768px]:block'
           }`}
           onClick={onClose}
         />
@@ -114,9 +119,9 @@ function Sidebar({
         {/* 사이드바 내용: 오버레이 모드이고 열렸을 때만, 또는 일반 모드일 때 */}
         {(!overlayMode || (overlayMode && isOpen)) && (
           <>
-            {/* 닫기 버튼: 일반 모드에서만 모바일일 때 표시 (오버레이 모드에서는 X 버튼 제거) */}
-            {isOpen && !overlayMode && (
-              <div className='flex items-center justify-end p-4 text-text-base-card max-[768px]:flex'>
+            {/* 닫기 버튼: 모바일일 때만 표시 (데스크톱 오버레이 모드에서는 X 버튼 제거) */}
+            {isOpen && (
+              <div className='flex items-center justify-end p-4 text-text-base-card max-[768px]:flex min-[769px]:hidden'>
                 <button
                   onClick={onClose}
                   aria-label='사이드바 닫기'
@@ -129,7 +134,7 @@ function Sidebar({
             <div
               className={`flex-1 overflow-y-auto p-4 text-text-base-card ${overlayMode ? 'pt-4' : 'pt-4 max-[768px]:pt-0'}`}
             >
-              {/* MeetHub 로고: 일반 모드 또는 오버레이 모드에서 열렸을 때 표시 */}
+              {/* MeetHub 로고: 일반 모드 또는 오버레이 모드에서 열렸을 때 표시 (데스크톱에서만) */}
               <div className='-mx-4 mb-4 px-4 pb-3 max-[768px]:hidden'>
                 <Link
                   to='/home'

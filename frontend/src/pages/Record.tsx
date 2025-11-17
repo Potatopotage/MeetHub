@@ -36,7 +36,11 @@ export default function Record() {
         options={{ adaptiveStream: true, dynacast: true }}
       >
         <div style={{ height: '100vh' }}>
-          <StageLayout isHost={false} />
+          <StageLayout
+            isHost={false}
+            isEditMode={false}
+            onResetLayout={() => {}}
+          />
         </div>
         <RoomAudioRenderer />
       </LiveKitRoom>

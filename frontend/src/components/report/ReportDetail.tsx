@@ -7,7 +7,7 @@ import useDeleteReport from '../../hooks/report/useDeleteReport';
 import useScriptComments from '../../hooks/report/useScriptComments';
 
 import ReportHeader from './ReportHeader';
-import ReportVideo from './ReportVideo';
+import ReportVideo, { type ReportVideoRef } from './ReportVideo';
 import ReportAnalysis from './ReportAnalysis';
 import ReportScriptList from './ReportScriptList';
 // import PaginationBar from '../common/PaginationBar';
@@ -36,6 +36,7 @@ const ReportDetail = () => {
   const [openComments, setOpenComments] = useState<OpenCommentsState>(null);
   const listContainerRef = useRef<HTMLDivElement | null>(null);
   const videoContainerRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<ReportVideoRef | null>(null);
 
   const [activeScriptId, setActiveScriptId] = useState<number | undefined>(
     undefined
@@ -69,8 +70,16 @@ const ReportDetail = () => {
   // 비디오 시간 이동 상태
   const [jumpTime, setJumpTime] = useState<number | null>(null);
 
+  // 비디오 컨테이너 높이 상태
+  const [videoHeight, setVideoHeight] = useState<number | null>(null);
+
   const isLoading = isLoadingDetail || isLoadingTranscriptFirstPage;
   const error = detailError || transcriptError;
+
+  // 비디오 높이 변경 핸들러
+  const handleVideoHeightChange = (height: number) => {
+    setVideoHeight(height);
+  };
 
   // 댓글 데이터 로딩 훅 (팝오버 열릴 때만 활성화)
   const commentsEnabled = !!openComments && !!meetingId;
@@ -99,8 +108,15 @@ const ReportDetail = () => {
   }
 
   const isReadOnly =
-    (reportData.permission as string | undefined)?.toUpperCase?.() ===
-    'VIEWER';
+    (reportData.permission as string | undefined)?.toUpperCase?.() === 'VIEWER';
+
+  // 공유/삭제 버튼 표시 여부
+  const permissionUpper = (
+    reportData.permission as string | undefined
+  )?.toUpperCase?.();
+  const isEditorNotOwner =
+    permissionUpper === 'EDITOR' && reportData.isOwner === false;
+  const showShareAndDelete = !isReadOnly && !isEditorNotOwner;
 
   // 삭제 버튼 핸들러 (헤더에서 사용)
   const handleDeleteClick = async () => {
@@ -148,8 +164,13 @@ const ReportDetail = () => {
   // 비디오 재생 시간 업데이트 → 스크립트 자동 동기화
   const handleVideoTimeUpdate = (currentTimeSec: number) => {
     if (!scripts || scripts.length === 0) return;
-    const t = Math.floor(currentTimeSec);
-    const current = scripts.find((s) => s.startTime <= t && t < s.endTime);
+
+    // 현재 시간에 해당하는 스크립트 찾기
+    const current = scripts
+      .filter(
+        (s) => s.startTime <= currentTimeSec && currentTimeSec < s.endTime
+      )
+      .sort((a, b) => b.startTime - a.startTime)[0]; // startTime이 큰 것(최근 것) 우선
 
     if (current && current.id !== activeScriptId) {
       setActiveScriptId(current.id);
@@ -164,6 +185,7 @@ const ReportDetail = () => {
         date={new Date(reportData.createdAt).toLocaleString()}
         duration={formatDuration(reportData.duration)}
         isReadOnly={isReadOnly}
+        showShareAndDelete={showShareAndDelete}
         isSharing={isGranting}
         onShareClick={handleShareClick}
         isDeleting={isDeleting}
@@ -174,25 +196,17 @@ const ReportDetail = () => {
         <div className='lg:col-span-2' ref={videoContainerRef}>
           {/* 비디오 뷰어 */}
           <ReportVideo
+            ref={videoRef}
             videoUrl={reportData.videoUrl}
             title={reportData.name}
             jumpTime={jumpTime}
             onTimeUpdate={handleVideoTimeUpdate}
-          />
-        </div>
-
-        {/* 요약/키워드 분석 */}
-        <div className='lg:col-span-1 lg:row-span-2'>
-          <ReportAnalysis
-            reportId={meetingId!}
-            initialKeywords={reportData.summary.keyword}
-            initialSummary={reportData.summary.content}
-            isReadOnly={isReadOnly}
+            onHeightChange={handleVideoHeightChange}
           />
         </div>
 
         {/* 스크립트 리스트 */}
-        <div className='lg:col-span-2'>
+        <div className='lg:col-span-1 lg:row-span-2'>
           <ReportScriptList
             scripts={scripts || []}
             isLoading={isLoadingTranscriptNextPage}
@@ -205,6 +219,17 @@ const ReportDetail = () => {
             activeScriptId={openComments?.script.id ?? activeScriptId}
             reportId={meetingId!}
             containerRef={listContainerRef}
+            isReadOnly={isReadOnly}
+            height={videoHeight}
+          />
+        </div>
+
+        {/* 요약/키워드 분석 */}
+        <div className='lg:col-span-2'>
+          <ReportAnalysis
+            reportId={meetingId!}
+            initialKeywords={reportData.summary.keyword}
+            initialSummary={reportData.summary.content}
             isReadOnly={isReadOnly}
           />
         </div>
@@ -232,7 +257,7 @@ const ReportDetail = () => {
 
       {showDeleteModal && (
         <div className='fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50'>
-          <section className='m-6 w-full max-w-md rounded-2xl border border-meethub-blue bg-white p-8'>
+          <section className='border-meethub-blue m-6 w-full max-w-md rounded-2xl border bg-white p-8'>
             <div className='text-center'>
               <h3 className='mb-4 text-lg font-bold text-black'>회의록 삭제</h3>
               <p className='mb-6 text-gray-600'>

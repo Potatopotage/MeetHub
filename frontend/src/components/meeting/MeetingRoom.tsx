@@ -58,7 +58,26 @@ function RoomDisconnectHandler() {
   useEffect(() => {
     if (!room) return;
 
+    // 페이지 로드 시 새로고침 플래그 제거 (이전 세션에서 남아있을 수 있음)
+    sessionStorage.removeItem('meeting-refreshing');
+
+    // 새로고침이나 페이지 닫기 전에 플래그 설정
+    const handleBeforeUnload = () => {
+      sessionStorage.setItem('meeting-refreshing', 'true');
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
     const handleDisconnect = () => {
+      // 새로고침/페이지 닫기로 인한 disconnect인 경우 clear() 호출하지 않음
+      const isRefreshing = sessionStorage.getItem('meeting-refreshing');
+      if (isRefreshing === 'true') {
+        // 플래그 제거 (다음 로드 시 정상 동작하도록)
+        sessionStorage.removeItem('meeting-refreshing');
+        return;
+      }
+
+      // 실제 회의 종료인 경우에만 처리
       showError('회의가 종료되었습니다.');
       clear();
       navigate('/home');
@@ -67,6 +86,7 @@ function RoomDisconnectHandler() {
     room.on(RoomEvent.Disconnected, handleDisconnect);
 
     return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
       room.off(RoomEvent.Disconnected, handleDisconnect);
     };
   }, [room, navigate, clear, showError]);
@@ -77,6 +97,10 @@ function RoomDisconnectHandler() {
 const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
   const { enabled: captionsOn, toggle: toggleCaptions } =
     useCaptionsState(false);
+
+  // 레이아웃 편집 모드 상태 관리
+  const [isEditMode, setIsEditMode] = useState(false);
+  const resetLayoutRef = useRef<(() => void) | null>(null);
 
   const recordButtonRef = useRef<HTMLButtonElement>(null);
   const summaryButtonRef = useRef<HTMLButtonElement>(null);
@@ -396,11 +420,22 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
         <div className='relative flex h-screen flex-col bg-gray-800'>
           <Sidebar />
           <div className='relative flex-shrink-0'>
-            <MeetingHeader />
+            <MeetingHeader
+              isHost={isHost}
+              isEditMode={isEditMode}
+              onToggleEditMode={() => setIsEditMode(!isEditMode)}
+              onResetLayout={() => resetLayoutRef.current?.()}
+            />
           </div>
 
           <div className='flex min-h-0 w-full flex-1'>
-            <StageLayout isHost={isHost} />
+            <StageLayout
+              isHost={isHost}
+              isEditMode={isEditMode}
+              onResetLayout={(resetFn) => {
+                resetLayoutRef.current = resetFn;
+              }}
+            />
           </div>
 
           {/* 실시간 자막 표시 */}

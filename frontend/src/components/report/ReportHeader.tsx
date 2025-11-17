@@ -6,6 +6,7 @@ interface ReportHeaderProps {
   date: string;
   duration: string;
   isReadOnly?: boolean;
+  showShareAndDelete?: boolean;
   isSharing: boolean;
   onShareClick: () => void;
   isDeleting: boolean;
@@ -17,6 +18,7 @@ const ReportHeader = ({
   date,
   duration,
   isReadOnly = false,
+  showShareAndDelete = true,
   isSharing,
   onShareClick,
   isDeleting,
@@ -38,7 +40,7 @@ const ReportHeader = ({
       <div className='relative flex items-center'>
         {/* 데스크탑(>= md): 기존 버튼 노출 */}
         <div className='hidden md:flex md:flex-col md:items-end md:gap-1'>
-          {!isReadOnly ? (
+          {showShareAndDelete && !isReadOnly ? (
             <div className='flex flex-nowrap items-center gap-2'>
               <button
                 onClick={onShareClick}
@@ -67,7 +69,7 @@ const ReportHeader = ({
 
         {/* 모바일(< md): More 메뉴 */}
         <div className='md:hidden'>
-          {!isReadOnly ? (
+          {showShareAndDelete && !isReadOnly ? (
             <>
               <button
                 onClick={() => setMenuOpen((v) => !v)}

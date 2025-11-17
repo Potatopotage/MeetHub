@@ -7,6 +7,7 @@ type MeetingConnection = {
   hostId: number | null;
   serverUrl: string | null;
   token: string | null;
+  createdAt: string | null;
 };
 
 type SetConnectionInput = {
@@ -15,6 +16,7 @@ type SetConnectionInput = {
   hostId: number | null;
   serverUrl?: string;
   token?: string;
+  createdAt?: string;
 };
 
 type MeetingState = MeetingConnection & {
@@ -36,6 +38,7 @@ export const useMeetingStore = create<MeetingState>()(
       hostId: null,
       serverUrl: null,
       token: null,
+      createdAt: null,
 
       setConnection: (payload: SetConnectionInput) => {
         // 저장값 업데이트
@@ -46,6 +49,7 @@ export const useMeetingStore = create<MeetingState>()(
           hostId: payload.hostId ?? prev.hostId,
           serverUrl: payload.serverUrl ?? prev.serverUrl,
           token: payload.token ?? prev.token,
+          createdAt: payload.createdAt ?? prev.createdAt,
         }));
       },
 
@@ -57,6 +61,7 @@ export const useMeetingStore = create<MeetingState>()(
           hostId: null,
           serverUrl: null,
           token: null,
+          createdAt: null,
           sidebarActiveItem: '',
           sidebarExpanded: false,
           hideDefaultSidebar: false,
@@ -81,6 +86,7 @@ export const useMeetingStore = create<MeetingState>()(
         hostId: state.hostId,
         serverUrl: state.serverUrl,
         token: state.token,
+        createdAt: state.createdAt,
       }),
     }
   )
