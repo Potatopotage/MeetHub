@@ -36,6 +36,7 @@ class MeetingAgent:
         self.remaining = 0
         self.finalized = False
         self.file_path = file_path
+        self.reportId = 0
         
         # Lock 추가
         self._recording_lock = asyncio.Lock()
@@ -1089,6 +1090,10 @@ class MeetingAgent:
         """
         logger.info("🏁 Finalizing meeting...")
         finalize_errors = []
+        
+        # 녹화가 한번이라도 진행되었다면 레포트 더미 생성
+        if self.recording_segments:
+            await self.send_to_spring_dummy()
 
         # 1. 녹화 중지 (진행 중이라면) - 내부에서 버퍼 플러시 수행
         was_recording = self.is_recording
@@ -1099,13 +1104,6 @@ class MeetingAgent:
         except Exception as e:
             logger.error(f"   ❌ Error stopping recording: {e}")
             finalize_errors.append(f"Stop recording: {e}")
-        
-        try:
-            logger.info("   [2/7] Generating master playlist...")
-            await self.create_master_playlist()
-            logger.info("   ✅ Complete generating")
-        except Exception as e:
-            logger.error(f"   ❌ Error generating master playlist: {e}")
 
         # 3. 남은 버퍼 플러시 (녹화 중이 아니었다면)
         if not was_recording:
@@ -1171,6 +1169,13 @@ class MeetingAgent:
             finalize_errors.append(f"Send to Spring: {e}")
             # 전송 실패해도 방은 나가야 함
 
+        try:
+            logger.info("   [2/7] Generating master playlist...")
+            await self.create_master_playlist()
+            logger.info("   ✅ Complete generating")
+        except Exception as e:
+            logger.error(f"   ❌ Error generating master playlist: {e}")
+
         # 7. 방 나가기 (반드시 실행)
         try:
             logger.info("   [7/7] Disconnecting from room...")
@@ -1192,6 +1197,29 @@ class MeetingAgent:
 
         # Completion 이벤트 설정
         self._completion_event.set()
+
+    async def send_to_spring_dummy(self):
+        try:
+            payload = {
+                "roomId": self.room_id,
+                "agentSid": self.room.local_participant.sid
+            }
+            logger.info(f"📤 Sending dummy data to Spring...")
+
+            response = await self.http_client.post(
+                url=f"{self.config.spring_base_url}/api/reports",
+                json=payload
+            )
+            if response.status_code == 200:
+                self.reportId = response.json()['content']['reportId']
+                logger.info("✅ dummy sent to Spring successfully")
+            else:
+                logger.error(f"❌ Failed to send data: {response.status_code}")
+                logger.error(f"   Response: {response.text}")
+
+        except Exception as e:
+            logger.error(f"❌ Error sending data to Spring: {e}", exc_info=True)
+
     
     async def send_to_spring(self, final_summary: str):
         """Spring 백엔드로 최종 데이터 전송"""
@@ -1218,7 +1246,8 @@ class MeetingAgent:
             # API 호출
             payload = {
                 "roomId": self.room_id,
-                "agentDispatchId": self.room.local_participant.sid,
+                "agentSid": self.room.local_participant.sid,
+                "reportId": self.reportId,
                 "summary": json.loads(final_summary),
                 "duration": total_duration,
                 "scripts": segments_data
@@ -1228,7 +1257,7 @@ class MeetingAgent:
             logger.info(f"   - Total Duration: {total_duration}s")
             logger.info(f"   - Total Transcripts: {len(all_transcripts)}")
             
-            response = await self.http_client.post(
+            response = await self.http_client.put(
                 f"{self.config.spring_base_url}/api/reports",
                 json=payload
             )

@@ -13,7 +13,7 @@ public record CreateReportRequest(
         String roomId,
 
         @NotBlank(message = "에이전트 고유 ID를 입력해주세요")
-        String agentDispatchId,
+        String agentSid,
 
         @NotNull(message = "에이전트 고유 ID를 입력해주세요")
         Long reportId,
