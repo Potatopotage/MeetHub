@@ -62,7 +62,7 @@ public class ReportService {
     public CreateMockReportResponse createMockReport(CreateMockReportRequest request) {
         String roomKey = MeetingManager.ROOM_INFO_PREFIX + request.roomId();
         RoomInfo roomInfo = (RoomInfo) redisObjectTemplate.opsForValue().get(roomKey);
-        validateRoomAgent(roomInfo, request.roomId(), request.agentDispatchId());
+        validateRoomAgent(roomInfo, request.roomId(), request.agentSid());
 
         Folder rootFolder = filesystemService.getRootFolder(roomInfo.getHostId());
 
@@ -77,7 +77,7 @@ public class ReportService {
     public void completeReport(CreateReportRequest request) {
         String roomKey = MeetingManager.ROOM_INFO_PREFIX + request.roomId();
         RoomInfo roomInfo = (RoomInfo) redisObjectTemplate.opsForValue().get(roomKey);
-        validateRoomAgent(roomInfo, request.roomId(), request.agentDispatchId());
+        validateRoomAgent(roomInfo, request.roomId(), request.agentSid());
 
         Report report = reportRepository.findByIdAndIsDeletedFalse(request.reportId())
                 .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_NOT_FOUND));
@@ -205,15 +205,15 @@ public class ReportService {
     }
 
 
-    private void validateRoomAgent(RoomInfo roomInfo, String roomId, String agentDispatchId) {
+    private void validateRoomAgent(RoomInfo roomInfo, String roomId, String agentSid) {
         if (roomInfo == null) {
             log.warn("Report creation failed - Room Not Found: roomId= {}", roomId);
             throw new BusinessException(ReportErrorCode.ROOM_ACCESS_DENIED);
         }
 
-        if (!roomInfo.getAgentSid().equals(agentDispatchId)) {
+        if (!roomInfo.getAgentSid().equals(agentSid)) {
             log.warn("Report creation failed - Not Room Agent: roomId= {}, hostAgentId= {}, requestAgentId= {}",
-                    roomInfo.getRoomId(), roomInfo.getAgentSid(), agentDispatchId);
+                    roomInfo.getRoomId(), roomInfo.getAgentSid(), agentSid);
             throw new BusinessException(ReportErrorCode.ROOM_ACCESS_DENIED);
         }
     }
