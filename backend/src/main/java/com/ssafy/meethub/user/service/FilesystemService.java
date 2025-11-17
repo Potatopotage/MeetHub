@@ -171,8 +171,8 @@ public class FilesystemService {
     @PreAuthorize("@filesystemSecurity.canAccess(#folderId, #userId)")
     public List<FileResponse> readFiles(Long userId, Long folderId) {
         return reportRepository.findAllByFolderIdAndUserIdAndIsDeletedFalse(folderId, userId).stream()
-                .map(report -> FileResponse.builder().id(report.getId()).name(report.getName())
-                        .createdAt(report.getCreatedAt()).build()).toList();
+                .map(FileResponse::from)
+                .toList();
     }
 
     @Transactional
