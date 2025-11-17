@@ -13,11 +13,13 @@ import {
   Share2,
   UsersRound,
   MessageSquareText,
+  Info,
 } from 'lucide-react';
 import { useMeetingStore } from '../../store/useMeetingStore';
 import { useToast } from '../../hooks/common/useToast';
 import { useLeaveMeeting } from '../../hooks/meeting/useLeaveMeeting';
 import LeaveMeetingModal from './LeaveMeetingModal';
+import TutorialModal from './TutorialModal';
 
 interface ParticipantControlBarProps {
   captionsOn: boolean;
@@ -50,6 +52,7 @@ const ParticipantControlBar = forwardRef<
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const micButtonRef = useRef<HTMLButtonElement>(null);
 
     // 회의 나가기 모달 상태관리
     const [showLeaveModal, setShowLeaveModal] = useState(false);
@@ -171,6 +174,143 @@ const ParticipantControlBar = forwardRef<
       setShowLeaveModal(false);
     };
 
+    // TutorialModal 상태 및 스텝 구성
+    const [showTutorial, setShowTutorial] = useState(false);
+    const [tutorialSteps, setTutorialSteps] = useState<
+      Array<{ title: string; content: string; highlightStyle: React.CSSProperties }>
+    >([]);
+    const [tutorialStepIdx, setTutorialStepIdx] = useState(0);
+
+    const getRectStyle = (el: HTMLElement | null | undefined): React.CSSProperties | null => {
+      if (!el) return null;
+      const rect = el.getBoundingClientRect();
+      // 요소가 화면에 보이지 않거나 크기가 0이면 null 반환
+      if (rect.width === 0 || rect.height === 0) return null;
+      return {
+        position: 'absolute',
+        top: rect.top + window.scrollY - 10,
+        left: rect.left + window.scrollX - 10,
+        width: rect.width + 20,
+        height: rect.height + 20,
+        borderRadius: '5px',
+        border: '2px solid rgba(51, 126, 254, 0.5)',
+        pointerEvents: 'none',
+      };
+    };
+
+    const computeTutorialSteps = () => {
+      const steps: Array<{ title: string; content: string; highlightStyle: React.CSSProperties }> = [];
+      const captionStyle = getRectStyle((captionButtonRef as React.RefObject<HTMLButtonElement> | undefined)?.current as HTMLElement);
+      if (captionStyle) {
+        steps.push({
+          title: '실시간 자막',
+          content: '회의 음성을 자동으로 받아 자막을 표시합니다.',
+          highlightStyle: captionStyle,
+        });
+      }
+      const micStyle = getRectStyle(micButtonRef.current);
+      if (micStyle) {
+        steps.push({
+          title: '마이크',
+          content: '마이크를 켜거나 끌 수 있습니다.',
+          highlightStyle: micStyle,
+        });
+      }
+      const summaryStyle = getRectStyle((summaryButtonRef as React.RefObject<HTMLButtonElement> | undefined)?.current as HTMLElement);
+      if (summaryStyle) {
+        steps.push({
+          title: '요약',
+          content: '회의 내용을 정기적으로 요약해 보여줍니다.',
+          highlightStyle: summaryStyle,
+        });
+      }
+      const participantStyle = getRectStyle((participantButtonRef as React.RefObject<HTMLButtonElement> | undefined)?.current as HTMLElement);
+      if (participantStyle) {
+        steps.push({
+          title: '참가자',
+          content: '참가자 목록을 확인합니다.',
+          highlightStyle: participantStyle,
+        });
+      }
+      const chatStyle = getRectStyle((chattingButtonRef as React.RefObject<HTMLButtonElement> | undefined)?.current as HTMLElement);
+      if (chatStyle) {
+        steps.push({
+          title: '채팅',
+          content: '참가자들과 메시지를 주고받습니다.',
+          highlightStyle: chatStyle,
+        });
+      }
+      return steps;
+    };
+
+    const openTutorial = () => {
+      const steps = computeTutorialSteps();
+      // 마이크 설명이 없는 경우 강제로 추가
+      const hasMicStep = steps.some(step => step.title === '마이크');
+      if (!hasMicStep && micButtonRef.current) {
+        const micStyle = getRectStyle(micButtonRef.current);
+        if (micStyle) {
+          // 자막 다음에 마이크 추가
+          const captionIndex = steps.findIndex(step => step.title === '실시간 자막');
+          if (captionIndex >= 0) {
+            steps.splice(captionIndex + 1, 0, {
+              title: '마이크',
+              content: '마이크를 켜거나 끌 수 있습니다.',
+              highlightStyle: micStyle,
+            });
+          } else {
+            steps.unshift({
+              title: '마이크',
+              content: '마이크를 켜거나 끌 수 있습니다.',
+              highlightStyle: micStyle,
+            });
+          }
+        }
+      }
+      if (steps.length > 0) {
+        setTutorialSteps(steps);
+        setTutorialStepIdx(0);
+        setShowTutorial(true);
+      } else {
+        showSuccess('안내할 요소를 찾지 못했습니다.');
+      }
+    };
+
+    useEffect(() => {
+      if (!showTutorial) return;
+      const handleResize = () => {
+        // 리사이즈 시 하이라이트 위치 재계산 (인덱스 유지)
+        const steps = computeTutorialSteps();
+        // 마이크 설명이 없는 경우 강제로 추가
+        const hasMicStep = steps.some(step => step.title === '마이크');
+        if (!hasMicStep && micButtonRef.current) {
+          const micStyle = getRectStyle(micButtonRef.current);
+          if (micStyle) {
+            const captionIndex = steps.findIndex(step => step.title === '실시간 자막');
+            if (captionIndex >= 0) {
+              steps.splice(captionIndex + 1, 0, {
+                title: '마이크',
+                content: '마이크를 켜거나 끌 수 있습니다.',
+                highlightStyle: micStyle,
+              });
+            } else {
+              steps.unshift({
+                title: '마이크',
+                content: '마이크를 켜거나 끌 수 있습니다.',
+                highlightStyle: micStyle,
+              });
+            }
+          }
+        }
+        if (steps.length > 0) {
+          setTutorialSteps(steps);
+        }
+      };
+      window.addEventListener('resize', handleResize);
+      return () => window.removeEventListener('resize', handleResize);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [showTutorial]);
+
     return (
       <div className='bg-base-color2-light relative h-14 overflow-y-visible px-3 py-2 md:h-auto md:px-6'>
         <div className='mx-auto flex h-full max-w-6xl items-center'>
@@ -199,6 +339,7 @@ const ParticipantControlBar = forwardRef<
               </button>
               {/* 마이크 버튼 */}
               <button
+                ref={micButtonRef}
                 onClick={handleMuteToggle}
                 className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
                   !isMuted
@@ -258,6 +399,17 @@ const ParticipantControlBar = forwardRef<
                       <Share2 className='h-4 w-4 flex-shrink-0' />
                       <span>회의 ID 복사</span>
                     </button>
+                    <button
+                      onClick={() => {
+                        openTutorial();
+                        setIsDropdownOpen(false);
+                      }}
+                      className='flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-white transition-colors hover:bg-gray-700'
+                    >
+                      <Info className='h-4 w-4 flex-shrink-0' />
+                      <span>도움말</span>
+                    </button>
+
                     {/* 모바일에서만 표시되는 참가자 버튼 */}
                     <button
                       onClick={() => {
@@ -385,6 +537,25 @@ const ParticipantControlBar = forwardRef<
           onClose={handleLeaveCancel}
           onConfirm={handleLeaveConfirm}
         />
+        {showTutorial && tutorialSteps.length > 0 && (
+          <TutorialModal
+            steps={tutorialSteps}
+            currentStep={tutorialStepIdx}
+            onNext={() => {
+              if (tutorialStepIdx < tutorialSteps.length - 1) {
+                setTutorialStepIdx((idx) => idx + 1);
+              } else {
+                setShowTutorial(false);
+              }
+            }}
+            onPrev={() => {
+              setTutorialStepIdx((idx) => Math.max(0, idx - 1));
+            }}
+            onSkip={() => {
+              setShowTutorial(false);
+            }}
+          />
+        )}
       </div>
     );
   }

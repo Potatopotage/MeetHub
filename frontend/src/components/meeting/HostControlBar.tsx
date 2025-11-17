@@ -19,6 +19,8 @@ import {
   MessageSquareText,
   Share2,
   BotMessageSquare,
+  Info,
+  Grid2x2,
 } from 'lucide-react';
 import { useRecording } from '../../hooks/meeting/useRecording';
 import { useLeaveMeeting } from '../../hooks/meeting/useLeaveMeeting';
@@ -31,6 +33,9 @@ import TutorialModal from './TutorialModal';
 interface HostControlBarProps {
   captionsOn: boolean;
   onToggleCaptions: () => void;
+  isEditMode?: boolean;
+  onToggleEditMode?: () => void;
+  onResetLayout?: () => void;
 
   recordButtonRef?: React.Ref<HTMLButtonElement>;
   screenShareButtonRef?: React.Ref<HTMLButtonElement>;
@@ -44,6 +49,9 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
   ({
     captionsOn,
     onToggleCaptions,
+    isEditMode = false,
+    onToggleEditMode,
+    onResetLayout,
     recordButtonRef,
     screenShareButtonRef,
     captionButtonRef,
@@ -62,6 +70,16 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
+    // 편집 모드 메뉴 상태관리
+    const [showEditMenu, setShowEditMenu] = useState(false);
+    const editMenuRef = useRef<HTMLDivElement>(null);
+    
+    // 편집 모드가 활성화되면 메뉴도 열림
+    useEffect(() => {
+      if (isEditMode) {
+        setShowEditMenu(true);
+      }
+    }, [isEditMode]);
     // 개별 버튼 ref (튜토리얼 하이라이트용)
     const micButtonRef = useRef<HTMLButtonElement>(null);
     const videoButtonRef = useRef<HTMLButtonElement>(null);
@@ -166,6 +184,27 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
         document.removeEventListener('mousedown', handleClickOutside);
       };
     }, [isDropdownOpen]);
+
+    // 편집 메뉴 외부 클릭 감지 (편집 중일 때는 닫히지 않음)
+    useEffect(() => {
+      const handleClickOutside = (event: MouseEvent) => {
+        if (
+          editMenuRef.current &&
+          !editMenuRef.current.contains(event.target as Node) &&
+          !isEditMode
+        ) {
+          setShowEditMenu(false);
+        }
+      };
+
+      if (showEditMenu) {
+        document.addEventListener('mousedown', handleClickOutside);
+      }
+
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+      };
+    }, [showEditMenu, isEditMode]);
 
     // 드롭다운 위치 계산
     const [dropdownPosition, setDropdownPosition] = useState<{
@@ -344,6 +383,67 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
 
     return (
       <div className='bg-base-color2-light relative h-14 overflow-y-visible px-3 py-2 md:h-auto md:px-6'>
+        {/* Grid2x2 FAB 메뉴 - 하단바 왼쪽 끝 */}
+        <div ref={editMenuRef} className='absolute left-3 top-1/2 flex -translate-y-1/2 items-center gap-2 md:left-6'>
+          {/* FAB 메인 버튼 */}
+          <button
+            onClick={() => setShowEditMenu(!showEditMenu)}
+            className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border shadow-lg transition-all duration-300 md:h-10 md:w-10 ${
+              showEditMenu
+                ? 'rotate-45 border-blue-400 bg-blue-600/20 hover:shadow-[0_0_10px_rgba(59,130,246,0.35)]'
+                : 'border-gray-600 bg-base-color2-light hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)]'
+            }`}
+          >
+            <Grid2x2 className='h-4 w-4 flex-shrink-0 text-white transition-transform duration-300 md:h-5 md:w-5' />
+          </button>
+          {/* FAB 서브 메뉴 버튼들 - 오른쪽으로 펼쳐짐 */}
+          <div className='flex items-center gap-2'>
+            {/* 레이아웃 편집 버튼 */}
+            <button
+              onClick={() => {
+                onToggleEditMode?.();
+                if (!isEditMode) {
+                  setShowEditMenu(false);
+                }
+              }}
+              className={`group relative flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border bg-base-color2-light text-white shadow-lg transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-center md:px-4 ${
+                isEditMode
+                  ? 'border-blue-400 bg-blue-600/20'
+                  : 'border-gray-600'
+              } ${
+                showEditMenu
+                  ? 'opacity-100 translate-x-0 pointer-events-auto delay-75'
+                  : 'opacity-0 -translate-x-2 pointer-events-none'
+              }`}
+              title={isEditMode ? '편집 완료' : '레이아웃 편집'}
+            >
+              <span className='absolute left-full ml-2 whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 z-10 md:hidden'>
+                {isEditMode ? '편집 완료' : '레이아웃 편집'}
+              </span>
+              <span className='text-[10px] font-medium leading-tight md:hidden'>{isEditMode ? '완료' : '편집'}</span>
+              <span className='hidden text-sm font-medium text-white md:inline'>{isEditMode ? '편집 완료' : '레이아웃 편집'}</span>
+            </button>
+            {/* 레이아웃 초기화 버튼 */}
+            <button
+              onClick={() => {
+                onResetLayout?.();
+                setShowEditMenu(false);
+              }}
+              className={`group relative flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-gray-600 bg-base-color2-light text-white shadow-lg transition-all duration-300 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)] md:h-10 md:w-auto md:justify-center md:px-4 ${
+                showEditMenu
+                  ? 'opacity-100 translate-x-0 pointer-events-auto delay-150'
+                  : 'opacity-0 -translate-x-2 pointer-events-none'
+              }`}
+              title='레이아웃 초기화'
+            >
+              <span className='absolute left-full ml-2 whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 z-10 md:hidden'>
+                레이아웃 초기화
+              </span>
+              <span className='text-[10px] font-medium leading-tight md:hidden'>초기화</span>
+              <span className='hidden text-sm font-medium text-white md:inline'>레이아웃 초기화</span>
+            </button>
+          </div>
+        </div>
         <div className='mx-auto flex h-full max-w-6xl items-center'>
           <div className='flex w-full items-center justify-between gap-2'>
             <div className='flex flex-1 items-center justify-center space-x-1 overflow-x-auto overflow-y-visible py-2 md:space-x-4 md:py-2'>
@@ -501,7 +601,7 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
                       }}
                       className='flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-white transition-colors hover:bg-gray-700'
                     >
-                      <MessageSquareText className='h-4 w-4 flex-shrink-0' />
+                      <Info className='h-4 w-4 flex-shrink-0' />
                       <span>도움말</span>
                     </button>
 

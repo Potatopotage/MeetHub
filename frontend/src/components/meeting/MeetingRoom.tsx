@@ -171,7 +171,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
           ? highlightPositions.record.height + 20
           : 0,
         borderRadius: '5px',
-        border: '2px solid rgba(255, 255, 0,0.5)',
+        border: '2px solid rgb(0, 94, 255)',
         pointerEvents: 'none',
       },
     },
@@ -193,7 +193,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
           ? highlightPositions.screen.height + 20
           : 0,
         borderRadius: '5px',
-        border: '2px solid rgba(255, 255, 0,0.5)',
+        border: '2px solid rgb(0, 94, 255)',
         pointerEvents: 'none',
       },
     },
@@ -215,7 +215,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
           ? highlightPositions.caption.height + 20
           : 0,
         borderRadius: '5px',
-        border: '2px solid rgba(255, 255, 0,0.5)',
+        border: '2px solid rgb(0, 94, 255)',
         pointerEvents: 'none',
       },
     },
@@ -237,7 +237,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
           ? highlightPositions.summary.height + 20
           : 0,
         borderRadius: '5px',
-        border: '2px solid rgba(255, 255, 0,0.5)',
+        border: '2px solid rgb(0, 94, 255)',
         pointerEvents: 'none',
       },
     },
@@ -259,7 +259,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
           ? highlightPositions.participant.height + 20
           : 0,
         borderRadius: '5px',
-        border: '2px solid rgba(255, 255, 0,0.5)',
+        border: '2px solid rgb(0, 94, 255)',
         pointerEvents: 'none',
       },
     },
@@ -281,7 +281,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
           ? highlightPositions.chatting.height + 20
           : 0,
         borderRadius: '5px',
-        border: '2px solid rgba(255, 255, 0,0.5)',
+        border: '2px solid rgb(0, 94, 255)',
         pointerEvents: 'none',
       },
     },
@@ -310,7 +310,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
           ? highlightPositions.caption.height + 20
           : 0,
         borderRadius: '5px',
-        border: '2px solid rgba(255, 255, 0,0.5)',
+        border: '2px solid rgb(0, 94, 255)',
         pointerEvents: 'none',
       },
     },
@@ -332,7 +332,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
           ? highlightPositions.summary.height + 20
           : 0,
         borderRadius: '5px',
-        border: '2px solid rgba(255, 255, 0,0.5)',
+        border: '2px solid rgb(0, 94, 255)',
         pointerEvents: 'none',
       },
     },
@@ -354,7 +354,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
           ? highlightPositions.participant.height + 20
           : 0,
         borderRadius: '5px',
-        border: '2px solid rgba(255, 255, 0,0.5)',
+        border: '2px solid rgb(0, 94, 255)',
         pointerEvents: 'none',
       },
     },
@@ -376,7 +376,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
           ? highlightPositions.chatting.height + 20
           : 0,
         borderRadius: '5px',
-        border: '2px solid rgba(255, 255, 0,0.5)',
+        border: '2px solid rgb(0, 94, 255)',
         pointerEvents: 'none',
       },
     },
@@ -446,6 +446,9 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
               <HostControlBar
                 captionsOn={captionsOn}
                 onToggleCaptions={toggleCaptions}
+                isEditMode={isEditMode}
+                onToggleEditMode={() => setIsEditMode(!isEditMode)}
+                onResetLayout={() => resetLayoutRef.current?.()}
                 recordButtonRef={recordButtonRef}
                 summaryButtonRef={summaryButtonRef}
                 screenShareButtonRef={screenShareButtonRef}
