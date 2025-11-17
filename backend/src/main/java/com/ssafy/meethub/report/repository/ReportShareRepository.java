@@ -61,7 +61,7 @@ public interface ReportShareRepository extends JpaRepository<ReportShare, Long> 
     Permission findEffectivePermission(@Param("reportId") Long reportId, @Param("userId") Long userId);
 
     @Query(value = """
-            SELECT r.id, r.folder_id, r.name, rs.permission, r.created_at
+            SELECT r.id, r.folder_id, r.name, rs.permission, r.duration, r.created_at
             FROM record_file_share rs
             JOIN record_file r ON rs.record_file_id = r.id
             WHERE rs.user_id = :userId AND r.is_deleted = false
@@ -151,6 +151,8 @@ public interface ReportShareRepository extends JpaRepository<ReportShare, Long> 
         String getName();
 
         String getPermission();
+
+        Integer getDuration();
 
         LocalDateTime getCreatedAt();
     }

@@ -18,6 +18,8 @@ public record SharedFileResponse(
         String name,
         @Schema(description = "접근 권한", requiredMode = RequiredMode.REQUIRED)
         Permission permission,
+        @Schema(description = "영상 길이(초)", requiredMode = RequiredMode.REQUIRED)
+        Integer duration,
         @Schema(description = "파일 생성일자", requiredMode = RequiredMode.REQUIRED)
         LocalDateTime createdAt
 ) {
@@ -27,6 +29,7 @@ public record SharedFileResponse(
                 .folderId(p.getFolderId())
                 .name(p.getName())
                 .permission(Permission.valueOf(p.getPermission()))
+                .duration(p.getDuration())
                 .createdAt(p.getCreatedAt())
                 .build();
     }
