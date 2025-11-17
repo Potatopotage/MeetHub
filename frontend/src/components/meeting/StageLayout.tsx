@@ -1,4 +1,4 @@
-import { ParticipantTile, useTracks } from '@livekit/components-react';
+import { ParticipantTile, useTracks, useRoomContext } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { useMemo, useState, useEffect, useRef, type JSX } from 'react';
 import { isLiveVideo } from '../../utils/livekitUtils';
@@ -110,6 +110,8 @@ const StageLayout = ({
   };
 
   // 컴포넌트 맵 생성
+  const room = useRoomContext();
+  const localParticipantIdentity = room?.localParticipant?.identity;
   const componentMap = useMemo(() => {
     const map: Record<string, JSX.Element> = {};
 
@@ -171,9 +173,11 @@ const StageLayout = ({
             </button>
           )}
           <ParticipantTile
+          
             key={`${cam1.participant.identity}-${cam1.publication?.trackSid ?? 'cam1'}`}
             trackRef={cam1}
             className='pointer-events-none h-full w-full object-cover'
+            style={cam1.participant.identity === localParticipantIdentity ? { transform: 'scaleX(-1)' } : undefined}
           />
         </div>
       );
@@ -207,6 +211,7 @@ const StageLayout = ({
             key={`${cam2.participant.identity}-${cam2.publication?.trackSid ?? 'cam2'}`}
             trackRef={cam2}
             className='pointer-events-none h-full w-full object-cover'
+            style={cam2.participant.identity === localParticipantIdentity ? { transform: 'scaleX(-1)' } : undefined}
           />
         </div>
       );

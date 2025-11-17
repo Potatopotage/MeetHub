@@ -125,7 +125,7 @@ const SignUp = () => {
             <span>개인정보 활용 동의</span>
           </label>
 
-          <Button disabled={!isFormValid() || !isPrivacyAgreed}>
+          <Button type='submit' disabled={!isFormValid() || !isPrivacyAgreed}>
             회원가입
           </Button>
           <p className='text-center text-sm text-gray-500'>
