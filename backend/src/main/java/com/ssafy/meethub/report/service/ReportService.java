@@ -1,5 +1,6 @@
 package com.ssafy.meethub.report.service;
 
+import com.ssafy.meethub.auth.service.email.EmailSender;
 import com.ssafy.meethub.common.domain.Permission;
 import com.ssafy.meethub.common.exception.BusinessException;
 import com.ssafy.meethub.meeting.model.RoomInfo;
@@ -30,10 +31,12 @@ import com.ssafy.meethub.user.service.FilesystemService;
 import com.ssafy.meethub.user.service.UserService;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -52,10 +55,16 @@ public class ReportService {
     private final ScriptRepository scriptRepository;
     private final CommentRepository commentRepository;
     private final ReportShareRepository reportShareRepository;
+
     private final UserService userService;
     private final FilesystemService filesystemService;
     private final MeetingService meetingService;
     private final ReportPermissionService reportPermissionService;
+
+    private final EmailSender emailSender;
+
+    @Value("${app.cors-origins}")
+    private String frontendUrl;
 
 
     @Transactional
@@ -127,16 +136,30 @@ public class ReportService {
 
     @Transactional
     @PreAuthorize("@reportSecurity.canEdit(#reportId, #userId)")
-    public void shareReport(Long userId, Long reportId, ReportShareRequest request) {
+    public void shareReport(Long userId, Long reportId, ReportShareRequest request, String ownerName) {
         validateReportOwner(reportId, userId);
-        User user = userService.findByEmail(request.email());
+        User targetUser = userService.findByEmail(request.email());
 
-        validateReportShare(userId, reportId, user);
+        validateReportShare(userId, reportId, targetUser);
 
-        ReportShare reportShare = ReportShare.create(reportId, user, request.permission());
+        ReportShare reportShare = ReportShare.create(reportId, targetUser, request.permission());
         reportShareRepository.save(reportShare);
+        reportPermissionService.evictCache(reportId, targetUser.getId());
 
-        reportPermissionService.evictCache(reportId, user.getId());
+        Report report = reportRepository.findByIdAndIsDeletedFalse(reportId)
+                .orElseThrow(() -> new BusinessException(ReportErrorCode.REPORT_NOT_FOUND));
+
+        sendReportShareEmail(targetUser.getEmail(), ownerName, report.getName(), request.permission());
+    }
+
+    private void sendReportShareEmail(String targetEmail, String ownerName, String reportTitle, Permission permission) {
+        String sharedReportsUrl = frontendUrl + "/sharedreports";
+        Map<String, String> resourceInfo = Map.of(
+                "resourceType", "회의록",
+                "resourceName", reportTitle,
+                "resourcePermission", permission.name()
+        );
+        emailSender.sendShareNotification(targetEmail, ownerName, resourceInfo, sharedReportsUrl);
     }
 
     @Transactional(readOnly = true)

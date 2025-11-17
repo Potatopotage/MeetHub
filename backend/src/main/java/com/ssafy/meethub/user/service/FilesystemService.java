@@ -1,5 +1,6 @@
 package com.ssafy.meethub.user.service;
 
+import com.ssafy.meethub.auth.service.email.EmailSender;
 import com.ssafy.meethub.common.domain.Permission;
 import com.ssafy.meethub.common.exception.BusinessException;
 import com.ssafy.meethub.report.entity.Report;
@@ -7,6 +8,7 @@ import com.ssafy.meethub.report.exception.ReportErrorCode;
 import com.ssafy.meethub.report.repository.ReportRepository;
 import com.ssafy.meethub.report.repository.ReportShareRepository;
 import com.ssafy.meethub.report.service.ReportPermissionService;
+import com.ssafy.meethub.user.dto.request.FolderShareRequest;
 import com.ssafy.meethub.user.dto.response.FileResponse;
 import com.ssafy.meethub.user.dto.response.FolderPermissionResponse;
 import com.ssafy.meethub.user.dto.response.FolderResponse;
@@ -21,6 +23,7 @@ import com.ssafy.meethub.user.repository.FolderShareRepository;
 import com.ssafy.meethub.user.repository.UserRepository;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +43,10 @@ public class FilesystemService {
     private final FolderShareRepository folderShareRepository;
     private final ReportShareRepository reportShareRepository;
     private final ReportPermissionService reportPermissionService;
+    private final EmailSender emailSender;
+
+    @Value("${app.cors-origins}")
+    private String frontendUrl;
 
     @Value("${app.max-folder-depth}")
     private Integer maxFolderDepth;
@@ -79,20 +86,34 @@ public class FilesystemService {
 
     @Transactional
     @PreAuthorize("@filesystemSecurity.isOwner(#folderId, #userId)")
-    public void shareFolder(Long userId, Long folderId, String email, Permission permission) {
-        User sharedUser = userRepository.findByEmailAndIsDeletedFalse(email)
+    public void shareFolder(Long userId, Long folderId, FolderShareRequest request, String ownerName) {
+        User sharedUser = userRepository.findByEmailAndIsDeletedFalse(request.email())
                 .orElseThrow(() -> new BusinessException(UserErrorCode.NOT_FOUND_USER));
 
-        removeUnnecessaryFolderShare(sharedUser.getId(), folderId, permission);
-
-        checkPermission(folderId, permission, sharedUser);
+        removeUnnecessaryFolderShare(sharedUser.getId(), folderId, request.permission());
+        checkPermission(folderId, request.permission(), sharedUser);
 
         folderShareRepository.save(
-                FolderShare.builder().userId(sharedUser.getId()).folderId(folderId).permission(permission).build());
+                FolderShare.builder().userId(sharedUser.getId()).folderId(folderId).permission(request.permission())
+                        .build());
 
         List<Long> folderIds = folderRepository.findIdSubtreeById(folderId);
         List<Long> reportIds = reportRepository.findIdsByFolderIds(folderIds);
         reportIds.forEach(reportPermissionService::evictCacheForReport);
+
+        Folder folder = folderRepository.findByIdAndIsDeletedFalse(folderId)
+                .orElseThrow(() -> new BusinessException(UserErrorCode.FOLDER_NOT_FOUND));
+        sendFolderShareEmail(sharedUser.getEmail(), ownerName, folder.getName(), request.permission());
+    }
+
+    private void sendFolderShareEmail(String targetEmail, String ownerName, String folderName, Permission permission) {
+        String sharedFoldersUrl = frontendUrl + "/sharedreports";
+        Map<String, String> resourceInfo = Map.of(
+                "resourceType", "폴더",
+                "resourceName", folderName,
+                "resourcePermission", permission.name()
+        );
+        emailSender.sendShareNotification(targetEmail, ownerName, resourceInfo, sharedFoldersUrl);
     }
 
     private void checkPermission(Long folderId, Permission permission, User sharedUser) {

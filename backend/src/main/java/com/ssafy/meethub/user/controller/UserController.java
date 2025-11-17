@@ -118,7 +118,7 @@ public class UserController implements UserApi {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long id,
             @Valid @RequestBody FolderShareRequest request) {
-        filesystemService.shareFolder(userDetails.getUserId(), id, request.email(), request.permission());
+        filesystemService.shareFolder(userDetails.getUserId(), id, request, userDetails.getName());
         return ResponseEntity.ok(ApiResponse.success("폴더 공유에 성공하였습니다."));
     }
 
