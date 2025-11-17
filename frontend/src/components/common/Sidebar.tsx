@@ -157,16 +157,16 @@ function Sidebar({
                   </p>
 
                   {/* 버튼 그룹: 왼쪽 시작점 일치를 위해 justify-start로 변경 */}
-                  <div className='flex w-full items-center justify-start gap-2'>
+                  <div className='flex w-full items-center justify-between'>
                     <button
                       onClick={handleOpenStartModal}
-                      className='h-9 w-20 flex-shrink-0 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
+                      className='h-9 w-[46%] flex-shrink-0 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
                     >
                       회의 시작
                     </button>
                     <button
                       onClick={handleOpenEnterModal}
-                      className='h-9 w-20 flex-shrink-0 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
+                      className='h-9 w-[46%] flex-shrink-0 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
                     >
                       회의 입장
                     </button>

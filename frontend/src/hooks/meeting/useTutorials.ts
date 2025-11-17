@@ -44,5 +44,5 @@ export function useTutorialModal(role: 'host' | 'guest', ttlMs = 86400000) {
     completeTutorial();
   }
 
-  return { open, completeTutorial, skipTutorial };
+  return { open, setOpen, completeTutorial, skipTutorial };
 }

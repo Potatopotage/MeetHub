@@ -1,12 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SkipForward } from 'lucide-react';
 
+interface TutorialStep {
+  title: string;
+  content: string;
+  highlightStyle: React.CSSProperties;
+  modalPosition?: {
+    top?: string | number;
+    bottom?: string | number;
+    left?: string | number;
+    right?: string | number;
+  };
+}
+
 interface TutorialModalProps {
-  steps: Array<{
-    title: string;
-    content: string;
-    highlightStyle: React.CSSProperties;
-  }>;
+  steps: TutorialStep[];
   currentStep: number;
   onNext: () => void;
   onSkip: () => void;
@@ -22,17 +30,23 @@ export default function TutorialModal({
 }: TutorialModalProps) {
   const step = steps[currentStep];
   const { left = 0, top = 0, width = 0, height = 0 } = step.highlightStyle;
-  const rectLeft = typeof left === 'number' ? left : parseFloat(String(left)) || 0;
+  const rectLeft =
+    typeof left === 'number' ? left : parseFloat(String(left)) || 0;
   const rectTop = typeof top === 'number' ? top : parseFloat(String(top)) || 0;
-  const rectWidth = typeof width === 'number' ? width : parseFloat(String(width)) || 0;
-  const rectHeight = typeof height === 'number' ? height : parseFloat(String(height)) || 0;
+  const rectWidth =
+    typeof width === 'number' ? width : parseFloat(String(width)) || 0;
+  const rectHeight =
+    typeof height === 'number' ? height : parseFloat(String(height)) || 0;
   const borderRadiusValue = step.highlightStyle.borderRadius ?? 0;
   const rectRadius =
     typeof borderRadiusValue === 'number'
       ? borderRadiusValue
       : parseFloat(String(borderRadiusValue)) || 0;
   const modalRef = useRef<HTMLDivElement>(null);
-  const [modalCenter, setModalCenter] = useState<{ x: number; y: number } | null>(null);
+  const [modalCenter, setModalCenter] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
 
   useEffect(() => {
     const measure = () => {
@@ -48,8 +62,14 @@ export default function TutorialModal({
     return () => window.removeEventListener('resize', measure);
   }, [currentStep]);
 
+  // modalPosition이 없을 때는 flex로 중앙 하단 배치
+  const containerClass = step.modalPosition
+    ? 'fixed inset-0 z-[2000]'
+    : 'fixed inset-0 z-[2000] flex items-end justify-center pb-24';
+
   return (
-    <div className='fixed inset-0 z-[1000] flex items-end justify-center pb-24'>
+    <div className={containerClass}>
+      {/* SVG 마스크로 하이라이트 영역 제외하고 어둡게 */}
       <svg
         className='pointer-events-none fixed inset-0 h-full w-full'
         aria-hidden='true'
@@ -106,12 +126,19 @@ export default function TutorialModal({
         )}
       </svg>
 
+      {/* 하이라이트 테두리 */}
       <div
-        className='pointer-events-none absolute z-[1001]'
+        className='pointer-events-none absolute z-[2001]'
         style={step.highlightStyle}
       />
 
-      <div ref={modalRef} className='relative z-[1002] flex w-96 flex-col items-center rounded bg-white p-6 shadow-lg'>
+      <div
+        ref={modalRef}
+        className='relative z-[1002] flex w-96 flex-col items-center rounded bg-white p-6 shadow-lg'
+        style={
+          step.modalPosition ? { position: 'fixed', ...step.modalPosition } : {}
+        }
+      >
         {/* 상단 우측 Skip 버튼 */}
         <button
           className='absolute right-3 top-3 px-3 py-1 text-sm font-medium text-gray-600 transition hover:text-gray-900'
@@ -130,7 +157,7 @@ export default function TutorialModal({
             <span>{steps.length}</span>
           </div>
 
-          {/* 이전 / 다음 버튼 - 우측 */}
+          {/* 이전 / 다음 버튼 */}
           <div className='flex gap-2'>
             <button
               className={`btn-prev flex h-8 w-8 items-center justify-center rounded bg-primary-color font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50`}
