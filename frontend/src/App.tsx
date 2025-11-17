@@ -10,7 +10,6 @@ const SignUp = lazy(() => import('./pages/auth/Signup'));
 const Meeting = lazy(() => import('./pages/Meeting'));
 const UserInfo = lazy(() => import('./pages/UserInfo'));
 const Report = lazy(() => import('./pages/Report'));
-const Record = lazy(() => import('./pages/Record'));
 const SharedReports = lazy(() => import('./pages/SharedReports'));
 const Landing = lazy(() => import('./pages/Landing'));
 
@@ -41,8 +40,6 @@ function App() {
             <Route path='/meeting' element={<Meeting />} />
             {/* 회의 리포트 라우터 */}
             <Route path='/reports/:meetingId' element={<Report />} />
-            {/* 녹화 전용 페이지 라우터 */}
-            <Route path='/record' element={<Record />} />
             {/* 공유 회의 목록 라우터 */}
             <Route path='/sharedreports' element={<SharedReports />} />
           </Routes>

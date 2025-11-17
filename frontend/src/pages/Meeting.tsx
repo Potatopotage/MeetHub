@@ -40,14 +40,22 @@ function Meeting() {
         });
 
         if (response.success && response.content) {
-          const { serverUrl, token, hostId: responseHostId } = response.content;
+          const {
+            displayName,
+            hostId: responseHostId,
+            serverUrl,
+            token,
+            createdAt,
+          } = response.content;
 
           if (serverUrl && token) {
             // 스토어에 직접 업데이트
             useMeetingStore.setState({
+              displayName: displayName,
+              hostId: responseHostId,
               serverUrl: serverUrl,
               token: token,
-              hostId: responseHostId,
+              createdAt: createdAt,
             });
           }
         }

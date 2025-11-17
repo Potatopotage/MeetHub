@@ -1,9 +1,10 @@
 import {
   ParticipantTile,
   useTracks,
-  useRoomContext,
+  useLocalParticipant,
 } from '@livekit/components-react';
-import { Track } from 'livekit-client';
+import '@livekit/components-styles';
+import { Track, LocalVideoTrack } from 'livekit-client';
 import { useMemo, useState, useEffect, useRef, type JSX } from 'react';
 import { isLiveVideo } from '../../utils/livekitUtils';
 import GridLayout from 'react-grid-layout';
@@ -16,38 +17,58 @@ export interface StageLayoutProps {
   isHost: boolean;
   isEditMode: boolean;
   onResetLayout: (resetFn: () => void) => void;
+  showPreview: boolean;
+  onClosePreview?: () => void;
 }
 
 const StageLayout = ({
   isHost,
   isEditMode,
   onResetLayout,
+  showPreview,
+  onClosePreview,
 }: StageLayoutProps) => {
+  // ===== 모든 hooks를 최상단에 배치 =====
   const screenRefs = useTracks([
     { source: Track.Source.ScreenShare, withPlaceholder: false },
   ]);
+
   const camRefs = useTracks([
     { source: Track.Source.Camera, withPlaceholder: false },
   ]);
 
-  const screenRef = useMemo(() => screenRefs.find(isLiveVideo), [screenRefs]);
-  const camReal = useMemo(
-    () => camRefs.filter(isLiveVideo).slice(0, 2),
-    [camRefs]
-  );
-
-  const cam1 = camReal[0];
-  const cam2 = camReal[1];
+  const { localParticipant } = useLocalParticipant();
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const gridContainerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const publishedTrackRef = useRef<LocalVideoTrack | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
+  const videoElementsRef = useRef<Map<string, HTMLVideoElement>>(new Map());
+
   const [containerWidth, setContainerWidth] = useState(1200);
   const [rowHeight, setRowHeight] = useState(60);
-
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
     itemId: string;
   } | null>(null);
+
+  const screenRef = useMemo(() => screenRefs.find(isLiveVideo), [screenRefs]);
+
+  const camReal = useMemo(() => {
+    if (isHost) {
+      return camRefs
+        .filter(isLiveVideo)
+        .filter((ref) => ref.publication?.trackName !== 'host_composite_track')
+        .slice(0, 2);
+    }
+    return camRefs.filter(isLiveVideo).slice(0, 2);
+  }, [camRefs, isHost]);
+
+  const cam1 = camReal[0];
+  const cam2 = camReal[1];
 
   const activeItems = useMemo(() => {
     const items = [];
@@ -68,67 +89,57 @@ const StageLayout = ({
     resetLayout,
   } = useStageLayout(activeItems, isHost, isEditMode);
 
-  // resetLayout 함수를 부모에게 전달
-  useEffect(() => {
-    onResetLayout(resetLayout);
-  }, [resetLayout, onResetLayout]);
+  // 일반 사용자: 호스트 통합 트랙 구독
+  const allCameraTracks = useTracks([
+    {
+      source: Track.Source.Unknown,
+      withPlaceholder: false,
+    },
+  ]);
 
-  // ✅ 반응형 rowHeight 계산
-  useEffect(() => {
-    if (!containerRef.current) return;
+  const hostCompositeTrack = useMemo(() => {
+    if (isHost) return null;
 
-    const updateDimensions = () => {
-      if (containerRef.current) {
-        const width = containerRef.current.offsetWidth - 16;
-        const height = containerRef.current.offsetHeight;
+    return allCameraTracks.find(
+      (ref) =>
+        ref.publication?.trackName === 'host_composite_track' &&
+        ref.publication.kind === Track.Kind.Video &&
+        ref.participant?.identity !== localParticipant?.identity
+    );
+  }, [allCameraTracks, isHost, localParticipant]);
 
-        // 뷰포트 높이에 맞춰 rowHeight 동적 계산
-        // 12행 기준으로 높이를 나눔 (조정 가능)
-        const calculatedRowHeight = Math.floor(height / 12);
-
-        setContainerWidth(width);
-        setRowHeight(calculatedRowHeight);
-      }
-    };
-
-    updateDimensions();
-    window.addEventListener('resize', updateDimensions);
-    return () => window.removeEventListener('resize', updateDimensions);
-  }, []);
-
-  const handleMenuClick = (e: React.MouseEvent, itemId: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-
-    setContextMenu({
-      x: rect.left,
-      y: rect.bottom + 4,
-      itemId,
-    });
-  };
-
-  const handleMenuMouseDown = (e: React.MouseEvent) => {
-    e.stopPropagation();
-  };
-
-  // 컴포넌트 맵 생성
-  const room = useRoomContext();
-  const localParticipantIdentity = room?.localParticipant?.identity;
   const componentMap = useMemo(() => {
     const map: Record<string, JSX.Element> = {};
+
+    const handleMenuClick = (e: React.MouseEvent, itemId: string) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      setContextMenu({
+        x: rect.left,
+        y: rect.bottom + 4,
+        itemId,
+      });
+    };
+
+    const handleMenuMouseDown = (e: React.MouseEvent) => {
+      e.stopPropagation();
+    };
 
     if (screenRef) {
       map['share'] = (
         <div
           key='share'
-          className={`relative overflow-hidden rounded-lg border-2 bg-black/10 transition-all ${
+          className={`relative h-full w-full overflow-hidden rounded-lg border-2 bg-black/10 transition-all ${
             isEditMode && isHost
               ? 'border-blue-400/50 hover:border-blue-400'
               : 'border-transparent'
           }`}
         >
+          <ParticipantTile
+            trackRef={screenRef}
+            className='pointer-events-none h-full w-full object-cover'
+          />
           {isEditMode && isHost && (
             <button
               onMouseDown={handleMenuMouseDown}
@@ -143,11 +154,6 @@ const StageLayout = ({
               </svg>
             </button>
           )}
-          <ParticipantTile
-            key={`${screenRef.participant.identity}-${screenRef.publication?.trackSid ?? 'scr'}`}
-            trackRef={screenRef}
-            className='pointer-events-none h-full w-full'
-          />
         </div>
       );
     }
@@ -156,12 +162,16 @@ const StageLayout = ({
       map['cam1'] = (
         <div
           key='cam1'
-          className={`relative overflow-hidden rounded-lg border-2 bg-black/10 transition-all ${
+          className={`relative h-full w-full overflow-hidden rounded-lg border-2 bg-black/10 transition-all ${
             isEditMode && isHost
               ? 'border-blue-400/50 hover:border-blue-400'
               : 'border-transparent'
           }`}
         >
+          <ParticipantTile
+            trackRef={cam1}
+            className='pointer-events-none h-full w-full object-cover'
+          />
           {isEditMode && isHost && (
             <button
               onMouseDown={handleMenuMouseDown}
@@ -176,16 +186,6 @@ const StageLayout = ({
               </svg>
             </button>
           )}
-          <ParticipantTile
-            key={`${cam1.participant.identity}-${cam1.publication?.trackSid ?? 'cam1'}`}
-            trackRef={cam1}
-            className='pointer-events-none h-full w-full object-cover'
-            style={
-              cam1.participant.identity === localParticipantIdentity
-                ? { transform: 'scaleX(-1)' }
-                : undefined
-            }
-          />
         </div>
       );
     }
@@ -194,12 +194,16 @@ const StageLayout = ({
       map['cam2'] = (
         <div
           key='cam2'
-          className={`relative overflow-hidden rounded-lg border-2 bg-black/10 transition-all ${
+          className={`relative h-full w-full overflow-hidden rounded-lg border-2 bg-black/10 transition-all ${
             isEditMode && isHost
               ? 'border-blue-400/50 hover:border-blue-400'
               : 'border-transparent'
           }`}
         >
+          <ParticipantTile
+            trackRef={cam2}
+            className='pointer-events-none h-full w-full object-cover'
+          />
           {isEditMode && isHost && (
             <button
               onMouseDown={handleMenuMouseDown}
@@ -214,16 +218,6 @@ const StageLayout = ({
               </svg>
             </button>
           )}
-          <ParticipantTile
-            key={`${cam2.participant.identity}-${cam2.publication?.trackSid ?? 'cam2'}`}
-            trackRef={cam2}
-            className='pointer-events-none h-full w-full object-cover'
-            style={
-              cam2.participant.identity === localParticipantIdentity
-                ? { transform: 'scaleX(-1)' }
-                : undefined
-            }
-          />
         </div>
       );
     }
@@ -231,14 +225,266 @@ const StageLayout = ({
     return map;
   }, [screenRef, cam1, cam2, isEditMode, isHost]);
 
-  // filteredLayout 순서대로 children 배열 생성
   const orderedChildren = useMemo(() => {
     return filteredLayout.map((item) => componentMap[item.i]).filter(Boolean);
   }, [filteredLayout, componentMap]);
 
+  // ===== 모든 useEffect도 return 이전에 배치 =====
+  useEffect(() => {
+    onResetLayout(resetLayout);
+  }, [resetLayout, onResetLayout]);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const updateDimensions = () => {
+      if (containerRef.current && gridContainerRef.current) {
+        const gridWidth = gridContainerRef.current.offsetWidth;
+        const gridHeight = gridContainerRef.current.offsetHeight;
+        const calculatedRowHeight = Math.floor(gridHeight / 10);
+
+        setContainerWidth(gridWidth);
+        setRowHeight(calculatedRowHeight);
+
+        if (canvasRef.current) {
+          canvasRef.current.width = gridWidth;
+          canvasRef.current.height = gridHeight;
+        }
+
+        if (previewCanvasRef.current) {
+          previewCanvasRef.current.width = gridWidth;
+          previewCanvasRef.current.height = gridHeight;
+        }
+      }
+    };
+
+    updateDimensions();
+
+    const resizeObserver = new ResizeObserver(updateDimensions);
+    resizeObserver.observe(containerRef.current);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isHost || !canvasRef.current || !containerRef.current) return;
+
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) return;
+
+    const drawFrame = () => {
+      const canvasWidth = canvas.width;
+      const canvasHeight = canvas.height;
+
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+      filteredLayout.forEach((item) => {
+        let trackRef;
+        if (item.i === 'share') trackRef = screenRef;
+        else if (item.i === 'cam1') trackRef = cam1;
+        else if (item.i === 'cam2') trackRef = cam2;
+
+        if (!trackRef?.publication?.track) return;
+
+        const track = trackRef.publication.track;
+        let videoElement = videoElementsRef.current.get(item.i);
+
+        if (!videoElement) {
+          videoElement = track.attach() as HTMLVideoElement;
+          videoElementsRef.current.set(item.i, videoElement);
+        }
+
+        if (
+          videoElement instanceof HTMLVideoElement &&
+          videoElement.readyState >= 2 &&
+          videoElement.videoWidth > 0 &&
+          videoElement.videoHeight > 0
+        ) {
+          // 그리드 셀 크기(px)
+          const gridX = (item.x / 20) * canvasWidth;
+          const gridY = item.y * rowHeight;
+          const gridW = (item.w / 20) * canvasWidth;
+          const gridH = item.h * rowHeight;
+
+          // 비디오 원본 비율
+          const videoRatio = videoElement.videoWidth / videoElement.videoHeight;
+          const gridRatio = gridW / gridH;
+
+          let drawW = gridW;
+          let drawH = gridH;
+          let offsetX = 0;
+          let offsetY = 0;
+
+          if (gridRatio > videoRatio) {
+            // 그리드가 넓다 -> 높이에 맞춰 비디오 비율 유지
+            drawH = gridH;
+            drawW = gridH * videoRatio;
+            offsetX = (gridW - drawW) / 2; // 중앙 배치 위한 좌우 여백
+          } else {
+            // 그리드가 높다 -> 넓이에 맞춰 비디오 비율 유지
+            drawW = gridW;
+            drawH = gridW / videoRatio;
+            offsetY = (gridH - drawH) / 2; // 중앙 배치 위한 상하 여백
+          }
+
+          // 실제 그리는 위치 = 그리드 위치 + 여백 오프셋
+          const drawX = gridX + offsetX;
+          const drawY = gridY + offsetY;
+
+          try {
+            ctx.drawImage(videoElement, drawX, drawY, drawW, drawH);
+          } catch (e) {
+            console.warn('Canvas draw error:', e);
+          }
+        }
+      });
+
+      // 미리보기 그리기
+      if (showPreview && previewCanvasRef.current) {
+        const previewCanvas = previewCanvasRef.current;
+        const previewCtx = previewCanvas.getContext('2d', { alpha: false });
+        if (previewCtx) {
+          previewCtx.drawImage(canvas, 0, 0);
+        }
+      }
+
+      animationFrameRef.current = requestAnimationFrame(drawFrame);
+    };
+
+    drawFrame();
+
+    return () => {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+      videoElementsRef.current.forEach((videoEl) => {
+        videoEl.pause();
+        videoEl.remove();
+      });
+      videoElementsRef.current.clear();
+    };
+  }, [isHost, filteredLayout, screenRef, cam1, cam2, rowHeight, showPreview]);
+
+  useEffect(() => {
+    if (!isHost || !canvasRef.current || !localParticipant) return;
+
+    const publishCompositeTrack = async () => {
+      try {
+        if (publishedTrackRef.current) {
+          await localParticipant.unpublishTrack(publishedTrackRef.current);
+          publishedTrackRef.current.stop();
+          publishedTrackRef.current = null;
+        }
+
+        const stream = canvasRef.current!.captureStream(30);
+        const videoTrack = stream.getVideoTracks()[0];
+
+        if (!videoTrack) {
+          console.error('Canvas에서 video track을 가져올 수 없습니다');
+          return;
+        }
+
+        const localTrack = new LocalVideoTrack(videoTrack);
+
+        await localParticipant.publishTrack(localTrack, {
+          name: 'host_composite_track',
+          source: Track.Source.Unknown,
+        });
+
+        publishedTrackRef.current = localTrack;
+        console.log('호스트 통합 트랙 발행 완료 (Unknown source)');
+      } catch (error) {
+        console.error('통합 트랙 발행 실패:', error);
+      }
+    };
+
+    const timer = setTimeout(() => {
+      publishCompositeTrack();
+    }, 500);
+
+    return () => {
+      clearTimeout(timer);
+      if (publishedTrackRef.current && localParticipant) {
+        localParticipant
+          .unpublishTrack(publishedTrackRef.current)
+          .catch(console.error);
+        publishedTrackRef.current.stop();
+        publishedTrackRef.current = null;
+      }
+    };
+  }, [isHost, localParticipant]);
+
+  useEffect(() => {
+    if (!showPreview || !previewCanvasRef.current || !canvasRef.current) return;
+
+    const syncCanvasSize = () => {
+      if (previewCanvasRef.current && canvasRef.current) {
+        previewCanvasRef.current.width = canvasRef.current.width;
+        previewCanvasRef.current.height = canvasRef.current.height;
+
+        const previewCtx = previewCanvasRef.current.getContext('2d', {
+          alpha: false,
+        });
+        if (previewCtx) {
+          previewCtx.drawImage(canvasRef.current, 0, 0);
+        }
+      }
+    };
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        syncCanvasSize();
+      });
+    });
+  }, [showPreview]);
+
+  // ===== 모든 hooks 이후에 조건부 렌더링 처리 =====
+
+  // 일반 사용자 + 호스트 composite track 있음
+  if (!isHost && hostCompositeTrack) {
+    return (
+      <div ref={containerRef} className='relative h-full w-full bg-gray-900'>
+        <video
+          ref={(videoEl) => {
+            if (videoEl && hostCompositeTrack.publication?.track) {
+              hostCompositeTrack.publication.track.attach(videoEl);
+            }
+          }}
+          autoPlay
+          playsInline
+          muted={false}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain', // 비율 유지 + 잘림 방지
+            backgroundColor: '#1f2937',
+          }}
+        />
+      </div>
+    );
+  }
+
+  // 일반 사용자 + 호스트 composite track 없음 (로딩 중)
+  if (!isHost && !hostCompositeTrack) {
+    return (
+      <div
+        ref={containerRef}
+        className='relative flex h-full w-full items-center justify-center'
+      >
+        <div className='text-center'>
+          <p className='text-lg text-gray-400'>호스트 화면을 불러오는 중...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // 호스트 뷰
   return (
-    <div className='relative h-full w-full' ref={containerRef}>
-      {/* 컨텍스트 메뉴 */}
+    <div ref={containerRef} className='relative h-full w-full'>
       {contextMenu && (
         <ContextMenu
           x={contextMenu.x}
@@ -251,15 +497,14 @@ const StageLayout = ({
         />
       )}
 
-      {/* GridLayout - orderedChildren 사용 */}
-      <div className='h-full w-full p-2'>
+      <div ref={gridContainerRef} className='h-full w-full p-2'>
         <GridLayout
           style={{
-            height: '100%', // ✅ calc 대신 100% 사용
+            height: '100%',
           }}
           layout={filteredLayout}
-          cols={12}
-          rowHeight={rowHeight} // ✅ 동적 rowHeight 적용
+          cols={20}
+          rowHeight={rowHeight}
           width={containerWidth}
           containerPadding={[0, 0]}
           margin={[0, 0]}
@@ -277,13 +522,96 @@ const StageLayout = ({
         </GridLayout>
       </div>
 
-      {/* react-grid-layout 커스터마이징 스타일 */}
+      <canvas
+        ref={canvasRef}
+        className='pointer-events-none'
+        style={{
+          position: 'fixed',
+          left: '-9999px',
+          top: '0',
+          opacity: 0,
+          visibility: 'hidden',
+        }}
+      />
+
+      {isHost && showPreview && (
+        <div
+          className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm'
+          onClick={onClosePreview}
+        >
+          <div
+            className='relative w-[90%] max-w-6xl rounded-xl bg-gray-800 p-6 shadow-2xl'
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className='mb-4 flex items-center justify-between'>
+              <div className='flex items-center gap-3'>
+                <div className='flex h-3 w-3 animate-pulse items-center justify-center rounded-full bg-red-500'>
+                  <div className='h-2 w-2 rounded-full bg-red-300'></div>
+                </div>
+                <h3 className='text-xl font-semibold text-white'>
+                  송출 화면 미리보기
+                </h3>
+              </div>
+              <button
+                onClick={onClosePreview}
+                className='rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-700 hover:text-white'
+                title='닫기'
+              >
+                <svg
+                  className='h-6 w-6'
+                  fill='none'
+                  stroke='currentColor'
+                  viewBox='0 0 24 24'
+                >
+                  <path
+                    strokeLinecap='round'
+                    strokeLinejoin='round'
+                    strokeWidth={2}
+                    d='M6 18L18 6M6 6l12 12'
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <div className='relative flex items-center justify-center overflow-hidden rounded-lg bg-gray-900'>
+              <canvas
+                ref={previewCanvasRef}
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  maxHeight: '70vh',
+                  objectFit: 'contain',
+                }}
+              />
+            </div>
+
+            <div className='mt-4 flex items-center justify-between'>
+              <p className='text-sm text-gray-400'>
+                이 화면이 참가자와 녹화본에 표시됩니다
+              </p>
+              <div className='text-sm text-gray-500'>
+                {canvasRef.current?.width} × {canvasRef.current?.height}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <style>{`
-      
+        .react-grid-item {
+          transition: none;
+        }
         .react-grid-item.react-grid-placeholder {
           background: rgba(59, 130, 246, 0.3);
           border: 2px dashed rgba(59, 130, 246, 0.8);
           border-radius: 0.5rem;
+        }
+        .react-grid-item > .react-resizable-handle {
+          opacity: ${isEditMode ? 1 : 0};
+          pointer-events: ${isEditMode ? 'auto' : 'none'};
+        }
+        .layout {
+          pointer-events: ${isEditMode ? 'auto' : 'none'};
         }
         .react-resizable-handle {
           width: 24px !important;
@@ -300,10 +628,11 @@ const StageLayout = ({
           right: 4px !important;
           bottom: 4px !important;
         }
-        
-        /* ✅ 편집 모드에서만 핸들 표시 강조 */
         .react-grid-item > .react-resizable-handle {
           border-radius: 4px;
+        }
+        .layout > * {
+          pointer-events: auto;
         }
       `}</style>
     </div>

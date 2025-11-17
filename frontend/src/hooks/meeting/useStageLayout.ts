@@ -7,9 +7,9 @@ interface LayoutRequestMessage {
 }
 
 const DEFAULT_LAYOUT = [
-  { i: 'share', x: 0, y: 0, w: 8, h: 12, maxW: 14, maxH: 12 },
-  { i: 'cam1', x: 8, y: 0, w: 4, h: 6, maxW: 14, maxH: 12 },
-  { i: 'cam2', x: 8, y: 5, w: 4, h: 6, maxW: 14, maxH: 12 },
+  { i: 'share', x: 0, y: 0, w: 12, h: 10, maxW: 20, maxH: 10 },
+  { i: 'cam1', x: 12, y: 0, w: 8, h: 5, maxW: 20, maxH: 10 },
+  { i: 'cam2', x: 12, y: 5, w: 8, h: 5, maxW: 20, maxH: 10 },
 ];
 
 export const useStageLayout = (
