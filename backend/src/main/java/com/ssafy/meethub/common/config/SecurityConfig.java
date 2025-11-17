@@ -55,10 +55,8 @@ public class SecurityConfig {
                     .AuthorizationManagerRequestMatcherRegistry auth
     ) {
         auth.requestMatchers(HttpMethod.POST,
-                        "/auth/signin",
-                        "/auth/signup",
-                        "/auth/refresh",
-                        "/auth/check-email",
+                        "/auth/signin", "/auth/signup", "/auth/refresh", "/auth/check-email",
+                        "/auth/email-verification/send", "/auth/email-verification/verify",
                         "/livekit/webhook"
                 ).permitAll()
                 .requestMatchers(HttpMethod.GET, "/actuator/prometheus", "/actuator/health").permitAll()

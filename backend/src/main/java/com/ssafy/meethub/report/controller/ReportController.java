@@ -89,7 +89,7 @@ public class ReportController implements ReportApi {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable(value = "id") Long reportId,
             @Valid @RequestBody ReportShareRequest request) {
-        reportService.shareReport(userDetails.getUserId(), reportId, request);
+        reportService.shareReport(userDetails.getUserId(), reportId, request, userDetails.getName());
         return ResponseEntity.ok(ApiResponse.success("회의록 공유에 성공하였습니다."));
     }
 

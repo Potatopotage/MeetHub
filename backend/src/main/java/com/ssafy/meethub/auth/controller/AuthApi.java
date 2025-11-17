@@ -4,6 +4,7 @@ import com.ssafy.meethub.auth.dto.request.CheckEmailRequest;
 import com.ssafy.meethub.auth.dto.request.ModifyPasswordRequest;
 import com.ssafy.meethub.auth.dto.request.SigninRequest;
 import com.ssafy.meethub.auth.dto.request.SignupRequest;
+import com.ssafy.meethub.auth.dto.request.VerifyEmailRequest;
 import com.ssafy.meethub.auth.dto.response.ReissuanceTokenResponse;
 import com.ssafy.meethub.auth.dto.response.SigninResponse;
 import com.ssafy.meethub.common.response.ApiResponse;
@@ -19,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Tag(name = "인증", description = "사용자 인증 및 토큰 관리 API")
 public interface AuthApi {
@@ -62,6 +64,18 @@ public interface AuthApi {
             description = "이메일의 중복 여부를 검증합니다."
     )
     ResponseEntity<ApiResponse<Boolean>> checkEmail(@Valid @RequestBody CheckEmailRequest request);
+
+    @Operation(
+            summary = "이메일 인증코드 발송 API",
+            description = "이메일 인증 코드를 발송합니다."
+    )
+    ResponseEntity<ApiResponse<Void>> sendVerificationCode(@RequestParam String email);
+
+    @Operation(
+            summary = "이메일 인증코드 검증 API",
+            description = "이메일 인증코드를 검증합니다."
+    )
+    ResponseEntity<ApiResponse<Void>> verifyCode(@Valid @RequestBody VerifyEmailRequest request);
 
     @Operation(
             summary = "비밀번호 변경 API",

@@ -4,9 +4,11 @@ import com.ssafy.meethub.auth.dto.request.CheckEmailRequest;
 import com.ssafy.meethub.auth.dto.request.ModifyPasswordRequest;
 import com.ssafy.meethub.auth.dto.request.SigninRequest;
 import com.ssafy.meethub.auth.dto.request.SignupRequest;
+import com.ssafy.meethub.auth.dto.request.VerifyEmailRequest;
 import com.ssafy.meethub.auth.dto.response.ReissuanceTokenResponse;
 import com.ssafy.meethub.auth.dto.response.SigninResponse;
 import com.ssafy.meethub.auth.service.AuthService;
+import com.ssafy.meethub.auth.service.EmailVerificationService;
 import com.ssafy.meethub.common.response.ApiResponse;
 import com.ssafy.meethub.common.security.CustomUserDetails;
 import jakarta.servlet.http.Cookie;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -30,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController implements AuthApi {
 
     private final AuthService authService;
+    private final EmailVerificationService emailVerificationService;
 
     @Value("${jwt.refresh-token-validity}")
     private long refreshTokenValidity;
@@ -104,6 +108,22 @@ public class AuthController implements AuthApi {
             @Valid @RequestBody CheckEmailRequest request) {
         Boolean response = authService.isDuplicatedEmail(request.email());
         return ResponseEntity.ok(ApiResponse.success("이메일 중복 검증이 완료되었습니다.", response));
+    }
+
+    @Override
+    @PostMapping("/email-verification/send")
+    public ResponseEntity<ApiResponse<Void>> sendVerificationCode(
+            @RequestParam String email) {
+        emailVerificationService.sendVerificationCode(email);
+        return ResponseEntity.ok(ApiResponse.success("인증 코드가 발송되었습니다."));
+    }
+
+    @Override
+    @PostMapping("/email-verification/verify")
+    public ResponseEntity<ApiResponse<Void>> verifyCode(
+            @Valid @RequestBody VerifyEmailRequest request) {
+        emailVerificationService.verifyCode(request.email(), request.code());
+        return ResponseEntity.ok(ApiResponse.success("이메일 인증이 완료되었습니다."));
     }
 
     @Override
