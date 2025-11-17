@@ -54,6 +54,7 @@ const EnterMeetingModal = ({
         hostId: result.hostId,
         serverUrl: result.serverUrl,
         token: result.token,
+        createdAt: result.createdAt,
       });
       navigate(`/meeting?roomId=${result.roomId}`);
     }
@@ -68,7 +69,7 @@ const EnterMeetingModal = ({
         if (e.key === 'Escape') onClose();
       }}
     >
-      <section className='w-full max-w-xl rounded-2xl border border-meethub-blue bg-white p-8 shadow-xl relative'>
+      <section className='border-meethub-blue relative w-full max-w-xl rounded-2xl border bg-white p-8 shadow-xl'>
         <CloseButton
           onClick={onClose}
           className='absolute right-8 top-8'
@@ -76,7 +77,7 @@ const EnterMeetingModal = ({
           sizePx={24}
         />
         <header className='mb-6 text-center'>
-          <h2 className='text-2xl font-extrabold tracking-tight text-meethub-blue'>
+          <h2 className='text-meethub-blue text-2xl font-extrabold tracking-tight'>
             회의 입장
           </h2>
         </header>

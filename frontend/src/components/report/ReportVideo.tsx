@@ -1,31 +1,68 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 
 interface ReportVideoProps {
   videoUrl: string;
   title: string;
   jumpTime: number | null;
   onTimeUpdate?: (currentTimeSec: number) => void;
+  onHeightChange?: (height: number) => void;
 }
 
-function ReportVideo({
-  videoUrl,
-  title,
-  jumpTime,
-  onTimeUpdate,
-}: ReportVideoProps) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const lastEmitRef = useRef<number>(0);
-  useEffect(() => {
-    if (jumpTime !== null && videoRef.current) {
-      videoRef.current.currentTime = jumpTime;
-    }
-  }, [jumpTime]);
+export interface ReportVideoRef {
+  getHeight: () => number | null;
+}
 
-  return (
-    <div
-      className='relative w-full overflow-hidden rounded-lg bg-gray-900 shadow-lg'
-      style={{ aspectRatio: '16/9' }}
-    >
+const ReportVideo = forwardRef<ReportVideoRef, ReportVideoProps>(
+  ({ videoUrl, title, jumpTime, onTimeUpdate, onHeightChange }, ref) => {
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const lastEmitRef = useRef<number>(0);
+    
+    useImperativeHandle(ref, () => ({
+      getHeight: () => {
+        return containerRef.current?.offsetHeight ?? null;
+      },
+    }));
+
+    useEffect(() => {
+      if (jumpTime !== null && videoRef.current) {
+        videoRef.current.currentTime = jumpTime;
+      }
+    }, [jumpTime]);
+
+    // 비디오 컨테이너 높이 변화 감지
+    useEffect(() => {
+      if (!containerRef.current || !onHeightChange) return;
+
+      const updateHeight = () => {
+        const height = containerRef.current?.offsetHeight;
+        if (height !== undefined && height !== null) {
+          onHeightChange(height);
+        }
+      };
+
+      // 초기 높이 설정
+      const timeoutId = setTimeout(updateHeight, 100);
+
+      // ResizeObserver로 리사이즈 감지
+      const resizeObserver = new ResizeObserver(() => {
+        updateHeight();
+      });
+
+      resizeObserver.observe(containerRef.current);
+
+      return () => {
+        clearTimeout(timeoutId);
+        resizeObserver.disconnect();
+      };
+    }, [onHeightChange]);
+
+    return (
+      <div
+        ref={containerRef}
+        className='relative w-full overflow-hidden rounded-lg bg-gray-900 shadow-lg'
+        style={{ aspectRatio: '16/9' }}
+      >
       {/* <iframe
         src={`https://www.youtube.com/embed/${videoUrl}`}
         title='YouTube video player'
@@ -61,6 +98,8 @@ function ReportVideo({
       </video>
     </div>
   );
-}
+});
+
+ReportVideo.displayName = 'ReportVideo';
 
 export default ReportVideo;

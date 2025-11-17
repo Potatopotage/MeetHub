@@ -10,9 +10,15 @@ import ContextMenu from './ContextMenu';
 
 export interface StageLayoutProps {
   isHost: boolean;
+  isEditMode: boolean;
+  onResetLayout: (resetFn: () => void) => void;
 }
 
-const StageLayout = ({ isHost }: StageLayoutProps) => {
+const StageLayout = ({
+  isHost,
+  isEditMode,
+  onResetLayout,
+}: StageLayoutProps) => {
   const screenRefs = useTracks([
     { source: Track.Source.ScreenShare, withPlaceholder: false },
   ]);
@@ -32,8 +38,6 @@ const StageLayout = ({ isHost }: StageLayoutProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(1200);
   const [rowHeight, setRowHeight] = useState(60);
-
-  const [isEditMode, setIsEditMode] = useState(false);
 
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -59,6 +63,11 @@ const StageLayout = ({ isHost }: StageLayoutProps) => {
     sendBackward,
     resetLayout,
   } = useStageLayout(activeItems, isHost, isEditMode);
+
+  // resetLayout 함수를 부모에게 전달
+  useEffect(() => {
+    onResetLayout(resetLayout);
+  }, [resetLayout, onResetLayout]);
 
   // ✅ 반응형 rowHeight 계산
   useEffect(() => {
@@ -213,29 +222,6 @@ const StageLayout = ({ isHost }: StageLayoutProps) => {
 
   return (
     <div className='relative h-full w-full' ref={containerRef}>
-      {/* 편집 모드 컨트롤 바 */}
-      <div className='absolute -top-10 right-2 z-[1000] flex gap-2'>
-        {isHost ? (
-          <>
-            <button
-              onClick={() => {
-                setIsEditMode(!isEditMode);
-                setContextMenu(null);
-              }}
-              className='rounded border border-white/30 bg-black/70 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-black/90'
-            >
-              {isEditMode ? '편집 완료' : '레이아웃 편집'}
-            </button>
-            <button
-              onClick={resetLayout}
-              className='rounded border border-white/30 bg-black/70 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-black/90'
-            >
-              레이아웃 초기화
-            </button>
-          </>
-        ) : null}
-      </div>
-
       {/* 컨텍스트 메뉴 */}
       {contextMenu && (
         <ContextMenu

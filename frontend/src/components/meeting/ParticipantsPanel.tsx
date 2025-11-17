@@ -1,17 +1,13 @@
+import { useMemo } from 'react';
+
 import { useParticipants } from '@livekit/components-react';
-
-import { useMemo, useEffect } from 'react';
-
 import { Mic, MicOff, Video, VideoOff } from 'lucide-react';
+
+import { useMeetingStore } from '../../store/useMeetingStore';
 
 const ParticipantsPanel = () => {
   const participants = useParticipants();
-
-  useEffect(() => {
-    const locals = participants.filter((p: any) => (p as any).isLocal);
-    // 로컬 참가자 목록 콘솔 출력
-    console.log('[ParticipantsPanel] local participants:', locals);
-  }, []);
+  const hostId = useMeetingStore((s) => s.hostId);
 
   const isAgent = (p: any) => {
     if (typeof p?.identity === 'string' && p.identity.startsWith('agent-')) {
@@ -29,10 +25,8 @@ const ParticipantsPanel = () => {
     [participants]
   );
 
-  // 발표자: 우선 '1', 없으면 '2'
-  const host =
-    visible.find((p) => p.identity?.[0] === '1') ??
-    visible.find((p) => p.identity?.[0] === '2');
+  // 발표자: HostId와 일치하는 참가자
+  const host = visible.find((p) => p.identity?.[0] === String(hostId));
 
   return (
     <div className='flex-1 space-y-4 overflow-y-auto'>
@@ -70,7 +64,7 @@ const ParticipantsPanel = () => {
         <ul className='space-y-2'>
           {/* 발표자와 agent를 제외한 제외한 참가자 */}
           {visible
-            .filter((p) => p.identity !== host?.identity)
+            .filter((p) => p.identity[0] !== String(hostId))
             .map((p) => (
               <li
                 key={p.sid}

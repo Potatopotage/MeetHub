@@ -152,6 +152,7 @@ function ReportScriptItem({
   return (
     <div
       ref={containerRef}
+      data-script-id={script.id}
       role='button'
       tabIndex={0}
       onClick={handleCardClick}

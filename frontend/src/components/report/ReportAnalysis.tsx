@@ -271,7 +271,7 @@ function ReportAnalysis({
         />
       ) : (
         <p
-          className='text-md leading-relaxed text-gray-700'
+          className='text-md whitespace-pre-wrap leading-relaxed text-gray-700'
           onClick={handleSummaryStartEdit}
         >
           {summary}

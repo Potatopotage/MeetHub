@@ -13,6 +13,7 @@ export interface ReportDetailContent {
   permission: string;
   summary: ReportSummary;
   createdAt: string;
+  isOwner?: boolean;
 }
 
 // 리포트 링크 타입

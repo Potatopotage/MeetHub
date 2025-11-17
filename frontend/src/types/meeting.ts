@@ -11,6 +11,7 @@ export interface CreateMeetingResponse {
   hostId: number;
   serverUrl: string;
   token: string;
+  createdAt: string;
 }
 
 // 폼 데이터 타입
@@ -32,6 +33,7 @@ export interface EnterMeetingResponse {
   hostId: number;
   serverUrl: string;
   token: string;
+  createdAt: string;
 }
 
 // 폼 데이터 타입
