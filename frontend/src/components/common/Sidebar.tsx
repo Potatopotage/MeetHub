@@ -135,7 +135,7 @@ function Sidebar({
                   to='/home'
                   className='transition-opacity hover:opacity-80'
                 >
-                  <h1 className='text-lg font-medium'>MeetHub</h1>
+                  <h1 className='text-lg font-bold'>MeetHub</h1>
                 </Link>
               </div>
               <div className='flex flex-row items-center'>

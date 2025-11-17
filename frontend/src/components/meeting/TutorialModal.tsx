@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { SkipForward } from 'lucide-react';
 
 interface TutorialModalProps {
   steps: Array<{
@@ -21,6 +22,31 @@ export default function TutorialModal({
 }: TutorialModalProps) {
   const step = steps[currentStep];
   const { left = 0, top = 0, width = 0, height = 0 } = step.highlightStyle;
+  const rectLeft = typeof left === 'number' ? left : parseFloat(String(left)) || 0;
+  const rectTop = typeof top === 'number' ? top : parseFloat(String(top)) || 0;
+  const rectWidth = typeof width === 'number' ? width : parseFloat(String(width)) || 0;
+  const rectHeight = typeof height === 'number' ? height : parseFloat(String(height)) || 0;
+  const borderRadiusValue = step.highlightStyle.borderRadius ?? 0;
+  const rectRadius =
+    typeof borderRadiusValue === 'number'
+      ? borderRadiusValue
+      : parseFloat(String(borderRadiusValue)) || 0;
+  const modalRef = useRef<HTMLDivElement>(null);
+  const [modalCenter, setModalCenter] = useState<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    const measure = () => {
+      if (!modalRef.current) return;
+      const rect = modalRef.current.getBoundingClientRect();
+      setModalCenter({
+        x: rect.left + rect.width / 2,
+        y: rect.top, // 안내 창 상단 중앙
+      });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [currentStep]);
 
   return (
     <div className='fixed inset-0 z-[1000] flex items-end justify-center pb-24'>
@@ -36,8 +62,8 @@ export default function TutorialModal({
               y={top}
               width={width}
               height={height}
-              rx={step.highlightStyle.borderRadius || 0}
-              ry={step.highlightStyle.borderRadius || 0}
+              rx={rectRadius}
+              ry={rectRadius}
               fill='black'
             />
           </mask>
@@ -48,6 +74,36 @@ export default function TutorialModal({
           fill='rgba(0, 0, 0, 0.4)'
           mask='url(#mask)'
         />
+        {/* 하이라이트 박스 테두리 */}
+        {rectWidth > 0 && rectHeight > 0 && (
+          <rect
+            x={rectLeft}
+            y={rectTop}
+            width={rectWidth}
+            height={rectHeight}
+            rx={rectRadius}
+            ry={rectRadius}
+            fill='none'
+            className='text-primary-color'
+            stroke='currentColor'
+            strokeWidth='2'
+          />
+        )}
+        {modalCenter && rectWidth > 0 && rectHeight > 0 && (
+          <>
+            <line
+              x1={rectLeft + rectWidth / 2}
+              y1={rectTop}
+              x2={modalCenter.x}
+              y2={modalCenter.y}
+              className='text-primary-color'
+              stroke='currentColor'
+              strokeOpacity='0.95'
+              strokeWidth='2.5'
+              strokeDasharray='4 4'
+            />
+          </>
+        )}
       </svg>
 
       <div
@@ -55,18 +111,18 @@ export default function TutorialModal({
         style={step.highlightStyle}
       />
 
-      <div className='relative z-[1002] flex w-96 flex-col items-center rounded bg-white p-6 shadow-lg'>
-        <h3 className='mb-2 font-bold'>{step.title}</h3>
-        <div className='mb-4'>{step.content}</div>
+      <div ref={modalRef} className='relative z-[1002] flex w-96 flex-col items-center rounded bg-white p-6 shadow-lg'>
+        {/* 상단 우측 Skip 버튼 */}
+        <button
+          className='absolute right-3 top-3 px-3 py-1 text-sm font-medium text-gray-600 transition hover:text-gray-900'
+          onClick={onSkip}
+        >
+          <span>Skip</span>
+          <SkipForward className='ml-1 inline h-3 w-3 -translate-y-[1px]' />
+        </button>
+        <h3 className='mb-2 w-full text-left font-bold'>{step.title}</h3>
+        <div className='mb-4 w-full text-left'>{step.content}</div>
         <div className='flex w-full items-center justify-between'>
-          {/* 스킵하기 버튼 - 좌측 */}
-          <button
-            className='btn-skip px-3 py-1 text-sm font-medium text-gray-600 transition hover:text-gray-900'
-            onClick={onSkip}
-          >
-            스킵하기
-          </button>
-
           {/* 현재/총 개수 - 가운데 */}
           <div className='flex select-none items-center gap-1 font-medium text-gray-700'>
             <span>{currentStep + 1}</span>
@@ -77,7 +133,7 @@ export default function TutorialModal({
           {/* 이전 / 다음 버튼 - 우측 */}
           <div className='flex gap-2'>
             <button
-              className={`btn-prev flex h-8 w-8 items-center justify-center rounded bg-blue-500 font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50`}
+              className={`btn-prev flex h-8 w-8 items-center justify-center rounded bg-primary-color font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50`}
               onClick={onPrev}
               disabled={currentStep === 0}
               aria-label='이전'
@@ -85,7 +141,7 @@ export default function TutorialModal({
               &lt;
             </button>
             <button
-              className={`btn-next flex h-8 w-8 items-center justify-center rounded bg-blue-500 font-bold text-white transition hover:bg-blue-600`}
+              className={`btn-next flex items-center justify-center rounded bg-primary-color text-white transition hover:bg-primary-color-hover ${currentStep < steps.length - 1 ? 'h-8 w-8 font-bold' : 'h-8 w-auto px-4 font-normal'}`}
               onClick={onNext}
               aria-label='다음'
             >

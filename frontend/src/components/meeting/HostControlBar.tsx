@@ -26,6 +26,7 @@ import { RoomEvent } from 'livekit-client';
 import { useMeetingStore } from '../../store/useMeetingStore';
 import { useToast } from '../../hooks/common/useToast';
 import LeaveMeetingModal from './LeaveMeetingModal';
+import TutorialModal from './TutorialModal';
 
 interface HostControlBarProps {
   captionsOn: boolean;
@@ -61,6 +62,9 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
+    // 개별 버튼 ref (튜토리얼 하이라이트용)
+    const micButtonRef = useRef<HTMLButtonElement>(null);
+    const videoButtonRef = useRef<HTMLButtonElement>(null);
 
     // 회의 나가기 모달 상태관리
     const [showLeaveModal, setShowLeaveModal] = useState(false);
@@ -225,6 +229,119 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
       setShowLeaveModal(false);
     };
 
+    // TutorialModal 상태 및 스텝 구성
+    const [showTutorial, setShowTutorial] = useState(false);
+    const [tutorialSteps, setTutorialSteps] = useState<
+      Array<{ title: string; content: string; highlightStyle: React.CSSProperties }>
+    >([]);
+    const [tutorialStepIdx, setTutorialStepIdx] = useState(0);
+
+    const getRectStyle = (el: HTMLElement | null | undefined): React.CSSProperties | null => {
+      if (!el) return null;
+      const rect = el.getBoundingClientRect();
+      return {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+        borderRadius: 8,
+      };
+    };
+
+    const computeTutorialSteps = () => {
+      const steps: Array<{ title: string; content: string; highlightStyle: React.CSSProperties }> = [];
+      const captionStyle = getRectStyle((captionButtonRef as React.RefObject<HTMLButtonElement> | undefined)?.current as HTMLElement);
+      if (captionStyle) {
+        steps.push({
+          title: '실시간 자막',
+          content: '회의 음성을 자동으로 받아 자막을 표시합니다.',
+          highlightStyle: captionStyle,
+        });
+      }
+      const micStyle = getRectStyle(micButtonRef.current);
+      if (micStyle) {
+        steps.push({
+          title: '마이크',
+          content: '마이크를 켜거나 끌 수 있습니다.',
+          highlightStyle: micStyle,
+        });
+      }
+      const videoStyle = getRectStyle(videoButtonRef.current);
+      if (videoStyle) {
+        steps.push({
+          title: '비디오',
+          content: '카메라를 켜거나 끌 수 있습니다.',
+          highlightStyle: videoStyle,
+        });
+      }
+      const screenStyle = getRectStyle((screenShareButtonRef as React.RefObject<HTMLButtonElement> | undefined)?.current as HTMLElement);
+      if (screenStyle) {
+        steps.push({
+          title: '화면 공유',
+          content: '화면을 다른 참가자에게 공유합니다.',
+          highlightStyle: screenStyle,
+        });
+      }
+      const recordStyle = getRectStyle((recordButtonRef as React.RefObject<HTMLButtonElement> | undefined)?.current as HTMLElement);
+      if (recordStyle) {
+        steps.push({
+          title: '녹화',
+          content: '회의를 녹화하고 파일로 저장합니다.',
+          highlightStyle: recordStyle,
+        });
+      }
+      const summaryStyle = getRectStyle((summaryButtonRef as React.RefObject<HTMLButtonElement> | undefined)?.current as HTMLElement);
+      if (summaryStyle) {
+        steps.push({
+          title: '요약',
+          content: '회의 내용을 정기적으로 요약해 보여줍니다.',
+          highlightStyle: summaryStyle,
+        });
+      }
+      const participantStyle = getRectStyle((participantButtonRef as React.RefObject<HTMLButtonElement> | undefined)?.current as HTMLElement);
+      if (participantStyle) {
+        steps.push({
+          title: '참가자',
+          content: '참가자 목록을 확인하고 관리합니다.',
+          highlightStyle: participantStyle,
+        });
+      }
+      const chatStyle = getRectStyle((chattingButtonRef as React.RefObject<HTMLButtonElement> | undefined)?.current as HTMLElement);
+      if (chatStyle) {
+        steps.push({
+          title: '채팅',
+          content: '참가자들과 메시지를 주고받습니다.',
+          highlightStyle: chatStyle,
+        });
+      }
+      return steps;
+    };
+
+    const openTutorial = () => {
+      const steps = computeTutorialSteps();
+      if (steps.length > 0) {
+        setTutorialSteps(steps);
+        setTutorialStepIdx(0);
+        setShowTutorial(true);
+      } else {
+        showSuccess('안내할 요소를 찾지 못했습니다.');
+      }
+    };
+
+    useEffect(() => {
+      if (!showTutorial) return;
+      const handleResize = () => {
+        // 리사이즈 시 하이라이트 위치 재계산 (인덱스 유지)
+        const steps = computeTutorialSteps();
+        if (steps.length > 0) {
+          setTutorialSteps(steps);
+        }
+      };
+      window.addEventListener('resize', handleResize);
+      return () => window.removeEventListener('resize', handleResize);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [showTutorial]);
+
     return (
       <div className='bg-base-color2-light relative h-14 overflow-y-visible px-3 py-2 md:h-auto md:px-6'>
         <div className='mx-auto flex h-full max-w-6xl items-center'>
@@ -253,6 +370,7 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
               </button>
               {/* 마이크 버튼 */}
               <button
+                ref={micButtonRef}
                 onClick={handleMuteToggle}
                 className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
                   !isMuted
@@ -273,6 +391,7 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
 
               {/* 비디오 버튼 */}
               <button
+                ref={videoButtonRef}
                 onClick={handleVideoToggle}
                 className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
                   isVideoOn
@@ -374,6 +493,16 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
                     >
                       <Share2 className='h-4 w-4 flex-shrink-0' />
                       <span>회의 ID 복사</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        openTutorial();
+                        setIsDropdownOpen(false);
+                      }}
+                      className='flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-white transition-colors hover:bg-gray-700'
+                    >
+                      <MessageSquareText className='h-4 w-4 flex-shrink-0' />
+                      <span>도움말</span>
                     </button>
 
                     {/* 모바일에서만 표시되는 참가자 버튼 */}
@@ -505,6 +634,25 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
           onClose={handleLeaveCancel}
           onConfirm={handleLeaveConfirm}
         />
+        {showTutorial && tutorialSteps.length > 0 && (
+          <TutorialModal
+            steps={tutorialSteps}
+            currentStep={tutorialStepIdx}
+            onNext={() => {
+              if (tutorialStepIdx < tutorialSteps.length - 1) {
+                setTutorialStepIdx((idx) => idx + 1);
+              } else {
+                setShowTutorial(false);
+              }
+            }}
+            onPrev={() => {
+              setTutorialStepIdx((idx) => Math.max(0, idx - 1));
+            }}
+            onSkip={() => {
+              setShowTutorial(false);
+            }}
+          />
+        )}
       </div>
     );
   }

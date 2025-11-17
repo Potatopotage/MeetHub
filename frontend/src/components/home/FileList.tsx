@@ -299,7 +299,7 @@ function FileList() {
             <ArrowDown
               size={15}
               strokeWidth={3}
-              className='ml-1 text-text-primary'
+              className='ml-1 text-primary-color'
               aria-label='내림차순 (최신순) 정렬됨'
             />
           )}
@@ -307,7 +307,7 @@ function FileList() {
             <ArrowUp
               size={15}
               strokeWidth={3}
-              className='ml-1 text-text-primary'
+              className='ml-1 text-primary-color'
               aria-label='오름차순 (오래된순) 정렬됨'
             />
           )}

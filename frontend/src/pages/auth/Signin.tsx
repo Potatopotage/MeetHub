@@ -1,9 +1,11 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 
 import { useSignIn } from '../../hooks/auth/useSignIn';
+import '../../styles/animation.css';
 
 const SignIn = () => {
   const {
@@ -14,10 +16,24 @@ const SignIn = () => {
     handleSignIn,
     isFormValid,
   } = useSignIn();
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    // 컴포넌트가 마운트될 때마다 애니메이션을 재생하기 위해
+    // 약간의 지연을 두고 visible 클래스를 추가
+    const timer = setTimeout(() => {
+      setIsVisible(true);
+    }, 10);
+
+    return () => {
+      clearTimeout(timer);
+      setIsVisible(false);
+    };
+  }, []);
 
   return (
     <main className='grid min-h-screen w-full max-w-[100vw] place-items-center overflow-x-hidden overflow-y-hidden bg-base-background px-4'>
-      <section className='mx-4 my-0 w-full max-w-lg overflow-hidden rounded-2xl bg-base-card p-6 shadow-[0_35px_60px_rgba(30,106,245,0.35)]'>
+      <section className={`fade-in-up mx-4 my-0 w-full max-w-lg overflow-hidden rounded-2xl bg-base-card p-6 shadow-[0_35px_60px_rgba(30,106,245,0.35)] ${isVisible ? 'visible' : ''}`}>
         <header className='mb-8 text-center'>
           <h1 className='font-montserrat text-4xl font-bold tracking-tight text-primary-color'>
             MeetHub

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Lock, ChevronLeft } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { profileEdit, changePassword } from '../api/authService';
 // 훅 불러오기
 import { fetchUserProfile } from '../hooks/auth/useProfile';
@@ -11,6 +11,8 @@ import {
   validateConfirmPassword,
 } from '../hooks/auth/useAuthValidation';
 import { useWithdrawModal } from '../hooks/auth/useWithdrawModal';
+import '../styles/animation.css';
+import Input from '../components/common/Input';
 
 const UserInfo = () => {
   const navigate = useNavigate();
@@ -36,6 +38,22 @@ const UserInfo = () => {
 
   // 토스트 사용
   const { showSuccess, showError } = useToast();
+
+  // 애니메이션 상태 관리
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    // 컴포넌트가 마운트될 때마다 애니메이션을 재생하기 위해
+    // 약간의 지연을 두고 visible 클래스를 추가
+    const timer = setTimeout(() => {
+      setIsVisible(true);
+    }, 10);
+
+    return () => {
+      clearTimeout(timer);
+      setIsVisible(false);
+    };
+  }, []);
 
   // 초기에 유저 이름 미리 불러오는 함수 (로컬스토리지 최신화 포함)
   useEffect(() => {
@@ -122,7 +140,7 @@ const UserInfo = () => {
   // 화면 컴포넌트 시작
   return (
     <main className='grid min-h-screen w-full max-w-[100vw] place-items-center overflow-x-hidden overflow-y-hidden bg-base-background px-4'>
-      <section className='mx-4 my-0 w-full max-w-lg overflow-hidden rounded-2xl bg-base-card p-6 shadow-2xl shadow-[0_35px_60px_rgba(30,106,245,0.35)]'>
+      <section className={`fade-in-up mx-4 my-0 w-full max-w-lg overflow-hidden rounded-2xl bg-base-card p-6 shadow-2xl shadow-[0_35px_60px_rgba(30,106,245,0.35)] ${isVisible ? 'visible' : ''}`}>
         {/* 헤더 */}
         <header className='mb-8'>
           <div className='relative mb-4 flex items-center justify-center'>
@@ -144,134 +162,80 @@ const UserInfo = () => {
         <div className='space-y-4 p-5'>
           <form onSubmit={handleSubmit} className='space-y-5'>
             {/* 이름 필드 */}
-            <div>
-              <label
-                htmlFor='name'
-                className='mb-2 block text-sm font-medium text-black'
-              >
-                이름
-              </label>
-              <div className='relative'>
-                <User className='absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 transform text-black' />
-                <input
-                  type='text'
-                  id='name'
-                  value={userName}
-                  onChange={(e) => setUserName(e.target.value)}
-                  placeholder='새로운 이름을 입력해보세요.'
-                  className='w-full rounded border border-black bg-white py-2.5 pl-12 pr-4 text-black placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300'
-                />
-              </div>
-            </div>
+            <Input
+              id='name'
+              label='이름'
+              type='text'
+              value={userName}
+              onChange={(e) => setUserName(e.target.value)}
+              placeholder='새로운 이름을 입력하세요.'
+            />
 
             {/* 현재 비밀번호 */}
-            <div>
-              <label
-                htmlFor='currentPassword'
-                className='mb-2 block text-sm font-medium text-black'
-              >
-                현재 비밀번호
-              </label>
-              <div className='relative'>
-                <Lock className='absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 transform text-black' />
-                <input
-                  type='password'
-                  id='currentPassword'
-                  value={currentPassword}
-                  onChange={(e) => {
-                    setCurrentPassword(e.target.value);
-                    // 현재 비밀번호 입력 시 에러 메시지 초기화
-                    setCurrentPasswordError('');
-                  }}
-                  placeholder='현재 비밀번호를 입력하세요'
-                  className='w-full rounded border border-black bg-white py-2.5 pl-12 pr-4 text-black placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300'
-                />
-              </div>
-              {currentPasswordError && (
-                <p className='mt-1 text-xs text-red-500'>
-                  {currentPasswordError}
-                </p>
-              )}
-            </div>
+            <Input
+              id='currentPassword'
+              label='현재 비밀번호'
+              type='password'
+              value={currentPassword}
+              onChange={(e) => {
+                setCurrentPassword(e.target.value);
+                // 현재 비밀번호 입력 시 에러 메시지 초기화
+                setCurrentPasswordError('');
+              }}
+              placeholder='현재 비밀번호를 입력하세요'
+              error={currentPasswordError}
+            />
 
             {/* 새 비밀번호 */}
-            <div>
-              <label
-                htmlFor='newPassword'
-                className='mb-2 block text-sm font-medium text-black'
-              >
-                새 비밀번호
-              </label>
-              <div className='relative'>
-                <Lock className='absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 transform text-black' />
-                <input
-                  type='password'
-                  id='newPassword'
-                  value={newPassword}
-                  onChange={(e) => {
-                    setNewPassword(e.target.value);
-                    // 실시간 검증
-                    if (e.target.value) {
-                      const error = validatePassword(e.target.value);
-                      setPasswordError(error || '');
-                    } else {
-                      setPasswordError('');
-                    }
-                    // 새 비밀번호가 변경되면 확인 비밀번호도 다시 검증
-                    if (confirmPassword) {
-                      const confirmErr = validateConfirmPassword(
-                        confirmPassword,
-                        e.target.value
-                      );
-                      setConfirmPasswordError(confirmErr || '');
-                    }
-                  }}
-                  placeholder='새 비밀번호'
-                  className='w-full rounded border border-black bg-white py-2.5 pl-12 pr-4 text-black placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300'
-                />
-              </div>
-              {passwordError && (
-                <p className='mt-1 text-xs text-red-500'>{passwordError}</p>
-              )}
-            </div>
+            <Input
+              id='newPassword'
+              label='새 비밀번호'
+              type='password'
+              value={newPassword}
+              onChange={(e) => {
+                setNewPassword(e.target.value);
+                // 실시간 검증
+                if (e.target.value) {
+                  const error = validatePassword(e.target.value);
+                  setPasswordError(error || '');
+                } else {
+                  setPasswordError('');
+                }
+                // 새 비밀번호가 변경되면 확인 비밀번호도 다시 검증
+                if (confirmPassword) {
+                  const confirmErr = validateConfirmPassword(
+                    confirmPassword,
+                    e.target.value
+                  );
+                  setConfirmPasswordError(confirmErr || '');
+                }
+              }}
+              placeholder='새 비밀번호'
+              error={passwordError}
+            />
 
             {/* 새 비밀번호 확인 */}
-            <div>
-              <label
-                htmlFor='confirmPassword'
-                className='mb-2 block text-sm font-medium text-black'
-              >
-                새 비밀번호 확인
-              </label>
-              <div className='relative'>
-                <Lock className='absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 transform text-black' />
-                <input
-                  type='password'
-                  id='confirmPassword'
-                  value={confirmPassword}
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    // 실시간 검증
-                    if (e.target.value) {
-                      const confirmErr = validateConfirmPassword(
-                        e.target.value,
-                        newPassword
-                      );
-                      setConfirmPasswordError(confirmErr || '');
-                    } else {
-                      setConfirmPasswordError('');
-                    }
-                  }}
-                  placeholder='새 비밀번호 확인'
-                  className='w-full rounded border border-black bg-white py-2.5 pl-12 pr-4 text-black placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300'
-                />
-              </div>
-              {confirmPasswordError && (
-                <p className='mt-1 text-xs text-red-500'>
-                  {confirmPasswordError}
-                </p>
-              )}
-            </div>
+            <Input
+              id='confirmPassword'
+              label='새 비밀번호 확인'
+              type='password'
+              value={confirmPassword}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                // 실시간 검증
+                if (e.target.value) {
+                  const confirmErr = validateConfirmPassword(
+                    e.target.value,
+                    newPassword
+                  );
+                  setConfirmPasswordError(confirmErr || '');
+                } else {
+                  setConfirmPasswordError('');
+                }
+              }}
+              placeholder='새 비밀번호 확인'
+              error={confirmPasswordError}
+            />
 
             {/* 저장 버튼 */}
             <div className='pt-3'>

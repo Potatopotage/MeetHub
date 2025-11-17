@@ -15,6 +15,8 @@ export function useScrollFadeIn(options: UseScrollFadeInOptions = {}) {
                 entries.forEach((entry) => {
                     if (entry.isIntersecting) {
                         setIsVisible(true);
+                    } else {
+                        setIsVisible(false);
                     }
                 });
             },
