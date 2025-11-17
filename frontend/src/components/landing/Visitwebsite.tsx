@@ -12,17 +12,17 @@ function Visitwebsite() {
   const isTypingComplete = displayText.length === fullText.length;
 
   return (
-    <div className='flex min-h-screen w-full flex-col items-center justify-center bg-base-card'>
+    <div className='flex h-full w-full flex-col items-center justify-center bg-base-card overflow-x-hidden'>
       <div className='mb-8 flex flex-col items-center space-y-2'>
-        <p className='text-4xl font-bold text-black'>
+        <p className='text-2xl md:text-4xl lg:text-4xl font-bold text-black'>
           {displayText}
           <span className='typing-cursor'>|</span>
         </p>
         <p
-          className={`fade-in-up text-2xl font-normal text-gray-600 ${isTypingComplete ? 'visible' : ''}`}
+          className={`fade-in-up text-lg md:text-2xl lg:text-2xl font-normal text-gray-600 ${isTypingComplete ? 'visible' : ''}`}
         >
           당신의 회의 메이트,{' '}
-          <span className='text-4xl font-extrabold text-primary-color'>
+          <span className='text-2xl md:text-4xl lg:text-4xl font-extrabold text-primary-color'>
             meethub
           </span>
         </p>
@@ -31,7 +31,7 @@ function Visitwebsite() {
         onClick={() => {
           navigate('/signin');
         }}
-        className={`fade-in-up rounded-full bg-primary-color px-16 py-3 text-lg font-normal text-white transition-colors hover:bg-primary-color-hover ${isTypingComplete ? 'visible' : ''}`}
+        className={`fade-in-up rounded-full bg-primary-color px-8 md:px-12 lg:px-16 py-2 md:py-2.5 lg:py-3 text-base md:text-base lg:text-lg font-normal text-white transition-colors hover:bg-primary-color-hover ${isTypingComplete ? 'visible' : ''}`}
       >
         시작하기
       </button>

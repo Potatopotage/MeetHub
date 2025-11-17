@@ -32,7 +32,7 @@ function LeaveMeetingModal({
           <div className='space-y-3'>
             <button
               onClick={onConfirm}
-              className='w-full rounded-md bg-system-danger px-6 py-3 font-medium text-white shadow-md transition-colors duration-200 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-system-danger/40'
+              className='w-full rounded-md bg-system-danger px-6 py-3 font-medium text-white shadow-md transition-colors duration-200 hover:bg-system-danger-hover focus:outline-none focus:ring-2 focus:ring-system-danger/40'
             >
               네
             </button>

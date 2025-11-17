@@ -6,6 +6,7 @@ import { useCreateMeeting } from '../../hooks/meeting/useCreateMeeting';
 
 import Input from '../common/Input';
 import Button from '../common/Button';
+import CloseButton from '../common/CloseButton';
 
 interface StartMeetingModalProps {
   readonly isOpen: boolean;
@@ -53,7 +54,13 @@ function StartMeetingModal({
         if (e.key === 'Escape') onClose();
       }}
     >
-      <section className='w-full max-w-xl rounded-2xl border border-meethub-blue bg-white p-8 shadow-xl'>
+      <section className='w-full max-w-xl rounded-2xl border border-meethub-blue bg-white p-8 shadow-xl relative'>
+        <CloseButton
+          onClick={onClose}
+          className='absolute right-8 top-8'
+          color='rgb(156, 163, 175)'
+          sizePx={24}
+        />
         <header className='mb-6 text-center'>
           <h2 className='text-2xl font-extrabold tracking-tight text-meethub-blue'>
             회의 시작

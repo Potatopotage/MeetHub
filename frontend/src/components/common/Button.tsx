@@ -12,7 +12,7 @@ const Button = ({
   children,
   onClick,
   disabled = false,
-  backgroundColor = '#4F46E5',
+  backgroundColor = '#337EFE',
   type = 'button',
 }: ButtonProps) => {
   return (

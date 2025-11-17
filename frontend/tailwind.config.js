@@ -35,7 +35,8 @@ export default {
         'text-sub': '#FDFDFD',
 
         // 시스템 컬러
-        'system-danger': '#FF4D2D',
+        'system-danger': '#DC2626',
+        'system-danger-hover': '#991B1B',
         'system-warning': '#FFD147',
       },
     },

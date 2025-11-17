@@ -1,11 +1,6 @@
-interface CreateFolderModalProps {
-  isOpen: boolean;
-  newFolderName: string;
-  isCreating: boolean;
-  onClose: () => void;
-  onNameChange: (name: string) => void;
-  onSubmit: () => void;
-}
+import Input from '../common/Input';
+import CloseButton from '../common/CloseButton';
+import type { CreateFolderModalProps } from '../../types/Folder';
 
 function CreateFolderModal({
   isOpen,
@@ -19,12 +14,19 @@ function CreateFolderModal({
 
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50'>
-      <div className='w-96 rounded-lg bg-white p-6 shadow-lg'>
+      <div className='relative w-96 rounded-lg bg-white p-6 shadow-lg'>
+        <CloseButton
+          onClick={onClose}
+          className='absolute right-6 top-6'
+          color='rgb(156, 163, 175)'
+          sizePx={24}
+        />
         <h3 className='mb-4 text-lg font-semibold'>폴더 생성</h3>
 
         <div className='mb-4'>
-          <label className='mb-2 block text-sm font-medium'>폴더 이름</label>
-          <input
+          <Input
+            id='folderName'
+            label='폴더 이름'
             type='text'
             value={newFolderName}
             onChange={(e) => onNameChange(e.target.value)}
@@ -34,7 +36,6 @@ function CreateFolderModal({
                 onSubmit();
               }
             }}
-            className='w-full rounded border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400'
             autoFocus
           />
         </div>

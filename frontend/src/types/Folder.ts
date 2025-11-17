@@ -46,3 +46,13 @@ export interface FolderPermission {
   permission: FolderPermissionLevel;
   isDirect: boolean;
 }
+
+// CreateFolderModal 컴포넌트 Props 타입
+export interface CreateFolderModalProps {
+  isOpen: boolean;
+  newFolderName: string;
+  isCreating: boolean;
+  onClose: () => void;
+  onNameChange: (name: string) => void;
+  onSubmit: () => void;
+}
