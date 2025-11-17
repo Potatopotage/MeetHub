@@ -26,7 +26,7 @@ export const useEnterMeeting = (): useEnterMeetingReturn => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  // 회의 생성 함수
+  // 회의 입장 함수
   const handleEnterMeeting = async (): Promise<EnterMeetingResponse | null> => {
     try {
       const enterMeetingData = {

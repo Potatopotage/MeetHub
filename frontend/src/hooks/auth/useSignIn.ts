@@ -83,16 +83,23 @@ export const useSignIn = (): UseSignInReturn => {
         const token = content?.accessToken ?? null;
         const userId = content?.userId ?? null;
         signIn(token ?? null, userId ?? null);
-        
-        // 즉시 홈 화면으로 이동 (사용자 경험 개선)
+
+        // 로그인 후 사용자 정보 가져와 로컬 스토리지에 저장하는 함수
+        await fetchUserProfile();
+
         showSuccess('로그인이 완료되었습니다.');
-        navigate('/home');
-        
-        // 사용자 프로필은 백그라운드에서 비동기로 로드
-        fetchUserProfile().catch((err) => {
-          console.error('프로필 로드 실패:', err);
-          // 프로필 로드 실패는 치명적이지 않으므로 에러만 로깅
-        });
+
+        // 🔥 로그인 후 리다이렉트 처리
+        const redirectUrl = sessionStorage.getItem('redirectAfterLogin');
+
+        if (redirectUrl) {
+          console.log('[useSignIn] 저장된 URL로 이동:', redirectUrl);
+          sessionStorage.removeItem('redirectAfterLogin');
+          navigate(redirectUrl);
+        } else {
+          console.log('[useSignIn] 기본 홈으로 이동');
+          navigate('/home');
+        }
       } else {
         showError('로그인 실패: 응답 형식이 올바르지 않습니다.');
         resetForm();
