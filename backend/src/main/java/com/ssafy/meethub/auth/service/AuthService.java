@@ -25,13 +25,19 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final EmailVerificationService emailVerificationService;
 
     @Value("${jwt.access-token-validity}")
     private long accessTokenValidity;
 
     @Transactional
     public void signup(SignupRequest request) {
+        if (!emailVerificationService.isVerified(request.email())) {
+            throw new BusinessException(AuthErrorCode.EMAIL_NOT_VERIFIED);
+        }
+
         userService.createUser(request.email(), request.name(), request.password());
+        emailVerificationService.deleteVerified(request.email());
     }
 
     @Transactional(readOnly = true)
