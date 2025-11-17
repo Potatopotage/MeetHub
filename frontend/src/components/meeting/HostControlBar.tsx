@@ -34,28 +34,33 @@ interface HostControlBarProps {
   isEditMode?: boolean;
   onToggleEditMode?: () => void;
   onResetLayout?: () => void;
-
+  onTogglePreview?: () => void;
+  showPreview: boolean;
   recordButtonRef?: React.Ref<HTMLButtonElement>;
   screenShareButtonRef?: React.Ref<HTMLButtonElement>;
   captionButtonRef?: React.Ref<HTMLButtonElement>;
   summaryButtonRef?: React.Ref<HTMLButtonElement>;
   participantButtonRef?: React.Ref<HTMLButtonElement>;
   chattingButtonRef?: React.Ref<HTMLButtonElement>;
+  previewButtonRef?: React.Ref<HTMLButtonElement>;
   isTutorialActive?: boolean;
   currentTutorialStep?: number;
-  onRestartTutorial?: () => void; // 튜토리얼 재시작 콜백 추가
+  onRestartTutorial?: () => void;
 }
 
 const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
   ({
     captionsOn,
     onToggleCaptions,
+    onTogglePreview,
+    showPreview,
     recordButtonRef,
     screenShareButtonRef,
     captionButtonRef,
     summaryButtonRef,
     participantButtonRef,
     chattingButtonRef,
+    previewButtonRef,
     isTutorialActive = false,
     currentTutorialStep = -1,
     onRestartTutorial, // 추가된 prop
@@ -254,10 +259,10 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
     };
 
     return (
-      <div className='bg-base-color2-light relative h-14 overflow-y-visible px-3 py-2 md:h-auto md:px-6'>
+      <div className='bg-base-color2-light relative h-14 overflow-y-visible px-2 py-1 md:h-auto md:px-6'>
         <div className='mx-auto flex h-full max-w-6xl items-center'>
           <div className='flex w-full items-center justify-between gap-2'>
-            <div className='flex flex-1 items-center justify-center space-x-1 overflow-x-auto overflow-y-visible py-2 md:space-x-4 md:py-2'>
+            <div className='flex flex-1 items-center justify-center space-x-1 overflow-x-auto overflow-y-visible py-2 md:space-x-1.5 md:py-2'>
               {/* 자막 버튼 */}
               <button
                 ref={captionButtonRef}
@@ -340,6 +345,32 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
                 )}
                 <span className='hidden text-sm font-medium text-white md:inline'>
                   화면 공유
+                </span>
+              </button>
+
+              <button
+                ref={previewButtonRef}
+                onClick={onTogglePreview}
+                className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
+                  isRecording
+                    ? 'border-blue-400 bg-blue-600/20 hover:shadow-[0_0_10px_rgba(59,130,246,0.35)]'
+                    : 'bg-base-color2-light border-gray-600 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)]'
+                }`}
+                title={showPreview ? '송출 중지' : '송출 시작'}
+              >
+                <svg
+                  className='h-5 w-5'
+                  fill='currentColor'
+                  viewBox='0 0 20 20'
+                >
+                  {showPreview ? (
+                    <path d='M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z' />
+                  ) : (
+                    <circle cx='10' cy='10' r='8' />
+                  )}
+                </svg>
+                <span className='hidden text-sm font-medium text-white md:inline'>
+                  {'미리보기'}
                 </span>
               </button>
 

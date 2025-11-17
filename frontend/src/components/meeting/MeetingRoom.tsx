@@ -4,6 +4,7 @@ import {
   RoomAudioRenderer,
   useRoomContext,
 } from '@livekit/components-react';
+import '@livekit/components-styles';
 import { useNavigate } from 'react-router-dom';
 import { RoomEvent } from 'livekit-client';
 import { useEffect } from 'react';
@@ -104,6 +105,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
 
   const [isEditMode, setIsEditMode] = useState(false);
   const resetLayoutRef = useRef<(() => void) | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
   // Refs
   const recordButtonRef = useRef<HTMLButtonElement>(null!);
   const summaryButtonRef = useRef<HTMLButtonElement>(null!);
@@ -112,6 +114,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
   const captionButtonRef = useRef<HTMLButtonElement>(null!);
   const participantButtonRef = useRef<HTMLButtonElement>(null!);
   const chattingButtonRef = useRef<HTMLButtonElement>(null!);
+  const previewButtonRef = useRef<HTMLButtonElement>(null!);
 
   // 하이라이트 위치 추적
   const highlightPositions = useHighlightPositions({
@@ -136,6 +139,10 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
   const handleRestartTutorial = () => {
     setStepIdx(0);
     setOpen(true);
+  };
+
+  const handleTogglePreview = () => {
+    setShowPreview((prev) => !prev);
   };
 
   return (
@@ -185,6 +192,8 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
             <StageLayout
               isHost={isHost}
               isEditMode={isEditMode}
+              showPreview={showPreview}
+              onClosePreview={() => setShowPreview(false)}
               onResetLayout={(resetFn) => {
                 resetLayoutRef.current = resetFn;
               }}
@@ -200,6 +209,8 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
                 onToggleCaptions={toggleCaptions}
                 isEditMode={isEditMode}
                 onToggleEditMode={() => setIsEditMode(!isEditMode)}
+                onTogglePreview={handleTogglePreview}
+                showPreview={showPreview}
                 onResetLayout={() => resetLayoutRef.current?.()}
                 recordButtonRef={recordButtonRef}
                 summaryButtonRef={summaryButtonRef}
@@ -207,6 +218,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
                 captionButtonRef={captionButtonRef}
                 participantButtonRef={participantButtonRef}
                 chattingButtonRef={chattingButtonRef}
+                previewButtonRef={previewButtonRef}
                 isTutorialActive={open}
                 currentTutorialStep={open ? stepIdx : -1}
                 onRestartTutorial={handleRestartTutorial}

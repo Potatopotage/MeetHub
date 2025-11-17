@@ -184,7 +184,7 @@ function Sidebar({
                     navigate('/home');
                     onClose();
                   }}
-                  className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-36 items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-40 hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
+                  className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-full hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
                 >
                   <Folder className='h-4 w-4' />
                   <span>내 회의록</span>
@@ -195,7 +195,7 @@ function Sidebar({
                     navigate('/sharedreports');
                     onClose();
                   }}
-                  className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-36 items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-40 hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
+                  className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-full hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
                 >
                   <Share2 className='h-4 w-4' />
                   <span>공유 받은 회의록</span>
@@ -211,7 +211,7 @@ function Sidebar({
                   navigate('/userinfo');
                   onClose();
                 }}
-                className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-36 items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm text-text-base-card transition-all duration-200 hover:w-40 hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
+                className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm text-text-base-card transition-all duration-200 hover:w-full hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
               >
                 <CircleUserRound className='h-4 w-4' />
                 <span>회원정보 수정</span>
@@ -219,10 +219,16 @@ function Sidebar({
 
               <button
                 onClick={handleSignOut}
-                className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-36 items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm text-system-danger transition-all duration-200 hover:w-40 hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
+                className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm text-system-danger transition-all duration-200 hover:w-full hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
               >
-                <LogOut className='h-4 w-4 text-system-danger' />
-                <span>로그아웃</span>
+                <LogOut
+                  className='text-system-danger'
+                  strokeWidth={3}
+                  size={16}
+                />
+                <span>
+                  <b>로그아웃</b>
+                </span>
               </button>
             </div>
           </>
