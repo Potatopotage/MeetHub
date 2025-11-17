@@ -395,12 +395,12 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
         <RoomDisconnectHandler />
         <div className='relative flex h-screen flex-col bg-gray-800'>
           <Sidebar />
-          <div className='relative z-10 flex-shrink-0'>
+          <div className='relative flex-shrink-0'>
             <MeetingHeader />
           </div>
 
           <div className='flex min-h-0 w-full flex-1'>
-            <StageLayout />
+            <StageLayout isHost={isHost} />
           </div>
 
           {/* 실시간 자막 표시 */}
