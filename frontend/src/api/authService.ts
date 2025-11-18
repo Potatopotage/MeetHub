@@ -6,7 +6,7 @@ import type {
   SignInRequest,
   SignInResponse,
   ReissuanceTokenResponse,
-  UserProfile
+  UserProfile,
 } from '../types/auth';
 
 // 회원가입 API
@@ -34,7 +34,7 @@ export const signIn = async (
 // 사용자 프로필 조회 API
 export const getUserProfile = async (): Promise<UserProfile> => {
   const response = await apiClient.get<ApiResponse<UserProfile>>('/me');
-  return response.data.content; 
+  return response.data.content;
 };
 
 // 프로필 수정 API
@@ -67,8 +67,11 @@ export const checkEmailDuplicate = async (
 };
 
 // 토큰 재발급 API
-export const refreshAccessToken = async (): Promise<ApiResponse<ReissuanceTokenResponse>> => {
-  const response = await apiClient.post<ApiResponse<ReissuanceTokenResponse>>('/auth/refresh');
+export const refreshAccessToken = async (): Promise<
+  ApiResponse<ReissuanceTokenResponse>
+> => {
+  const response =
+    await apiClient.post<ApiResponse<ReissuanceTokenResponse>>('/auth/refresh');
   return response.data;
 };
 
@@ -79,8 +82,29 @@ export const changePassword = async (
 ): Promise<ApiResponse<null>> => {
   const response = await apiClient.post<ApiResponse<null>>('/auth/password', {
     current_password: currentPassword,
-    new_password: newPassword
+    new_password: newPassword,
   });
   return response.data;
 };
 
+// 이메일 인증번호 전송 API
+export const sendVerificationCode = async (
+  email: string
+): Promise<ApiResponse<null>> => {
+  const response = await apiClient.post<ApiResponse<null>>(
+    `/auth/email-verification/send?email=${encodeURIComponent(email)}`
+  );
+  return response.data;
+};
+
+// 이메일 인증번호 확인 API
+export const verifyEmailCode = async (
+  email: string,
+  code: string
+): Promise<ApiResponse<null>> => {
+  const response = await apiClient.post<ApiResponse<null>>(
+    '/auth/email-verification/verify',
+    { email, code }
+  );
+  return response.data;
+};

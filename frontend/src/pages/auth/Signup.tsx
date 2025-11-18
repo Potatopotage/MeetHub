@@ -5,6 +5,7 @@ import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 
 import { useSignUp } from '../../hooks/auth/useSignUp';
+import { useEmailVerification } from '../../hooks/auth/useEmailVerification';
 import '../../styles/animation.css';
 
 const SignUp = () => {
@@ -18,8 +19,18 @@ const SignUp = () => {
     emailCheckDone,
     isFormValid,
   } = useSignUp();
+  const {
+    handleSendVerificationCode,
+    handleVerifyCode,
+    isSending,
+    isVerifying,
+    isVerified,
+    resetVerification,
+  } = useEmailVerification();
   const [isPrivacyAgreed, setIsPrivacyAgreed] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
+  const [verificationCode, setVerificationCode] = useState('');
+  const [isCodeSent, setIsCodeSent] = useState(false);
 
   useEffect(() => {
     // 컴포넌트가 마운트될 때마다 애니메이션을 재생하기 위해
@@ -36,7 +47,9 @@ const SignUp = () => {
 
   return (
     <main className='grid min-h-screen w-full max-w-[100vw] place-items-center overflow-x-hidden overflow-y-hidden bg-base-background px-4'>
-      <section className={`fade-in-up mx-4 my-0 w-full max-w-lg overflow-hidden rounded-2xl bg-base-card p-6 shadow-2xl shadow-[0_35px_60px_rgba(30,106,245,0.35)] ${isVisible ? 'visible' : ''}`}>
+      <section
+        className={`fade-in-up mx-4 my-0 w-full max-w-lg overflow-hidden rounded-2xl bg-base-card p-6 shadow-2xl shadow-[0_35px_60px_rgba(30,106,245,0.35)] ${isVisible ? 'visible' : ''}`}
+      >
         <header className='mb-8 text-center'>
           <h1 className='font-montserrat text-4xl font-bold tracking-tight text-primary-color'>
             MeetHub
@@ -51,27 +64,60 @@ const SignUp = () => {
           }}
         >
           <div>
-            <div className='flex items-stretch gap-3'>
-              <Input
-                id='signup-email'
-                label='이메일'
-                placeholder='이메일을 입력하세요'
-                type='email'
-                value={formData.email}
-                onChange={(e) => handleInputChange('email', e.target.value)}
-                error={errors.email}
-                required
-                rightElement={
+            <label
+              htmlFor='signup-email'
+              className='mb-2 block text-sm font-bold text-gray-700'
+            >
+              이메일
+              <span className='ml-1 text-red-500' aria-hidden='true'>
+                *
+              </span>
+            </label>
+            <div className='flex gap-3'>
+              <div className='flex-1'>
+                <Input
+                  id='signup-email'
+                  placeholder='이메일을 입력하세요'
+                  type='email'
+                  value={formData.email}
+                  onChange={(e) => {
+                    handleInputChange('email', e.target.value);
+                    // 이메일 변경 시 인증 상태 초기화
+                    if (isCodeSent || isVerified) {
+                      setIsCodeSent(false);
+                      setVerificationCode('');
+                      resetVerification();
+                    }
+                  }}
+                  error={errors.email}
+                  required
+                  rightElement={
+                    <button
+                      type='button'
+                      className='h-10 shrink-0 rounded-md bg-primary-color px-3 text-sm text-white transition-colors hover:bg-primary-color-hover disabled:opacity-50'
+                      onClick={handleEmailDuplicateCheck}
+                      disabled={!formData.email || !!errors.email}
+                    >
+                      {emailCheckDone && emailCheckState ? '✓' : '중복확인'}
+                    </button>
+                  }
+                />
+              </div>
+              {emailCheckDone && emailCheckState && (
+                <div className='flex items-end'>
                   <button
                     type='button'
-                    className='h-10 shrink-0 rounded-md bg-primary-color px-3 text-sm text-white transition-colors hover:bg-primary-color-hover disabled:opacity-50'
-                    onClick={handleEmailDuplicateCheck}
-                    disabled={!formData.email || !!errors.email}
+                    className='border-primary-color-dark h-[50px] shrink-0 rounded-md border bg-primary-color px-3 text-sm text-white transition-colors hover:bg-primary-color-hover disabled:opacity-50'
+                    onClick={async () => {
+                      await handleSendVerificationCode(formData.email);
+                      setIsCodeSent(true);
+                    }}
+                    disabled={isSending || isVerified}
                   >
-                    중복확인
+                    {isSending ? '전송 중...' : '인증번호 전송'}
                   </button>
-                }
-              />
+                </div>
+              )}
             </div>
             {emailCheckDone && emailCheckState && (
               <p className='mt-1 text-sm text-green-600'>
@@ -82,6 +128,54 @@ const SignUp = () => {
               <p className='mt-1 text-sm text-red-600'>
                 사용 중인 이메일입니다.
               </p>
+            )}
+            {isCodeSent && (
+              <div className='mt-4'>
+                <div className='flex items-stretch gap-3'>
+                  <Input
+                    id='verification-code'
+                    label='인증번호'
+                    placeholder='인증번호 6자리를 입력하세요'
+                    type='text'
+                    value={verificationCode}
+                    onChange={(e) => {
+                      const value = e.target.value
+                        .replace(/\D/g, '')
+                        .slice(0, 6);
+                      setVerificationCode(value);
+                    }}
+                    required
+                    rightElement={
+                      <button
+                        type='button'
+                        className='h-10 shrink-0 rounded-md bg-primary-color px-3 text-sm text-white transition-colors hover:bg-primary-color-hover disabled:opacity-50'
+                        onClick={async () => {
+                          await handleVerifyCode(
+                            formData.email,
+                            verificationCode
+                          );
+                        }}
+                        disabled={
+                          verificationCode.length !== 6 ||
+                          isVerifying ||
+                          isVerified
+                        }
+                      >
+                        {isVerifying
+                          ? '확인 중...'
+                          : isVerified
+                            ? '✓'
+                            : '인증 확인'}
+                      </button>
+                    }
+                  />
+                </div>
+                {isVerified && (
+                  <p className='mt-1 text-sm text-green-600'>
+                    이메일 인증이 완료되었습니다.
+                  </p>
+                )}
+              </div>
             )}
           </div>
 
@@ -125,7 +219,10 @@ const SignUp = () => {
             <span>개인정보 활용 동의</span>
           </label>
 
-          <Button type='submit' disabled={!isFormValid() || !isPrivacyAgreed}>
+          <Button
+            type='submit'
+            disabled={!isFormValid(isVerified) || !isPrivacyAgreed}
+          >
             회원가입
           </Button>
           <p className='text-center text-sm text-gray-500'>

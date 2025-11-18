@@ -6,6 +6,7 @@ import { useFolderMove } from '../../hooks/Folder/useFolderMove';
 import { useDeleteFolder } from '../../hooks/Folder/useDeleteFolder';
 import { useEditNameFolder } from '../../hooks/Folder/useEditNameFolder';
 import { useToast } from '../../hooks/common/useToast';
+import { useReportLoadingStore } from '../../store/useReportLoadingStore';
 import CreateFolderModal from '../Folder/CreateFolderModal';
 import EditFolderNameModal from '../Folder/EditFolderNameModal';
 import EditFileNameModal from '../Folder/EditFileNameModal';
@@ -148,6 +149,34 @@ function FileList() {
   }, [rootFolder?.id, folderFiles, fetchFolderFiles]);
 
   const rootFiles = rootFolder?.id ? folderFiles[rootFolder.id] || [] : [];
+
+  // 회의록 생성 로딩 상태 관리
+  const showLoading = useReportLoadingStore((s) => s.showLoading);
+  const hideLoading = useReportLoadingStore((s) => s.hideLoading);
+
+  // 전체 파일 중 duration = 0인 회의록이 하나라도 있으면 로딩 표시
+  useEffect(() => {
+    if (rootFiles.length === 0) {
+      hideLoading();
+      return;
+    }
+
+    // 전체 파일 중 duration = 0인 것이 하나라도 있는지 확인
+    const hasIncompleteReport = rootFiles.some(
+      (report) =>
+        report.duration === 0 ||
+        report.duration === null ||
+        report.duration === undefined
+    );
+
+    if (hasIncompleteReport) {
+      // duration = 0인 회의록이 하나라도 있으면 로딩 표시
+      showLoading();
+    } else {
+      // 모든 회의록이 완료되었으면 로딩 숨김
+      hideLoading();
+    }
+  }, [rootFiles]);
 
   // 현재 선택된 파일이 속한 폴더 ID를 찾아 모달에 전달 (선택지에서 제외)
   const currentFileFolderId: number | null = (() => {

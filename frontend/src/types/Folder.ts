@@ -26,6 +26,7 @@ export interface Folder {
 export interface Report {
   id: number;
   name: string;
+  duration: number;
   createdAt: string;
 }
 
