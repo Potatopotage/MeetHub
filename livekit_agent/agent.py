@@ -94,6 +94,12 @@ class MeetingAgent:
         self.db_write_queue: asyncio.Queue = asyncio.Queue()
         self.db_writer_task: Optional[asyncio.Task] = None
 
+        # 오디오 믹싱 및 트랙 관리
+        self._mixed_audio_track: Optional[rtc.LocalAudioTrack] = None
+        self._audio_source: Optional[rtc.AudioSource] = None
+        self._host_video_track_sid: Optional[str] = None
+        self._participant_audio_streams: Dict[str, rtc.AudioStream] = {}
+
         logger.info(f"✅ MeetingAgent initialized - Room: {room_id}")
     
     async def initialize(self):
@@ -133,7 +139,7 @@ class MeetingAgent:
         logger.info("🧹 Starting cleanup process...")
         cleanup_errors = []
 
-        # 1. 데이터베이스 연결 종료 (논블로킹)
+        # 2. 데이터베이스 연결 종료 (논블로킹)
         try:
             logger.info("Closing database connection...")
             # close()는 백그라운드에서 실행되므로 즉시 리턴
@@ -143,7 +149,7 @@ class MeetingAgent:
             logger.error(f"   ❌ Error closing database: {e}")
             cleanup_errors.append(f"Database: {e}")
 
-        # 2. HTTP 클라이언트 종료
+        # 3. HTTP 클라이언트 종료
         try:
             logger.info("Closing HTTP client...")
             await self.http_client.aclose()
@@ -152,7 +158,7 @@ class MeetingAgent:
             logger.error(f"   ❌ Error closing HTTP client: {e}")
             cleanup_errors.append(f"HTTP client: {e}")
 
-        # 3. LiveKit API 클라이언트 종료
+        # 4. LiveKit API 클라이언트 종료
         try:
             logger.info("Closing LiveKit API client...")
             await self.lkapi.aclose()
@@ -161,7 +167,7 @@ class MeetingAgent:
             logger.error(f"   ❌ Error closing LiveKit API: {e}")
             cleanup_errors.append(f"LiveKit API: {e}")
 
-        # 4. 정리 결과 요약 
+        # 5. 정리 결과 요약
         if cleanup_errors:
             logger.warning(f"⚠️  Cleanup completed with {len(cleanup_errors)} error(s):")
             for error in cleanup_errors:
@@ -252,17 +258,28 @@ class MeetingAgent:
         def on_leave(participant):
             asyncio.create_task(self.handle_participant_leave(participant))
         
+        @self.room.on("track_published")
+        def on_track_published(
+            publication: rtc.RemoteTrackPublication,
+            participant: rtc.RemoteParticipant
+        ):
+            """트랙 발행 감지 - host_composite_track 저장"""
+            if publication.kind == rtc.TrackKind.KIND_VIDEO and publication.name == "host_composite_track":
+                logger.info(f"📹 Host composite video track published: {publication.sid}")
+                self._host_video_track_sid = publication.sid
+
         @self.room.on("track_subscribed")
         def on_track_subscribed(
             track: rtc.Track,
             publication: rtc.TrackPublication,
             participant: rtc.RemoteParticipant
         ):
-            """오디오 트랙 구독 시 STT 시작"""
+            """오디오 트랙 구독 시 STT 시작 및 믹싱 추가"""
             if track.kind == rtc.TrackKind.KIND_AUDIO:
                 logger.info(f"🎤 Audio track subscribed: {participant.identity}")
                 asyncio.create_task(self._start_stt_stream(track, participant))
-        
+                asyncio.create_task(self._add_audio_to_mixer(track, participant))
+
         @self.room.on("track_unsubscribed")
         def on_track_unsubscribed(
             track: rtc.Track,
@@ -273,6 +290,7 @@ class MeetingAgent:
             if track.kind == rtc.TrackKind.KIND_AUDIO:
                 logger.info(f"🔇 Audio track unsubscribed: {participant.identity}")
                 asyncio.create_task(self._cleanup_stt_stream(participant.identity))
+                asyncio.create_task(self._remove_audio_from_mixer(participant.identity))
         
         @self.room.on("data_received")
         def on_data_received(data_packet: rtc.DataPacket):
@@ -339,7 +357,7 @@ class MeetingAgent:
             task = self.active_stt_streams.pop(identity, None)
             stt_stream = self.stt_stream_objects.pop(identity, None)
             self.start_stt_streams.pop(identity, None)
-        
+
         try:
           # 1. STT 스트림 먼저 닫기 ⭐ 순서 변경
             if stt_stream:
@@ -360,9 +378,99 @@ class MeetingAgent:
                         await task
                     except asyncio.CancelledError:
                         pass
-        
+
         except Exception as e:
             logger.debug(f"Cleanup error for {identity}: {e}")
+
+    async def _setup_audio_mixer(self):
+        """오디오 믹서 초기화 및 muted local track publish"""
+        if self._mixed_audio_track:
+            logger.warning("Audio mixer already set up")
+            return
+
+        try:
+            # AudioSource 생성 (48kHz, mono)
+            self._audio_source = rtc.AudioSource(
+                sample_rate=48000,
+                num_channels=1
+            )
+
+            # Local audio track 생성
+            self._mixed_audio_track = rtc.LocalAudioTrack.create_audio_track(
+                "recording_audio_mix",
+                self._audio_source
+            )
+
+            # Publish track
+            options = rtc.TrackPublishOptions(
+                source=rtc.TrackSource.SOURCE_MICROPHONE
+            )
+            await self.room.local_participant.publish_track(
+                self._mixed_audio_track,
+                options
+            )
+            
+            logger.info(f"✅ Mixed audio track published (muted): {self._mixed_audio_track.sid}")
+
+        except Exception as e:
+            logger.error(f"❌ Failed to setup audio mixer: {e}")
+            self._mixed_audio_track = None
+            self._audio_source = None
+
+    async def _add_audio_to_mixer(self, track: rtc.AudioTrack, participant: rtc.RemoteParticipant):
+        """참가자 오디오를 믹서에 추가"""
+        try:
+            # 믹서가 없으면 초기화
+            if not self._mixed_audio_track:
+                await self._setup_audio_mixer()
+
+            # AudioStream 생성 및 저장
+            audio_stream = rtc.AudioStream(track)
+            self._participant_audio_streams[participant.identity] = audio_stream
+
+            # 오디오 믹싱 태스크 시작
+            asyncio.create_task(self._mix_audio_stream(participant.identity, audio_stream))
+
+            logger.info(f"🎵 Added {participant.identity} to audio mixer")
+
+        except Exception as e:
+            logger.error(f"❌ Failed to add audio to mixer for {participant.identity}: {e}")
+
+    async def _mix_audio_stream(self, identity: str, audio_stream: rtc.AudioStream):
+        """오디오 스트림을 믹싱하여 AudioSource로 전송"""
+        try:
+            async for audio_frame_event in audio_stream:
+                if self._audio_source and identity in self._participant_audio_streams:
+                    try:
+                        # AudioSource로 프레임 전송
+                        await self._audio_source.capture_frame(audio_frame_event.frame)
+                    except Exception as frame_error:
+                        # InvalidState 에러 등 프레임 캡처 실패 시 로그만 남기고 계속 진행
+                        logger.debug(f"Frame capture failed for {identity}: {frame_error}")
+                        # 연속적인 실패 방지를 위해 짧은 대기
+                        if "InvalidState" in str(frame_error):
+                            break
+
+        except asyncio.CancelledError:
+            logger.debug(f"Audio mixing cancelled for {identity}")
+        except Exception as e:
+            logger.error(f"❌ Error mixing audio for {identity}: {e}")
+        finally:
+            logger.debug(f"Audio mixing stopped for {identity}")
+
+    async def _remove_audio_from_mixer(self, identity: str):
+        """참가자 오디오를 믹서에서 제거"""
+        try:
+            audio_stream = self._participant_audio_streams.pop(identity, None)
+            if audio_stream:
+                try:
+                    await audio_stream.aclose()
+                except Exception:
+                    pass
+                logger.info(f"🔇 Removed {identity} from audio mixer")
+
+        except Exception as e:
+            logger.error(f"❌ Failed to remove audio from mixer for {identity}: {e}")
 
     async def _stop_egress_with_retry(self, egress_id: str, max_retries: int = 3):
         """
@@ -423,22 +531,22 @@ class MeetingAgent:
     ):
         """오디오 트랙 처리 및 STT (항상 동작)"""
         logger.info(f"🎙️ Starting STT for {participant.identity}")
-        
+
         # STT 시작 시간 가져오기
         async with self._stt_lock:
             stt_start_time = self.start_stt_streams.get(participant.identity, 0)
-        
+
         stt_stream = None
         push_task = None
-        
+
         try:
             audio_stream = rtc.AudioStream(track)
             stt_stream = self.stt.stream()
-            
+
             # stt_stream_objects에 추가
             async with self._stt_lock:
                 self.stt_stream_objects[participant.identity] = stt_stream
-            
+
             async def push_audio():
                 try:
                     async for audio_frame_event in audio_stream:
@@ -451,17 +559,17 @@ class MeetingAgent:
                             raise
                 except Exception as e:
                     logger.error(f"Unexpected error in push_audio: {e}")
-            
+
             push_task = asyncio.create_task(push_audio())
-            
+
             async for event in stt_stream:
                 # STT 이벤트 처리
                 if isinstance(event, agents.stt.SpeechEvent):
                     alternative = event.alternatives[0] if event.alternatives else None
-                    
+
                     if not alternative or not alternative.text.strip():
                         continue
-                    
+
                     # 1. INTERIM TRANSCRIPT - 실시간 자막으로 즉시 전송
                     if event.type == agents.stt.SpeechEventType.INTERIM_TRANSCRIPT:
                         await self.send_realtime_caption({
@@ -473,36 +581,56 @@ class MeetingAgent:
 
                         # 버퍼에 현재 문장 업데이트 (녹화 중일 때만)
                         if self.is_recording:
-                            # non_recording_duration 읽기 (float 읽기는 atomic)
+                            # STT 절대 시간 계산 (agent 시작 기준)
+                            stt_absolute_start = self.agent_start_time + stt_start_time + alternative.start_time
+                            stt_absolute_end = self.agent_start_time + stt_start_time + alternative.end_time
+
+                            # 현재 녹화 세그먼트 기준 상대 시간으로 변환
+                            recording_start = stt_absolute_start - self.current_segment.start_timestamp
+                            recording_end = stt_absolute_end - self.current_segment.start_timestamp
+
                             await self.update_speech_buffer(
                                 speaker_id=participant.identity,
                                 speaker_name=participant.name or participant.identity,
                                 text=alternative.text,
-                                start_time=alternative.start_time + stt_start_time - self.non_recording_duration,
-                                end_time=alternative.end_time + stt_start_time - self.non_recording_duration,
+                                start_time=recording_start,
+                                end_time=recording_end,
                                 is_final=False
                             )
-                    
+
                     # 2. FINAL TRANSCRIPT - 문장 확정 및 버퍼에 추가
                     elif event.type == agents.stt.SpeechEventType.FINAL_TRANSCRIPT:
+                        # 녹화 중일 때만 타임스탬프 계산
+                        recording_timestamp = None
+                        if self.is_recording:
+                            stt_absolute_end = self.agent_start_time + stt_start_time + alternative.end_time
+                            recording_timestamp = stt_absolute_end - self.current_segment.start_timestamp
+
                         await self.send_realtime_caption({
                             "speaker_id": participant.identity,
                             "speaker_name": participant.name or participant.identity,
                             "text": alternative.text,
                             "is_final": True,
-                            "timestamp": self.get_recording_timestamp(time.time()) if self.is_recording else None,
+                            "timestamp": recording_timestamp,
                             "is_recording": self.is_recording
                         })
 
                         # 버퍼에 문장 확정 (녹화 중일 때만)
                         if self.is_recording:
-                            # non_recording_duration 읽기 (float 읽기는 atomic)
+                            # STT 절대 시간 계산 (agent 시작 기준)
+                            stt_absolute_start = self.agent_start_time + stt_start_time + alternative.start_time
+                            stt_absolute_end = self.agent_start_time + stt_start_time + alternative.end_time
+
+                            # 현재 녹화 세그먼트 기준 상대 시간으로 변환
+                            recording_start = stt_absolute_start - self.current_segment.start_timestamp
+                            recording_end = stt_absolute_end - self.current_segment.start_timestamp
+
                             await self.update_speech_buffer(
                                 speaker_id=participant.identity,
                                 speaker_name=participant.name or participant.identity,
                                 text=alternative.text,
-                                start_time=alternative.start_time + stt_start_time - self.non_recording_duration,
-                                end_time=alternative.end_time + stt_start_time - self.non_recording_duration,
+                                start_time=recording_start,
+                                end_time=recording_end,
                                 is_final=True
                             )
                             
@@ -619,7 +747,6 @@ class MeetingAgent:
             f"   Text: {merged_text[:100]}..."
         )
 
-        # 버퍼 즉시 비우기 (DB write 완료를 기다리지 않음)
         buffer.clear()
 
         # 5분 단위 요약 체크
@@ -673,17 +800,30 @@ class MeetingAgent:
             logger.error(f"❌ Error sending caption: {e}")
     
     async def start_recording(
-        self, 
+        self,
         segment_number: int,
         file_path: Optional[str] = None
     ):
-        """녹화 시작"""
+        """녹화 시작 - Track Composite 방식"""
         async with self._recording_lock:
             if self.is_recording:
                 logger.warning("⚠️ Already recording")
                 return
-            
-            # 1. Egress Output 설정 (S3, GCS, 또는 파일 시스템)
+
+            # 0. 필수 트랙 확인
+            if not self._host_video_track_sid:
+                logger.error("❌ Host video track not available yet")
+                return
+
+            if not self._mixed_audio_track:
+                logger.warning("⚠️ Mixed audio track not ready, initializing...")
+                await self._setup_audio_mixer()
+
+            if not self._mixed_audio_track:
+                logger.error("❌ Failed to setup audio mixer")
+                return
+
+            # 1. Egress Output 설정 (S3)
             output_config = egress_protocol.S3Upload(
                 access_key=self.config.s3_access_key,
                 secret=self.config.s3_secret_key,
@@ -697,32 +837,33 @@ class MeetingAgent:
                 playlist_name=f"playlist_{segment_number}.m3u8",
                 segment_duration=10
             )
-            
-            # 2. Room Composite Egress 요청 객체 생성 (방 전체 녹화)
-            egress_request = egress_protocol.RoomCompositeEgressRequest(
+
+            # 2. Track Composite Egress 요청 객체 생성
+            egress_request = egress_protocol.TrackCompositeEgressRequest(
                 room_name=self.room_id,
-                video_only=False,
-                audio_only=False,
-                preset=egress_protocol.EncodingOptionsPreset.H264_720P_30,
+                video_track_id=self._host_video_track_sid,  # 프론트의 비디오
+                audio_track_id=self._mixed_audio_track.sid,  # Agent의 믹싱 오디오
                 segment_outputs=[file_output]
             )
-            
+
             egress_response: Optional[api.EgressInfo] = None
-            
+
             try:
                 # 3. Egress 시작 요청 (녹화 시작 API 호출)
-                logger.info(f"📤 Calling LiveKit API to start Egress for room {self.room_id}...")
-                egress_response = await self.lkapi.egress.start_room_composite_egress(egress_request)
+                logger.info(f"📤 Starting Track Composite Egress...")
+                logger.info(f"   Video Track: {self._host_video_track_sid}")
+                logger.info(f"   Audio Track: {self._mixed_audio_track.sid}")
+                egress_response = await self.lkapi.egress.start_track_composite_egress(egress_request)
                 # Egress ID 업데이트 (실제 녹화 ID)
                 egress_id = egress_response.egress_id
-                
-                logger.info(f"✅ LiveKit Egress started. ID: {egress_id}")
+
+                logger.info(f"✅ LiveKit Track Composite Egress started. ID: {egress_id}")
 
             except Exception as e:
                 logger.error(f"❌ Failed to start LiveKit Egress: {e}")
                 # 녹화 시작 실패 시 에이전트의 녹화 상태를 변경하지 않습니다.
                 return
-            
+
             # 새 세그먼트 생성
             self.current_segment = RecordingSegment(
                 segment_number=segment_number,
@@ -730,7 +871,7 @@ class MeetingAgent:
                 egress_id=egress_id
             )
             self.current_segment.start_offset = 0.0
-            
+
             self.recording_segments.append(self.current_segment)
             self.is_recording = True
 
@@ -739,7 +880,7 @@ class MeetingAgent:
 
             # 요약 시작 시간 설정
             self.last_summary_time = time.time() - self.agent_start_time - self.non_recording_duration
-        
+
         logger.info(
             f"🔴 Recording started - Segment #{segment_number}, "
             f"EgressID: {egress_id}, FilePath: {file_path}"
