@@ -18,33 +18,29 @@ function LeaveMeetingModal({
           <h1 className='font-montserrat text-3xl font-bold tracking-tight text-primary-color'>
             MeetHub
           </h1>
-          <p className='mt-2 text-sm text-gray-500'>
-            회의를 나가기 전 확인해주세요.
-          </p>
         </header>
         <div className='space-y-6'>
-          <div className='rounded-2xl bg-base-surface p-6 text-center text-text-main'>
-            <p className='text-base font-semibold'>정말 회의를 나가시겠습니까?</p>
-            <p className='mt-2 text-sm text-gray-500'>
+          <div className='rounded-2xl p-6 text-center text-text-main'>
+            <p className='text-base font-semibold'>
+              정말 회의를 나가시겠습니까?
+            </p>
+            <p className='mt-2 text-sm'>
               회의를 나가면 다시 입장하기 전까지 참여할 수 없습니다.
             </p>
           </div>
-          <div className='space-y-3'>
-            <button
-              onClick={onConfirm}
-              className='w-full rounded-md bg-system-danger px-6 py-3 font-medium text-white shadow-md transition-colors duration-200 hover:bg-system-danger-hover focus:outline-none focus:ring-2 focus:ring-system-danger/40'
-            >
-              네
-            </button>
+          <div className='flex space-x-3'>
             <button
               onClick={onClose}
-              className='w-full rounded-md bg-base-surface px-6 py-3 font-medium text-primary-color shadow-inner transition-colors duration-200 hover:bg-base-background focus:outline-none focus:ring-2 focus:ring-primary-color/40'
+              className='text-primary-colortransition-colors flex-1 rounded-md bg-base-surface px-6 py-3 font-medium duration-200 hover:bg-base-background focus:outline-none focus:ring-2 focus:ring-primary-color/40'
             >
-              취소
+              취소          
             </button>
-            <p className='text-center text-xs text-gray-400'>
-              회의를 계속하시려면 취소를 눌러주세요.
-            </p>
+            <button
+              onClick={onConfirm}
+              className='hover:bg-system-danger-hover flex-1 rounded-md bg-system-danger px-6 py-3 font-medium text-white transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-system-danger/40'
+            >
+              네        
+            </button>
           </div>
         </div>
       </section>
@@ -53,4 +49,3 @@ function LeaveMeetingModal({
 }
 
 export default LeaveMeetingModal;
-

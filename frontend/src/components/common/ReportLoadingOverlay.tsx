@@ -35,11 +35,8 @@ const ReportLoadingOverlay = ({ isVisible }: ReportLoadingOverlayProps) => {
       <div className='relative flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-6 py-4 shadow-lg'>
         <Loader2 className='h-5 w-5 animate-spin text-primary-color' />
         <div>
-          <p className='text-sm font-semibold text-gray-800'>
+          <p className='pr-4 text-sm font-semibold text-gray-800'>
             회의록 생성 중입니다
-          </p>
-          <p className='text-xs text-gray-500'>
-            회의록 생성 완료 후 새로고침 시 로딩 바가 사라집니다.
           </p>
         </div>
         <button

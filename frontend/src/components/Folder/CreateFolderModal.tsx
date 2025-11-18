@@ -30,7 +30,7 @@ function CreateFolderModal({
             type='text'
             value={newFolderName}
             onChange={(e) => onNameChange(e.target.value)}
-            placeholder='새 폴더 이름'
+            placeholder='새 폴더'
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 onSubmit();

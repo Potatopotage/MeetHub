@@ -84,8 +84,7 @@ function RoomDisconnectHandler({ isHost }: { isHost: boolean }) {
       }
 
       // 실제 회의 종료인 경우에만 처리
-      showError('회의가 종료되었습니다.');
-
+      // showError('회의가 종료되었습니다.');
       clear();
       navigate('/home');
     };

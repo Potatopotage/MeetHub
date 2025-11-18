@@ -311,7 +311,7 @@ function FileList() {
         </div>
       </div>
 
-      <div className='mb-2 flex items-center text-sm font-semibold text-gray-500'>
+      <div className='mb-1 flex items-center text-sm font-semibold text-gray-500'>
         <div className='flex-1 pl-2'>이름</div>
 
         <div
@@ -328,7 +328,7 @@ function FileList() {
             <ArrowDown
               size={15}
               strokeWidth={3}
-              className='ml-1 text-primary-color'
+              className='ml-1 text-gray-500'
               aria-label='내림차순 (최신순) 정렬됨'
             />
           )}
@@ -336,7 +336,7 @@ function FileList() {
             <ArrowUp
               size={15}
               strokeWidth={3}
-              className='ml-1 text-primary-color'
+              className='ml-1 text-gray-500'
               aria-label='오름차순 (오래된순) 정렬됨'
             />
           )}

@@ -98,7 +98,7 @@ const SharedReports = () => {
             </div>
           </div>
 
-          <div className='mb-2 flex items-center text-sm font-semibold text-gray-500'>
+          <div className='mb-1 flex items-center text-sm font-semibold text-gray-500'>
             <div className='flex-1 pl-2'>이름</div>
 
             <div className='hidden w-40 cursor-pointer items-center justify-start pl-3 sm:flex'>

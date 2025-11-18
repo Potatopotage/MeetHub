@@ -54,7 +54,7 @@ function StartMeetingModal({
         if (e.key === 'Escape') onClose();
       }}
     >
-      <section className='w-full max-w-xl rounded-2xl border border-meethub-blue bg-white p-8 shadow-xl relative'>
+      <section className='border-meethub-blue relative w-full max-w-xl rounded-2xl border bg-white p-8 shadow-xl'>
         <CloseButton
           onClick={onClose}
           className='absolute right-8 top-8'
@@ -62,7 +62,7 @@ function StartMeetingModal({
           sizePx={24}
         />
         <header className='mb-6 text-center'>
-          <h2 className='text-2xl font-extrabold tracking-tight text-meethub-blue'>
+          <h2 className='text-meethub-blue text-2xl font-extrabold tracking-tight'>
             회의 시작
           </h2>
         </header>
@@ -114,7 +114,7 @@ function StartMeetingModal({
               }}
               disabled={!isFormValid() || submitting}
             >
-              {submitting ? '회의 시작 중' : '회의 시작'}
+              {submitting ? '회의 생성 중' : '회의 시작'}
             </Button>
           </div>
         </div>

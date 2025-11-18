@@ -74,7 +74,7 @@ function Sidebar({
     if (overlayMode) {
       if (isOpen) {
         // 열린 상태
-        return `flex h-screen w-56 flex-shrink-0 flex-col border-r border-gray-300 bg-dark-background transition-transform duration-300 ease-out ${
+        return `flex h-screen w-56 flex-shrink-0 flex-col  bg-dark-background transition-transform duration-300 ease-out ${
           isOpen ? 'max-[768px]:translate-x-0' : 'max-[768px]:translate-x-full'
         } fixed left-0 top-0 z-30 h-full shadow-xl min-[769px]:left-0 max-[768px]:right-0 max-[768px]:left-auto max-[768px]:border-r-0 max-[768px]:bg-dark-background`;
       } else {
@@ -82,7 +82,7 @@ function Sidebar({
       }
     } else {
       // 일반 모드: 기존 동작 유지
-      return `flex h-screen w-56 flex-shrink-0 flex-col border-r border-gray-300 bg-dark-background transition-transform duration-300 ease-out ${
+      return `flex h-screen w-56 flex-shrink-0 flex-col bg-dark-background transition-transform duration-300 ease-out ${
         isOpen ? 'max-[768px]:translate-x-0' : 'max-[768px]:translate-x-full'
       } max-[768px]:fixed max-[768px]:right-0 max-[768px]:top-0 max-[768px]:z-30 max-[768px]:h-full max-[768px]:border-r-0 max-[768px]:bg-dark-background max-[768px]:shadow-xl`;
     }
@@ -150,7 +150,7 @@ function Sidebar({
                   } w-full flex-col gap-2 ${overlayMode ? '' : 'min-[769px]:flex'}`}
                 >
                   {/* 텍스트: text-left 유지 */}
-                  <p className='w-full whitespace-pre-line text-left text-lg font-medium'>
+                  <p className='w-full whitespace-pre-line text-left text-lg font-semibold'>
                     {userName
                       ? `${userName}님,\n환영합니다.`
                       : '로그인 후 이용해주세요.'}

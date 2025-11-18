@@ -92,9 +92,7 @@ function ReportScriptList(props: Readonly<ReportScriptListProps>) {
       {scripts.length > 0 || isLoading ? (
         <div
           ref={scrollContainerRef}
-          className={`overflow-y-auto rounded border border-gray-500 p-4 ${
-            height ? '' : 'max-h-[545px]'
-          }`}
+          className={`overflow-y-auto rounded p-4 ring ring-2 ring-gray-200 ring-opacity-50 ${height ? '' : 'max-h-[545px]'}`}
           style={height ? { height: `${height}px` } : undefined}
         >
           <div className='flex flex-col gap-2'>
