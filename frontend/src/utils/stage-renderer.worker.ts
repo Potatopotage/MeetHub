@@ -116,7 +116,7 @@ function initWebGL(canvas: OffscreenCanvas) {
 
   gl.useProgram(program);
 
-  // 블렌딩 활성화 (투명도 처리 필요시) - 현재는 불투명이라 필수는 아니지만 안전장치
+  // 블렌딩 활성화 (안전장치)
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 }
@@ -132,7 +132,7 @@ function updateTexture(id: string, bitmap: ImageBitmap) {
 
   gl.bindTexture(gl.TEXTURE_2D, tex);
 
-  // 텍스처 파라미터 설정 (리사이징 시 부드럽게)
+  // 텍스처 파라미터 설정
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -168,9 +168,6 @@ function setTexCoords(
   cropU: { min: number; max: number },
   cropV: { min: number; max: number }
 ) {
-  // 텍스처 좌표 (0.0 ~ 1.0)
-  // cropU.min, cropV.min이 시작점
-
   const u0 = cropU.min;
   const u1 = cropU.max;
   const v0 = cropV.min;
@@ -189,20 +186,22 @@ self.onmessage = (e: MessageEvent<WorkerMessage>) => {
   if (type === 'INIT' && canvas) {
     initWebGL(canvas);
   } else if (type === 'RESIZE' && width && height && gl) {
-    // 캔버스 버퍼 크기 동기화 (매우 중요)
     gl.canvas.width = width;
     gl.canvas.height = height;
     gl.viewport(0, 0, width, height);
   } else if (type === 'DRAW' && items && gl && program) {
-    // 배경색: HTML의 bg-gray-900 (#111827) 또는 bg-gray-800 (#1f2937)
-    // 영상이 없을 때(레터박스) 보여질 색상
+    // 배경색: bg-gray-900 (#1f2937)
     gl.clearColor(0.122, 0.161, 0.216, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
     const resolutionLocation = gl.getUniformLocation(program, 'u_resolution');
     gl.uniform2f(resolutionLocation, gl.canvas.width, gl.canvas.height);
 
+    // [최적화] 현재 프레임에 존재하는 ID 추적을 위한 Set
+    const currentFrameIds = new Set<string>();
+
     items.forEach((item) => {
+      currentFrameIds.add(item.id);
       const tex = updateTexture(item.id, item.bitmap);
       if (!tex) {
         item.bitmap.close();
@@ -210,16 +209,13 @@ self.onmessage = (e: MessageEvent<WorkerMessage>) => {
       }
 
       // ---------------------------------------------------------
-      // 핵심 로직: Contain(Share) vs Cover(Camera)
+      // 비율 계산 로직 (기존 유지)
       // ---------------------------------------------------------
-
-      // 1. Vertex (화면에 그려질 사각형 영역 px)
       let drawX = item.x;
       let drawY = item.y;
       let drawW = item.w;
       let drawH = item.h;
 
-      // 2. UV (텍스처에서 사용할 영역 0~1)
       let uMin = 0,
         uMax = 1;
       let vMin = 0,
@@ -229,81 +225,58 @@ self.onmessage = (e: MessageEvent<WorkerMessage>) => {
       const gridRatio = item.w / item.h;
 
       if (item.isShare) {
-        // ===============================================
-        // Screen Share: CONTAIN (짤리면 안됨, 레터박스 생김)
-        // ===============================================
-        // UV는 항상 전체(0~1)를 사용하고, Vertex 크기를 줄여서 비율을 맞춤
-
+        // CONTAIN (Screen Share)
         if (gridRatio > videoRatio) {
-          // 그리드가 더 납작함 -> 높이에 맞춤 (좌우 레터박스)
           const fitWidth = item.h * videoRatio;
           const offsetX = (item.w - fitWidth) / 2;
-
           drawX = item.x + offsetX;
           drawW = fitWidth;
-          // drawY, drawH는 그대로 (높이 꽉 참)
         } else {
-          // 그리드가 더 홀쭉함 -> 너비에 맞춤 (상하 레터박스)
           const fitHeight = item.w / videoRatio;
           const offsetY = (item.h - fitHeight) / 2;
-
           drawY = item.y + offsetY;
           drawH = fitHeight;
-          // drawX, drawW는 그대로 (너비 꽉 참)
         }
-
-        // 공유 화면은 좌우 반전(Mirror) 하지 않음 (u: 0 -> 1)
+        // ScreenShare는 Mirror 없음
       } else {
-        // ===============================================
-        // Camera: COVER (꽉 채움, 짤려도 됨)
-        // ===============================================
-        // Vertex는 그리드 전체(item.x,y,w,h)를 사용하고, UV를 잘라서(Crop) 비율을 맞춤
-
+        // COVER (Camera)
         if (gridRatio > videoRatio) {
-          // 그리드가 더 납작함 -> 위/아래를 잘라야 함 (Zoom In Vertical)
-          // 텍스처의 높이 중 일부분만 사용
-          const scale = videoRatio / gridRatio; // < 1
-          // const cropSize = scale;
-
-          // 중앙을 기준으로 자르기
+          const scale = videoRatio / gridRatio;
           const offset = (1 - scale) / 2;
           vMin = offset;
           vMax = 1 - offset;
         } else {
-          // 그리드가 더 홀쭉함 -> 좌/우를 잘라야 함 (Zoom In Horizontal)
-          // 텍스처의 너비 중 일부분만 사용
-          const scale = gridRatio / videoRatio; // < 1
-
+          const scale = gridRatio / videoRatio;
           const offset = (1 - scale) / 2;
           uMin = offset;
           uMax = 1 - offset;
         }
-
-        // 카메라는 거울 모드(Mirror) 적용 (좌우 반전)
-        // uMin과 uMax를 뒤집어서 적용
+        // Camera는 Mirror 적용
         const temp = uMin;
         uMin = uMax;
         uMax = temp;
       }
 
-      // ---------------------------------------------------------
-      // WebGL 버퍼 업데이트 및 그리기
-      // ---------------------------------------------------------
-
-      // Vertex 업데이트
+      // 그리기
       gl!.bindBuffer(gl!.ARRAY_BUFFER, positionBuffer);
       setRectangle(gl!, drawX, drawY, drawW, drawH);
 
-      // UV 업데이트
       gl!.bindBuffer(gl!.ARRAY_BUFFER, texCoordBuffer);
       setTexCoords(gl!, { min: uMin, max: uMax }, { min: vMin, max: vMax });
 
-      // 그리기
       gl!.drawArrays(gl!.TRIANGLES, 0, 6);
 
-      // 비트맵 해제
+      // 비트맵 해제 (메모리 누수 방지)
       item.bitmap.close();
     });
+
+    // [최적화] 화면에서 사라진 참가자의 텍스처 제거 (GC)
+    for (const [id, tex] of textureMap) {
+      if (!currentFrameIds.has(id)) {
+        gl.deleteTexture(tex);
+        textureMap.delete(id);
+      }
+    }
   }
 };
 

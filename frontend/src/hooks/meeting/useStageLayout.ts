@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useDataChannel } from '@livekit/components-react';
+import type { Layout } from 'react-grid-layout';
 
 interface LayoutRequestMessage {
   type: 'request' | 'response';
@@ -15,7 +16,9 @@ const DEFAULT_LAYOUT = [
 export const useStageLayout = (
   activeItems: string[],
   isHost: boolean,
-  isEditMode: boolean
+  isEditMode: boolean,
+  containerHeight: number,
+  rowHeight: number
 ) => {
   const [layout, setLayout] = useState<any[]>([]);
   const requestSentRef = useRef(false);
@@ -158,6 +161,29 @@ export const useStageLayout = (
       }
     },
     [isHost, isEditMode, broadcastLayout, preserveConstraints]
+  );
+  const onResize = useCallback(
+    (
+      _layout: Layout[],
+      _oldItem: Layout,
+      newItem: Layout,
+      placeholder: Layout
+    ) => {
+      const maxWidth = 20; // cols 값과 동일
+      const maxHeight = Math.floor(containerHeight / rowHeight);
+
+      // 컨테이너 경계를 벗어나는지 체크
+      if (newItem.x + newItem.w > maxWidth) {
+        newItem.w = maxWidth - newItem.x;
+        placeholder.w = newItem.w;
+      }
+
+      if (newItem.y + newItem.h > maxHeight) {
+        newItem.h = maxHeight - newItem.y;
+        placeholder.h = newItem.h;
+      }
+    },
+    [containerHeight, rowHeight]
   );
 
   const onResizeStop = useCallback(
@@ -302,6 +328,7 @@ export const useStageLayout = (
     layout,
     filteredLayout,
     onDragStop,
+    onResize,
     onResizeStop,
     bringToFront,
     sendToBack,

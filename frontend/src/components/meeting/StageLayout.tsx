@@ -31,7 +31,6 @@ const StageLayout = ({
   showPreview,
   onClosePreview,
 }: StageLayoutProps) => {
-  // ... (Tracks 및 기본 Hooks 등 상단 코드는 동일) ...
   const screenRefs = useTracks([
     { source: Track.Source.ScreenShare, withPlaceholder: false },
   ]);
@@ -44,16 +43,16 @@ const StageLayout = ({
   const gridContainerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  // [변경] 미리보기용 Canvas 대신 Video 사용
+  // 미리보기용 Video
   const previewVideoRef = useRef<HTMLVideoElement>(null);
 
   const publishedTrackRef = useRef<LocalVideoTrack | null>(null);
-  // [추가] 생성된 스트림을 저장할 Ref
   const canvasStreamRef = useRef<MediaStream | null>(null);
 
   const workerRef = useRef<Worker | null>(null);
   const videoElementsRef = useRef<Map<string, HTMLVideoElement>>(new Map());
   const animationFrameRef = useRef<number | null>(null);
+  const isWorkerInitialized = useRef(false); // 워커 중복 초기화 방지
 
   const [containerWidth, setContainerWidth] = useState(1200);
   const [rowHeight, setRowHeight] = useState(60);
@@ -63,7 +62,6 @@ const StageLayout = ({
     itemId: string;
   } | null>(null);
 
-  // ... (screenRef, camRef, activeItems, useStageLayout, hostCompositeTrack, componentMap, orderedChildren 로직 동일) ...
   const screenRef = useMemo(() => screenRefs.find(isLiveVideo), [screenRefs]);
   const camReal = useMemo(() => {
     if (isHost) {
@@ -87,6 +85,7 @@ const StageLayout = ({
 
   const {
     filteredLayout,
+    onResize,
     onDragStop,
     onResizeStop,
     bringToFront,
@@ -94,7 +93,13 @@ const StageLayout = ({
     bringForward,
     sendBackward,
     resetLayout,
-  } = useStageLayout(activeItems, isHost, isEditMode);
+  } = useStageLayout(
+    activeItems,
+    isHost,
+    isEditMode,
+    gridContainerRef.current?.offsetHeight || 0,
+    rowHeight
+  );
 
   const allCameraTracks = useTracks([
     { source: Track.Source.Unknown, withPlaceholder: false },
@@ -111,7 +116,6 @@ const StageLayout = ({
   }, [allCameraTracks, isHost, localParticipant]);
 
   const componentMap = useMemo(() => {
-    // ... (이전 코드의 componentMap 로직 그대로 유지) ...
     const map: Record<string, JSX.Element> = {};
     const handleMenuClick = (e: React.MouseEvent, itemId: string) => {
       e.preventDefault();
@@ -213,14 +217,16 @@ const StageLayout = ({
   // 1. 워커 초기화
   useEffect(() => {
     if (!isHost || !canvasRef.current) return;
-    if (workerRef.current) return;
+    if (workerRef.current || isWorkerInitialized.current) return;
 
     const canvas = canvasRef.current;
 
     try {
+      // OffscreenCanvas 제어권 이전 (한 번만 실행되어야 함)
       const offscreen = canvas.transferControlToOffscreen();
       const worker = new WorkerScript();
       workerRef.current = worker;
+      isWorkerInitialized.current = true;
 
       worker.postMessage({ type: 'INIT', canvas: offscreen }, [offscreen]);
 
@@ -230,13 +236,22 @@ const StageLayout = ({
         worker.postMessage({ type: 'RESIZE', width: w, height: h });
       }
     } catch (e) {
-      console.error('Worker Init Error:', e);
+      console.error('Worker Init Error (Already transferred?):', e);
     }
+
     return () => {
+      // 컴포넌트 언마운트 시 워커 종료
       if (workerRef.current) {
         workerRef.current.terminate();
         workerRef.current = null;
+        isWorkerInitialized.current = false;
       }
+      // 생성된 비디오 엘리먼트 정리
+      videoElementsRef.current.forEach((video) => {
+        video.pause();
+        video.srcObject = null;
+      });
+      videoElementsRef.current.clear();
     };
   }, [isHost]);
 
@@ -265,45 +280,53 @@ const StageLayout = ({
     return () => resizeObserver.disconnect();
   }, []);
 
-  // 3. 렌더링 루프 (여기서 drawImage 제거됨)
+  // 3. 렌더링 루프 (Promise.all 병렬 처리 적용)
   useEffect(() => {
     if (!isHost || !workerRef.current) return;
 
     const loop = async () => {
       if (!workerRef.current) return;
 
-      const drawItems = [];
       const canvasWidth = containerWidth;
 
-      for (const item of filteredLayout) {
+      // [최적화] 순차 처리가 아닌 병렬 처리로 모든 비트맵 생성
+      const promises = filteredLayout.map(async (item) => {
         let trackRef;
         if (item.i === 'share') trackRef = screenRef;
         else if (item.i === 'cam1') trackRef = cam1;
         else if (item.i === 'cam2') trackRef = cam2;
 
-        if (!trackRef?.publication?.track) continue;
+        if (!trackRef?.publication?.track) return null;
 
         const track = trackRef.publication.track;
         let videoElement = videoElementsRef.current.get(item.i);
 
+        // 비디오 엘리먼트가 없으면 생성 (DOM에 붙이지 않고 메모리상에서만 존재)
         if (!videoElement) {
           videoElement = track.attach() as HTMLVideoElement;
+          // 자동 재생 정책 우회 설정
+          videoElement.muted = true;
+          videoElement.playsInline = true;
+          videoElement.autoplay = true;
+          videoElement.play().catch(() => {});
           videoElementsRef.current.set(item.i, videoElement);
         }
 
+        // 비디오가 준비되었을 때만 처리
         if (
           videoElement instanceof HTMLVideoElement &&
           videoElement.readyState >= 2 &&
           !videoElement.ended
         ) {
           try {
+            // createImageBitmap은 메인 스레드에서 실행되지만 빠름
             const bitmap = await createImageBitmap(videoElement);
             const gridX = (item.x / 20) * canvasWidth;
             const gridY = item.y * rowHeight;
             const gridW = (item.w / 20) * canvasWidth;
             const gridH = item.h * rowHeight;
 
-            drawItems.push({
+            return {
               id: item.i,
               bitmap,
               x: gridX,
@@ -311,14 +334,22 @@ const StageLayout = ({
               w: gridW,
               h: gridH,
               isShare: item.i === 'share',
-            });
+            };
           } catch (e) {
-            /* ignore */
+            return null;
           }
         }
-      }
+        return null;
+      });
+
+      // 모든 비트맵 생성 대기
+      const results = await Promise.all(promises);
+      const drawItems = results.filter(
+        (item): item is NonNullable<typeof item> => item !== null
+      );
 
       if (drawItems.length > 0) {
+        // Transferable Objects로 비트맵 소유권 이전 (복사 비용 제거)
         const transferList = drawItems.map((item) => item.bitmap);
         workerRef.current.postMessage(
           { type: 'DRAW', items: drawItems },
@@ -328,17 +359,14 @@ const StageLayout = ({
         workerRef.current.postMessage({ type: 'DRAW', items: [] });
       }
 
-      // [중요] 미리보기용 drawImage 로직 삭제됨
-      // 미리보기는 아래의 Video 태그와 스트림 연결로 대체됨
-
       animationFrameRef.current = requestAnimationFrame(loop);
     };
+
     animationFrameRef.current = requestAnimationFrame(loop);
+
     return () => {
       if (animationFrameRef.current)
         cancelAnimationFrame(animationFrameRef.current);
-      videoElementsRef.current.forEach((v) => v.pause());
-      videoElementsRef.current.clear();
     };
   }, [
     isHost,
@@ -350,7 +378,7 @@ const StageLayout = ({
     containerWidth,
   ]);
 
-  // 4. 스트림 생성 및 발행, 그리고 **미리보기 연동**
+  // 4. 스트림 생성 및 발행, 미리보기 연동
   useEffect(() => {
     if (!isHost || !canvasRef.current || !localParticipant) return;
 
@@ -363,9 +391,9 @@ const StageLayout = ({
         }
 
         const canvas = canvasRef.current!;
-        // 30 FPS 스트림 캡처
+        // captureStream은 OffscreenCanvas로 제어권이 넘어가도 작동함
         const stream = canvas.captureStream(30);
-        canvasStreamRef.current = stream; // 스트림 저장
+        canvasStreamRef.current = stream;
 
         const videoTrack = stream.getVideoTracks()[0];
         if (!videoTrack) return;
@@ -399,7 +427,7 @@ const StageLayout = ({
     };
   }, [isHost, localParticipant]);
 
-  // [추가] 미리보기 팝업이 뜰 때, 스트림을 Video 태그에 연결
+  // 미리보기 팝업이 뜰 때, 스트림을 Video 태그에 연결
   useEffect(() => {
     if (showPreview && previewVideoRef.current && canvasStreamRef.current) {
       previewVideoRef.current.srcObject = canvasStreamRef.current;
@@ -472,6 +500,7 @@ const StageLayout = ({
           margin={[0, 0]}
           onDragStop={onDragStop}
           onResizeStop={onResizeStop}
+          onResize={onResize}
           isBounded={true}
           isDraggable={isEditMode && isHost}
           isResizable={isEditMode && isHost}
@@ -537,7 +566,6 @@ const StageLayout = ({
             </div>
 
             <div className='relative flex items-center justify-center overflow-hidden rounded-lg bg-gray-900'>
-              {/* [변경] Canvas -> Video 태그로 변경 */}
               <video
                 ref={previewVideoRef}
                 autoPlay
@@ -547,7 +575,7 @@ const StageLayout = ({
                   width: '100%',
                   height: 'auto',
                   maxHeight: '70vh',
-                  objectFit: 'contain', // 비디오 비율 유지
+                  objectFit: 'contain',
                   backgroundColor: '#1f2937',
                 }}
               />
