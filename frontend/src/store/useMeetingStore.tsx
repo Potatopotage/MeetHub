@@ -20,11 +20,14 @@ type SetConnectionInput = {
 };
 
 type MeetingState = MeetingConnection & {
-  setConnection: (payload: SetConnectionInput) => void;
-  clear: () => void;
+  _hasHydrated: boolean;
   sidebarActiveItem: string;
   sidebarExpanded: boolean;
   hideDefaultSidebar: boolean;
+
+  setHasHydrated: (state: boolean) => void;
+  setConnection: (payload: SetConnectionInput) => void;
+  clear: () => void;
   setSidebarActiveItem: (item: string) => void;
   setSidebarExpanded: (expanded: boolean) => void;
   setHideDefaultSidebar: (hide: boolean) => void;
@@ -32,41 +35,29 @@ type MeetingState = MeetingConnection & {
 
 export const useMeetingStore = create<MeetingState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
+      // 초기 상태
+      _hasHydrated: false,
       roomId: null,
       displayName: null,
       hostId: null,
       serverUrl: null,
       token: null,
+      createdAt: null,
       sidebarActiveItem: '',
       sidebarExpanded: false,
       hideDefaultSidebar: false,
-      createdAt: null,
+
+      // ⭐ 액션 함수들
+      setHasHydrated: (state: boolean) => {
+        set({ _hasHydrated: state });
+      },
 
       setConnection: (payload: SetConnectionInput) => {
-        // payload에 token이 있을 때만 업데이트
-        if (payload.token && payload.serverUrl) {
-          set({
-            roomId:
-              payload.roomId !== undefined ? payload.roomId : get().roomId,
-            displayName:
-              payload.displayName !== undefined
-                ? payload.displayName
-                : get().displayName,
-            hostId:
-              payload.hostId !== undefined ? payload.hostId : get().hostId,
-            serverUrl: payload.serverUrl,
-            token: payload.token,
-          });
-
-          console.warn('[setConnection] 토큰/URL 없음 - 무시됨');
-        }
-        // 저장값 업데이트
-        const normalizedRoomId = payload.roomId ?? payload.roomId ?? null;
         set((prev) => ({
-          roomId: normalizedRoomId ?? prev.roomId,
+          roomId: payload.roomId ?? prev.roomId,
           displayName: payload.displayName ?? prev.displayName,
-          hostId: payload.hostId ?? prev.hostId,
+          hostId: payload.hostId !== undefined ? payload.hostId : prev.hostId,
           serverUrl: payload.serverUrl ?? prev.serverUrl,
           token: payload.token ?? prev.token,
           createdAt: payload.createdAt ?? prev.createdAt,
@@ -101,48 +92,45 @@ export const useMeetingStore = create<MeetingState>()(
       version: 0,
       storage: createJSONStorage(() => sessionStorage),
 
-      partialize: (state) => {
-        // token과 serverUrl이 모두 있을 때만 저장
-        if (!state.token || !state.serverUrl) {
-          // 기존 sessionStorage 값 유지
-          const existing = sessionStorage.getItem('meeting');
-          if (existing) {
-            const parsed = JSON.parse(existing);
-            return parsed.state; // 기존 값 반환
-          }
-          return undefined as any; // 기존 값도 없으면 저장 안함
-        }
+      // ⭐ partialize 단순화 - 데이터만 저장, 함수 제외
+      partialize: (state) => ({
+        roomId: state.roomId,
+        displayName: state.displayName,
+        hostId: state.hostId,
+        serverUrl: state.serverUrl,
+        token: state.token,
+        createdAt: state.createdAt,
+        _hasHydrated: state._hasHydrated,
+      }),
 
-        return {
-          roomId: state.roomId,
-          displayName: state.displayName,
-          hostId: state.hostId,
-          serverUrl: state.serverUrl,
-          token: state.token,
-          createdAt: state.createdAt,
-        };
-      },
-
+      // ⭐ merge 단순화
       merge: (persistedState, currentState) => {
-        // persistedState가 비어있거나 토큰이 없으면 무시
-        if (
-          !persistedState ||
-          Object.keys(persistedState).length === 0 ||
-          !(persistedState as any)?.token
-        ) {
+        const persisted = persistedState as Partial<MeetingState>;
+
+        // persistedState가 없거나 비어있으면 현재 상태 유지
+        if (!persisted || Object.keys(persisted).length === 0) {
           return currentState;
         }
 
         return {
           ...currentState,
-          ...(persistedState as Partial<MeetingState>),
+          ...persisted,
         };
       },
 
+      // ⭐ onRehydrateStorage 올바른 형식으로 수정
       onRehydrateStorage: () => {
-        return (error) => {
+        console.log('[onRehydrateStorage] 시작');
+
+        return (state, error) => {
           if (error) {
             console.error('[onRehydrateStorage] 에러:', error);
+          } else {
+            console.log('[onRehydrateStorage] 완료:', state);
+            // rehydration 완료 후 플래그 설정
+            if (state) {
+              state.setHasHydrated(true);
+            }
           }
         };
       },

@@ -4,7 +4,7 @@ import {
   useLocalParticipant,
 } from '@livekit/components-react';
 import '@livekit/components-styles';
-import { Track, LocalVideoTrack } from 'livekit-client';
+import { Track, LocalVideoTrack, Room } from 'livekit-client';
 import { useMemo, useState, useEffect, useRef, type JSX } from 'react';
 import { isLiveVideo } from '../../utils/livekitUtils';
 import GridLayout from 'react-grid-layout';
@@ -44,8 +44,6 @@ const StageLayout = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const publishedTrackRef = useRef<LocalVideoTrack | null>(null);
-  const animationFrameRef = useRef<number | null>(null);
-  const videoElementsRef = useRef<Map<string, HTMLVideoElement>>(new Map());
 
   const [containerWidth, setContainerWidth] = useState(1200);
   const [rowHeight, setRowHeight] = useState(60);
@@ -267,107 +265,90 @@ const StageLayout = ({
       resizeObserver.disconnect();
     };
   }, []);
+  // 특정 이름의 트랙이 이미 발행되어 있는지 확인
+  const checkIfTrackExists = (room: Room, trackName: string): boolean => {
+    // 1. 모든 remote 참가자 확인
+    for (const [, participant] of room.remoteParticipants) {
+      for (const [, publication] of participant.trackPublications) {
+        if (publication.trackName === trackName) {
+          return true;
+        }
+      }
+    }
+
+    // 2. local 참가자의 이미 발행된 트랙 확인 (혹시 모를 중복 체크)
+    for (const [, publication] of room.localParticipant.trackPublications) {
+      if (publication.trackName === trackName) {
+        return true;
+      }
+    }
+
+    return false;
+  };
 
   useEffect(() => {
-    if (!isHost || !canvasRef.current || !containerRef.current) return;
+    if (!isHost || !canvasRef.current || !localParticipant) {
+      return;
+    }
 
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    if (!ctx) return;
+    const publishCompositeTrack = async () => {
+      try {
+        const room = (localParticipant as any).room as Room;
 
-    const drawFrame = () => {
-      const canvasWidth = canvas.width;
-      const canvasHeight = canvas.height;
+        // ✅ 1. 이미 host_composite_track이 발행되어 있는지 확인
+        const trackAlreadyExists = checkIfTrackExists(
+          room,
+          'host_composite_track'
+        );
 
-      ctx.fillStyle = '#1f2937';
-      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-
-      filteredLayout.forEach((item) => {
-        let trackRef;
-        if (item.i === 'share') trackRef = screenRef;
-        else if (item.i === 'cam1') trackRef = cam1;
-        else if (item.i === 'cam2') trackRef = cam2;
-
-        if (!trackRef?.publication?.track) return;
-
-        const track = trackRef.publication.track;
-        let videoElement = videoElementsRef.current.get(item.i);
-
-        if (!videoElement) {
-          videoElement = track.attach() as HTMLVideoElement;
-          videoElementsRef.current.set(item.i, videoElement);
+        if (trackAlreadyExists) {
+          console.log(
+            '🚫 host_composite_track already published by another device'
+          );
+          return; // 발행하지 않음
         }
 
-        if (
-          videoElement instanceof HTMLVideoElement &&
-          videoElement.readyState >= 2 &&
-          videoElement.videoWidth > 0 &&
-          videoElement.videoHeight > 0
-        ) {
-          // 그리드 셀 크기(px)
-          const gridX = (item.x / 20) * canvasWidth;
-          const gridY = item.y * rowHeight;
-          const gridW = (item.w / 20) * canvasWidth;
-          const gridH = item.h * rowHeight;
-
-          // 비디오 원본 비율
-          const videoRatio = videoElement.videoWidth / videoElement.videoHeight;
-          const gridRatio = gridW / gridH;
-
-          let drawW = gridW;
-          let drawH = gridH;
-          let offsetX = 0;
-          let offsetY = 0;
-
-          if (gridRatio > videoRatio) {
-            // 그리드가 넓다 -> 높이에 맞춰 비디오 비율 유지
-            drawH = gridH;
-            drawW = gridH * videoRatio;
-            offsetX = (gridW - drawW) / 2; // 중앙 배치 위한 좌우 여백
-          } else {
-            // 그리드가 높다 -> 넓이에 맞춰 비디오 비율 유지
-            drawW = gridW;
-            drawH = gridW / videoRatio;
-            offsetY = (gridH - drawH) / 2; // 중앙 배치 위한 상하 여백
-          }
-
-          // 실제 그리는 위치 = 그리드 위치 + 여백 오프셋
-          const drawX = gridX + offsetX;
-          const drawY = gridY + offsetY;
-
-          try {
-            ctx.drawImage(videoElement, drawX, drawY, drawW, drawH);
-          } catch (e) {
-            console.warn('Canvas draw error:', e);
-          }
+        // ✅ 2. 트랙이 없으면 발행
+        if (publishedTrackRef.current) {
+          await localParticipant.unpublishTrack(publishedTrackRef.current);
+          publishedTrackRef.current.stop();
+          publishedTrackRef.current = null;
         }
-      });
 
-      // 미리보기 그리기
-      if (showPreview && previewCanvasRef.current) {
-        const previewCanvas = previewCanvasRef.current;
-        const previewCtx = previewCanvas.getContext('2d', { alpha: false });
-        if (previewCtx) {
-          previewCtx.drawImage(canvas, 0, 0);
+        const stream = canvasRef.current!.captureStream(30);
+        const videoTrack = stream.getVideoTracks()[0];
+
+        if (!videoTrack) {
+          console.error('Canvas video track not available');
+          return;
         }
+
+        const localTrack = new LocalVideoTrack(videoTrack);
+        await localParticipant.publishTrack(localTrack, {
+          name: 'host_composite_track',
+          source: Track.Source.Unknown,
+        });
+
+        publishedTrackRef.current = localTrack;
+        console.log('✅ Composite track published successfully');
+      } catch (error) {
+        console.error('Failed to publish composite track:', error);
       }
-
-      animationFrameRef.current = requestAnimationFrame(drawFrame);
     };
 
-    drawFrame();
+    const timer = setTimeout(publishCompositeTrack, 500);
 
     return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
+      clearTimeout(timer);
+      if (publishedTrackRef.current && localParticipant) {
+        localParticipant
+          .unpublishTrack(publishedTrackRef.current)
+          .catch(console.error);
+        publishedTrackRef.current.stop();
+        publishedTrackRef.current = null;
       }
-      videoElementsRef.current.forEach((videoEl) => {
-        videoEl.pause();
-        videoEl.remove();
-      });
-      videoElementsRef.current.clear();
     };
-  }, [isHost, filteredLayout, screenRef, cam1, cam2, rowHeight, showPreview]);
+  }, [isHost, localParticipant]);
 
   useEffect(() => {
     if (!isHost || !canvasRef.current || !localParticipant) return;
