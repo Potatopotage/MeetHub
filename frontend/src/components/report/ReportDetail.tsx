@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ChevronLeft } from 'lucide-react';
 import { useToastStore } from '../../store/useToastStore';
 import useReportDetail from '../../hooks/report/useReportDetail';
 import useReportScript from '../../hooks/report/useReportScript';
@@ -32,6 +33,7 @@ const formatDuration = (seconds: number): string => {
 
 const ReportDetail = () => {
   const { meetingId } = useParams<{ meetingId: string }>();
+  const navigate = useNavigate();
 
   const [openComments, setOpenComments] = useState<OpenCommentsState>(null);
   const listContainerRef = useRef<HTMLDivElement | null>(null);
@@ -178,7 +180,16 @@ const ReportDetail = () => {
   };
 
   return (
-    <div className='flex-1 overflow-y-auto bg-gray-50 p-4 lg:p-8'>
+    <div className='flex-1 overflow-y-auto bg-gray-50 p-4'>
+      {/* 뒤로가기 버튼 */}
+      <button
+        onClick={() => navigate(-1)}
+        className='mb-4 flex items-center gap-2 text-gray-600 transition-colors hover:text-gray-900'
+        aria-label='뒤로가기'
+      >
+        <ChevronLeft className='h-6 w-6' />
+      </button>
+
       <ReportHeader
         title={reportData.name}
         // presenter={reportData.presenter}
@@ -225,7 +236,7 @@ const ReportDetail = () => {
         </div>
 
         {/* 요약/키워드 분석 */}
-        <div className='lg:col-span-2'>
+        <div className='lg:col-span-2 lg:-mt-4'>
           <ReportAnalysis
             reportId={meetingId!}
             initialKeywords={reportData.summary.keyword}

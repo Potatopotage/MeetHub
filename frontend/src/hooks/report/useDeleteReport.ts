@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { deleteReport } from '../../api/reportService';
-import { useToastStore } from '../../store/useToastStore';
+import { useToast } from '../common/useToast';
 
 /**
  * 리포트 삭제 API를 호출하고 관련 상태를 관리하는 커스텀 훅
@@ -11,7 +11,7 @@ import { useToastStore } from '../../store/useToastStore';
 function useDeleteReport() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const addToast = useToastStore((state) => state.addToast);
+  const { showSuccess, showError } = useToast();
   const navigate = useNavigate();
 
   const mutate = useCallback(
@@ -29,7 +29,7 @@ function useDeleteReport() {
         const response = await deleteReport(reportId);
 
         if (response.success) {
-          addToast({ message: '리포트가 성공적으로 삭제되었습니다.' });
+          showSuccess('리포트가 성공적으로 삭제되었습니다.');
           navigate('/home');
           return true;
         } else {
@@ -40,13 +40,13 @@ function useDeleteReport() {
         const msg = (err as any)?.response?.data?.message;
         const fallback = err?.message || '리포트 삭제에 실패했습니다.';
         setError(msg || fallback);
-        addToast({ type: 'error', message: msg || fallback });
+        showError(msg || fallback);
         return false;
       } finally {
         setIsDeleting(false);
       }
     },
-    [addToast, navigate]
+    [showSuccess, showError, navigate]
   );
 
   return {
