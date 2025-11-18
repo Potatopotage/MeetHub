@@ -1,18 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SkipForward } from 'lucide-react';
+import { getHighlightBottomCenter, type TutorialStep } from '../../hooks/meeting/useTutorialSteps';
 
-interface TutorialStep {
-  title: string;
-  content: string;
-  highlightStyle: React.CSSProperties;
-  modalPosition?: {
-    top?: string | number;
-    bottom?: string | number;
-    left?: string | number;
-    right?: string | number;
-  };
-}
-
+// 튜토리얼 모달props(순서변수)
 interface TutorialModalProps {
   steps: TutorialStep[];
   currentStep: number;
@@ -21,6 +11,7 @@ interface TutorialModalProps {
   onPrev: () => void;
 }
 
+// 튜토리얼 모달 컴포넌트 시작 
 export default function TutorialModal({
   steps,
   currentStep,
@@ -29,6 +20,7 @@ export default function TutorialModal({
   onPrev,
 }: TutorialModalProps) {
   const step = steps[currentStep];
+  // 좌표값 숫자로 파싱 
   const { left = 0, top = 0, width = 0, height = 0 } = step.highlightStyle;
   const rectLeft =
     typeof left === 'number' ? left : parseFloat(String(left)) || 0;
@@ -37,28 +29,38 @@ export default function TutorialModal({
     typeof width === 'number' ? width : parseFloat(String(width)) || 0;
   const rectHeight =
     typeof height === 'number' ? height : parseFloat(String(height)) || 0;
+  // borderRadius 값을 숫자로 변환하여 파싱 
   const borderRadiusValue = step.highlightStyle.borderRadius ?? 0;
   const rectRadius =
     typeof borderRadiusValue === 'number'
       ? borderRadiusValue
       : parseFloat(String(borderRadiusValue)) || 0;
+  // 모달 DOM 요소 참조를 위한 ref
   const modalRef = useRef<HTMLDivElement>(null);
+  // 모달의 중심 좌표를 저장하는 상태(x, y 좌표) 
   const [modalCenter, setModalCenter] = useState<{
     x: number;
     y: number;
   } | null>(null);
 
+  // 모달 위치 측정 후 중심 좌표 계산 
   useEffect(() => {
+    // 모달 위치 측정 함수 
     const measure = () => {
       if (!modalRef.current) return;
+      // rect.left,rect.width,rect.top 등 위치와 크기 정보를 가져옴 
       const rect = modalRef.current.getBoundingClientRect();
+      // 모달의 중심 좌표를 상태에 저장 
       setModalCenter({
         x: rect.left + rect.width / 2,
         y: rect.top, // 안내 창 상단 중앙
       });
     };
+    // 위치측정 함수 실행 
     measure();
+    // 화면변경시 모달 위치 재계산하는 함수 
     window.addEventListener('resize', measure);
+    // 컴포넌트 언마운트 시 이벤트 리스너 제거 - 성능 최적화 
     return () => window.removeEventListener('resize', measure);
   }, [currentStep]);
 
@@ -112,8 +114,14 @@ export default function TutorialModal({
         {modalCenter && rectWidth > 0 && rectHeight > 0 && (
           <>
             <line
+              // 시작점 x,y (lineStartPosition에 따라 상단 또는 하단 중앙)
               x1={rectLeft + rectWidth / 2}
-              y1={rectTop}
+              y1={
+                step.lineStartPosition === 'bottom'
+                  ? getHighlightBottomCenter(step.highlightStyle).y
+                  : rectTop
+              }
+              // 끝점 x,y
               x2={modalCenter.x}
               y2={modalCenter.y}
               className='text-primary-color'
