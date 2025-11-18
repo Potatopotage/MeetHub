@@ -149,14 +149,14 @@ function Sidebar({
                     isOpen ? 'flex' : overlayMode ? 'flex' : 'hidden'
                   } w-full flex-col gap-2 ${overlayMode ? '' : 'min-[769px]:flex'}`}
                 >
-                  {/* 텍스트: text-left 유지 */}
-                  <p className='w-full whitespace-pre-line text-left text-lg font-semibold'>
+                  {/* 텍스트 */}
+                  <p className='mb-2 w-full whitespace-pre-line text-left text-lg font-semibold'>
                     {userName
                       ? `${userName}님,\n환영합니다.`
                       : '로그인 후 이용해주세요.'}
                   </p>
 
-                  {/* 버튼 그룹: 왼쪽 시작점 일치를 위해 justify-start로 변경 */}
+                  {/* 버튼 그룹 */}
                   <div className='flex w-full items-center justify-between'>
                     <button
                       onClick={handleOpenStartModal}
@@ -175,7 +175,7 @@ function Sidebar({
               </div>
 
               {/* 구분선 */}
-              <div className='my-4 border-t border-white border-opacity-30' />
+              <div className='my-4 border-t border-white border-opacity-20' />
 
               {/* 내 회의 목록 / 공유 회의 목록 섹션 */}
               <div className='mt-4 space-y-1'>
@@ -184,7 +184,7 @@ function Sidebar({
                     navigate('/home');
                     onClose();
                   }}
-                  className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-full hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
+                  className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-full hover:bg-white/10 ${overlayMode ? '' : 'min-[769px]:flex'}`}
                 >
                   <Folder className='h-4 w-4' />
                   <span>나의 회의록</span>
@@ -195,7 +195,7 @@ function Sidebar({
                     navigate('/sharedreports');
                     onClose();
                   }}
-                  className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-full hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
+                  className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-full hover:bg-white/10 ${overlayMode ? '' : 'min-[769px]:flex'}`}
                 >
                   <Share2 className='h-4 w-4' />
                   <span>공유 받은 회의록</span>
@@ -205,13 +205,13 @@ function Sidebar({
             <div
               className={`mt-4 space-y-2 p-4 text-sm text-text-base-card ${overlayMode ? 'bg-dark-background' : 'max-[768px]:bg-dark-background'}`}
             >
-              <div className='my-4 border-t border-white border-opacity-30' />
+              <div className='my-4 border-t border-white border-opacity-20' />
               <button
                 onClick={() => {
                   navigate('/userinfo');
                   onClose();
                 }}
-                className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm text-text-base-card transition-all duration-200 hover:w-full hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
+                className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm text-text-base-card transition-all duration-200 hover:w-full hover:bg-white/10 ${overlayMode ? '' : 'min-[769px]:flex'}`}
               >
                 <CircleUserRound className='h-4 w-4' />
                 <span>회원정보 수정</span>
@@ -219,7 +219,7 @@ function Sidebar({
 
               <button
                 onClick={handleSignOut}
-                className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm text-system-danger transition-all duration-200 hover:w-full hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
+                className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm text-system-danger transition-all duration-200 hover:w-full hover:bg-white/10 ${overlayMode ? '' : 'min-[769px]:flex'}`}
               >
                 <LogOut
                   className='text-system-danger'

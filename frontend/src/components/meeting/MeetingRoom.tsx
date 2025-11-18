@@ -26,6 +26,7 @@ import { useHighlightPositions } from '../../hooks/meeting/useHighlightPositions
 import { useTutorialSteps } from '../../hooks/meeting/useTutorialSteps';
 import { useMeetingStore } from '../../store/useMeetingStore';
 import { useToast } from '../../hooks/common/useToast';
+import { RoomAudioFilter } from './RoomAudioFilter';
 
 export interface MeetingRoomProps {
   serverUrl: string;
@@ -72,7 +73,6 @@ function RoomDisconnectHandler({
   useEffect(() => {
     if (!room) return;
 
-    // ⭐ 수정: storedRoomId가 존재하고 현재 roomId와 다를 때만 클리어
     if (hasHydrated && storedRoomId && storedRoomId !== currentRoomId) {
       console.warn('Room ID mismatch, clearing store');
       clear();
@@ -132,7 +132,6 @@ const MeetingRoom = ({
   const hasHydrated = useMeetingStore((s) => s._hasHydrated);
   const clear = useMeetingStore((s) => s.clear);
 
-  // ⭐ 수정: storedRoomId가 존재하고 현재 roomId와 다를 때만 클리어
   useEffect(() => {
     if (hasHydrated && storedRoomId && storedRoomId !== roomId) {
       console.warn('Room ID validation failed, clearing store');
@@ -214,6 +213,8 @@ const MeetingRoom = ({
       <ChatBridgeProvider>
         <SummaryStreamBridge enabled={true} />
         <RoomDisconnectHandler isHost={isHost} currentRoomId={roomId} />
+        <RoomAudioFilter />
+
         <div className='relative flex h-screen flex-col bg-gray-800'>
           <Sidebar />
           <div className='relative flex-shrink-0'>
