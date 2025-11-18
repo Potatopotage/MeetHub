@@ -263,7 +263,7 @@ self.onmessage = (e: MessageEvent<WorkerMessage>) => {
           // 그리드가 더 납작함 -> 위/아래를 잘라야 함 (Zoom In Vertical)
           // 텍스처의 높이 중 일부분만 사용
           const scale = videoRatio / gridRatio; // < 1
-          const cropSize = scale;
+          // const cropSize = scale;
 
           // 중앙을 기준으로 자르기
           const offset = (1 - scale) / 2;
