@@ -4,7 +4,7 @@ import {
   useLocalParticipant,
 } from '@livekit/components-react';
 import '@livekit/components-styles';
-import { Track, LocalVideoTrack, Room } from 'livekit-client';
+import { Track, LocalVideoTrack } from 'livekit-client';
 import { useMemo, useState, useEffect, useRef, type JSX } from 'react';
 import { isLiveVideo } from '../../utils/livekitUtils';
 import GridLayout from 'react-grid-layout';
@@ -44,6 +44,8 @@ const StageLayout = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const publishedTrackRef = useRef<LocalVideoTrack | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
+  const videoElementsRef = useRef<Map<string, HTMLVideoElement>>(new Map());
 
   const [containerWidth, setContainerWidth] = useState(1200);
   const [rowHeight, setRowHeight] = useState(60);
@@ -136,7 +138,7 @@ const StageLayout = ({
         >
           <ParticipantTile
             trackRef={screenRef}
-            className='pointer-events-none h-full w-full object-cover'
+            className='pointer-events-none h-full w-full object-contain'
           />
           {isEditMode && isHost && (
             <button
@@ -237,8 +239,8 @@ const StageLayout = ({
 
     const updateDimensions = () => {
       if (containerRef.current && gridContainerRef.current) {
-        const gridWidth = gridContainerRef.current.offsetWidth;
-        const gridHeight = gridContainerRef.current.offsetHeight;
+        const gridWidth = gridContainerRef.current.offsetWidth - 16;
+        const gridHeight = gridContainerRef.current.offsetHeight - 16;
         const calculatedRowHeight = Math.floor(gridHeight / 10);
 
         setContainerWidth(gridWidth);
@@ -265,90 +267,141 @@ const StageLayout = ({
       resizeObserver.disconnect();
     };
   }, []);
-  // 특정 이름의 트랙이 이미 발행되어 있는지 확인
-  const checkIfTrackExists = (room: Room, trackName: string): boolean => {
-    // 1. 모든 remote 참가자 확인
-    for (const [, participant] of room.remoteParticipants) {
-      for (const [, publication] of participant.trackPublications) {
-        if (publication.trackName === trackName) {
-          return true;
-        }
-      }
-    }
-
-    // 2. local 참가자의 이미 발행된 트랙 확인 (혹시 모를 중복 체크)
-    for (const [, publication] of room.localParticipant.trackPublications) {
-      if (publication.trackName === trackName) {
-        return true;
-      }
-    }
-
-    return false;
-  };
 
   useEffect(() => {
-    if (!isHost || !canvasRef.current || !localParticipant) {
-      return;
-    }
+    if (!isHost || !canvasRef.current || !containerRef.current) return;
 
-    const publishCompositeTrack = async () => {
-      try {
-        const room = (localParticipant as any).room as Room;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) return;
 
-        // ✅ 1. 이미 host_composite_track이 발행되어 있는지 확인
-        const trackAlreadyExists = checkIfTrackExists(
-          room,
-          'host_composite_track'
-        );
+    const drawFrame = () => {
+      const canvasWidth = canvas.width;
+      const canvasHeight = canvas.height;
 
-        if (trackAlreadyExists) {
-          console.log(
-            '🚫 host_composite_track already published by another device'
-          );
-          return; // 발행하지 않음
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+      filteredLayout.forEach((item) => {
+        let trackRef;
+        if (item.i === 'share') trackRef = screenRef;
+        else if (item.i === 'cam1') trackRef = cam1;
+        else if (item.i === 'cam2') trackRef = cam2;
+
+        if (!trackRef?.publication?.track) return;
+
+        const track = trackRef.publication.track;
+        let videoElement = videoElementsRef.current.get(item.i);
+
+        if (!videoElement) {
+          videoElement = track.attach() as HTMLVideoElement;
+          videoElementsRef.current.set(item.i, videoElement);
         }
 
-        // ✅ 2. 트랙이 없으면 발행
-        if (publishedTrackRef.current) {
-          await localParticipant.unpublishTrack(publishedTrackRef.current);
-          publishedTrackRef.current.stop();
-          publishedTrackRef.current = null;
+        if (
+          videoElement instanceof HTMLVideoElement &&
+          videoElement.readyState >= 2 &&
+          videoElement.videoWidth > 0 &&
+          videoElement.videoHeight > 0
+        ) {
+          // 그리드 셀 크기(px) - padding 적용
+          const gridX = (item.x / 20) * canvasWidth;
+          const gridY = item.y * rowHeight;
+          const gridW = (item.w / 20) * canvasWidth;
+          const gridH = item.h * rowHeight;
+
+          const videoRatio = videoElement.videoWidth / videoElement.videoHeight;
+          const gridRatio = gridW / gridH;
+
+          // ⭐ 화면 공유는 contain, 카메라는 cover
+          if (item.i === 'share') {
+            // object-fit: contain - 잘리지 않게 (letterbox 허용)
+            let drawW = gridW;
+            let drawH = gridH;
+            let offsetX = 0;
+            let offsetY = 0;
+
+            if (gridRatio > videoRatio) {
+              // 그리드가 더 넓음 -> 높이에 맞춤
+              drawH = gridH;
+              drawW = gridH * videoRatio;
+              offsetX = (gridW - drawW) / 2;
+            } else {
+              // 그리드가 더 높음 -> 넓이에 맞춤
+              drawW = gridW;
+              drawH = gridW / videoRatio;
+              offsetY = (gridH - drawH) / 2;
+            }
+
+            const drawX = gridX + offsetX;
+            const drawY = gridY + offsetY;
+
+            try {
+              ctx.drawImage(videoElement, drawX, drawY, drawW, drawH);
+            } catch (e) {
+              console.warn('Canvas draw error:', e);
+            }
+          } else {
+            // object-fit: cover - 잘려서 꽉 채움 (cam1, cam2)
+            let sourceX = 0;
+            let sourceY = 0;
+            let sourceWidth = videoElement.videoWidth;
+            let sourceHeight = videoElement.videoHeight;
+
+            if (gridRatio > videoRatio) {
+              // 그리드가 더 넓음 -> 비디오 높이를 crop
+              sourceHeight = videoElement.videoWidth / gridRatio;
+              sourceY = (videoElement.videoHeight - sourceHeight) / 2;
+            } else {
+              // 그리드가 더 높음 -> 비디오 너비를 crop
+              sourceWidth = videoElement.videoHeight * gridRatio;
+              sourceX = (videoElement.videoWidth - sourceWidth) / 2;
+            }
+
+            try {
+              ctx.drawImage(
+                videoElement,
+                sourceX,
+                sourceY,
+                sourceWidth,
+                sourceHeight,
+                gridX,
+                gridY,
+                gridW,
+                gridH
+              );
+            } catch (e) {
+              console.warn('Canvas draw error:', e);
+            }
+          }
         }
+      });
 
-        const stream = canvasRef.current!.captureStream(30);
-        const videoTrack = stream.getVideoTracks()[0];
-
-        if (!videoTrack) {
-          console.error('Canvas video track not available');
-          return;
+      // 미리보기 그리기
+      if (showPreview && previewCanvasRef.current) {
+        const previewCanvas = previewCanvasRef.current;
+        const previewCtx = previewCanvas.getContext('2d', { alpha: false });
+        if (previewCtx) {
+          previewCtx.drawImage(canvas, 0, 0);
         }
-
-        const localTrack = new LocalVideoTrack(videoTrack);
-        await localParticipant.publishTrack(localTrack, {
-          name: 'host_composite_track',
-          source: Track.Source.Unknown,
-        });
-
-        publishedTrackRef.current = localTrack;
-        console.log('✅ Composite track published successfully');
-      } catch (error) {
-        console.error('Failed to publish composite track:', error);
       }
+
+      animationFrameRef.current = requestAnimationFrame(drawFrame);
     };
 
-    const timer = setTimeout(publishCompositeTrack, 500);
+    drawFrame();
 
     return () => {
-      clearTimeout(timer);
-      if (publishedTrackRef.current && localParticipant) {
-        localParticipant
-          .unpublishTrack(publishedTrackRef.current)
-          .catch(console.error);
-        publishedTrackRef.current.stop();
-        publishedTrackRef.current = null;
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
       }
+      videoElementsRef.current.forEach((videoEl) => {
+        videoEl.pause();
+        videoEl.remove();
+      });
+      videoElementsRef.current.clear();
     };
-  }, [isHost, localParticipant]);
+  }, [isHost, filteredLayout, screenRef, cam1, cam2, rowHeight, showPreview]);
 
   useEffect(() => {
     if (!isHost || !canvasRef.current || !localParticipant) return;
@@ -441,7 +494,7 @@ const StageLayout = ({
           style={{
             width: '100%',
             height: '100%',
-            objectFit: 'contain', // 비율 유지 + 잘림 방지
+            objectFit: 'contain',
             backgroundColor: '#1f2937',
           }}
         />
