@@ -2,7 +2,7 @@ import {
   RoomEvent,
   RemoteTrack,
   RemoteTrackPublication,
-  RemoteParticipant,
+  // RemoteParticipant,
 } from 'livekit-client';
 import { useEffect } from 'react';
 import { useRoomContext } from '@livekit/components-react';
@@ -15,18 +15,19 @@ export function RoomAudioFilter() {
 
     const handleTrackSubscribed = (
       track: RemoteTrack,
-      publication: RemoteTrackPublication,
-      participant: RemoteParticipant
+      publication: RemoteTrackPublication
+      // participant: RemoteParticipant
     ) => {
       const isRecordingMix = publication.trackName === 'recording_audio_mix';
 
       if (isRecordingMix) {
-        console.log(
-          `Unsubscribing from recording mix track: ${publication.trackSid}`
-        );
-
         track.stop();
-        (participant as any).setSubscribed(publication, false);
+        // (room as any).setTrackSubscriptionPermissions([
+        //   {
+        //     participantIdentity: participant.identity,
+        //     disallowedTrackSids: [publication.trackSid],
+        //   },
+        // ]);
       }
     };
 
