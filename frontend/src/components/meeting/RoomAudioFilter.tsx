@@ -1,6 +1,5 @@
 import {
   RoomEvent,
-  Track,
   RemoteTrack,
   RemoteTrackPublication,
   RemoteParticipant,
@@ -19,9 +18,7 @@ export function RoomAudioFilter() {
       publication: RemoteTrackPublication,
       participant: RemoteParticipant
     ) => {
-      const isRecordingMix =
-        publication.source === Track.Source.Microphone &&
-        publication.trackName === 'recording_audio_mix';
+      const isRecordingMix = publication.trackName === 'recording_audio_mix';
 
       if (isRecordingMix) {
         console.log(
