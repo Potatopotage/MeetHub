@@ -277,7 +277,8 @@ const StageLayout = ({
 
     const drawFrame = () => {
       const canvasWidth = canvas.width;
-
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       filteredLayout.forEach((item) => {
         let trackRef;
         if (item.i === 'share') trackRef = screenRef;
@@ -355,17 +356,21 @@ const StageLayout = ({
             }
 
             try {
+              ctx.save();
+              ctx.translate(gridX + gridW, gridY); // 가로 위치를 우측 끝으로 옮긴 후
+              ctx.scale(-1, 1); // 좌우 반전 (수평 스케일 -1)
               ctx.drawImage(
                 videoElement,
                 sourceX,
                 sourceY,
                 sourceWidth,
                 sourceHeight,
-                gridX,
-                gridY,
+                0, // 반전 상태에서는 x=0부터 그려야 함
+                0, // 원래 y 위치 상대적으로 유지
                 gridW,
                 gridH
               );
+              ctx.restore();
             } catch (e) {
               console.warn('Canvas draw error:', e);
             }
