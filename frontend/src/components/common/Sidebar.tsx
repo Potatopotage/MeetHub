@@ -187,7 +187,7 @@ function Sidebar({
                   className={`${isOpen || overlayMode ? 'flex' : 'hidden'} w-full items-center justify-start gap-2 rounded p-2 pl-2 text-left text-sm transition-all duration-200 hover:w-full hover:bg-primary-color/40 ${overlayMode ? '' : 'min-[769px]:flex'}`}
                 >
                   <Folder className='h-4 w-4' />
-                  <span>내 회의록</span>
+                  <span>나의 회의록</span>
                 </button>
 
                 <button

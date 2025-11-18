@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MoreVertical } from 'lucide-react';
+import { MoreVertical, SquareArrowOutUpRight, Trash2 } from 'lucide-react';
 
 interface ReportHeaderProps {
   title: string;
@@ -38,24 +38,28 @@ const ReportHeader = ({
 
       {/* 우측: 데스크탑 버튼 + 모바일 메뉴 */}
       <div className='relative flex items-center'>
-        {/* 데스크탑(>= md): 기존 버튼 노출 */}
+        {/* 데스크탑(>= md): 아이콘 버튼 노출 */}
         <div className='hidden md:flex md:flex-col md:items-end md:gap-1'>
           {showShareAndDelete && !isReadOnly ? (
             <div className='flex flex-nowrap items-center gap-2'>
               <button
                 onClick={onShareClick}
                 disabled={isSharing || isDeleting}
-                className='whitespace-nowrap rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50'
+                className='rounded p-2 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50'
+                aria-label='공유'
+                title='공유'
               >
-                {isSharing ? '공유 중...' : '공유'}
+                <SquareArrowOutUpRight className='h-5 w-5' />
               </button>
 
               <button
                 onClick={onDeleteClick}
                 disabled={isDeleting || isSharing}
-                className='whitespace-nowrap rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-700 shadow-sm hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50'
+                className='rounded p-2 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50'
+                aria-label='삭제'
+                title='삭제'
               >
-                {isDeleting ? '삭제 중...' : '삭제'}
+                <Trash2 className='h-5 w-5' />
               </button>
             </div>
           ) : null}

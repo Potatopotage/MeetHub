@@ -238,45 +238,47 @@ function ReportAnalysis({
       </div>
 
       {/* --- 요약 섹션 --- */}
-      <div className='flex items-center justify-between'>
-        <h2 className='text-xl font-semibold sm:text-2xl'>요약</h2>
-        {/* 에디터에서는 별도 버튼 없이 클릭-인라인 편집 */}
-      </div>
+      <div className='space-y-2'>
+        <div className='mb-1 flex items-center justify-between'>
+          <h2 className='text-xl font-semibold sm:text-2xl'>요약</h2>
+          {/* 에디터에서는 별도 버튼 없이 클릭-인라인 편집 */}
+        </div>
 
-      {!isReadOnly && isSummaryEditing ? (
-        <textarea
-          ref={summaryTextareaRef}
-          value={summary}
-          onChange={(e) => setSummary(e.target.value)}
-          onInput={(e) => {
-            const el = e.currentTarget;
-            el.style.height = 'auto';
-            el.style.height = el.scrollHeight + 'px';
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              setIsSummaryEditing(false);
-              setSummary(previousSummaryRef.current);
-            }
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              e.currentTarget.blur();
-            }
-          }}
-          onBlur={() => {
-            void commitSummary();
-          }}
-          className='text-md w-full resize-none overflow-hidden rounded border border-gray-300 p-2 leading-relaxed text-gray-700 focus:border-blue-300 focus:outline-none focus:ring-1 focus:ring-blue-300'
-        />
-      ) : (
-        <p
-          className='text-md whitespace-pre-wrap leading-relaxed text-gray-700'
-          onClick={handleSummaryStartEdit}
-        >
-          {summary}
-        </p>
-      )}
+        {!isReadOnly && isSummaryEditing ? (
+          <textarea
+            ref={summaryTextareaRef}
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            onInput={(e) => {
+              const el = e.currentTarget;
+              el.style.height = 'auto';
+              el.style.height = el.scrollHeight + 'px';
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                setIsSummaryEditing(false);
+                setSummary(previousSummaryRef.current);
+              }
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                e.currentTarget.blur();
+              }
+            }}
+            onBlur={() => {
+              void commitSummary();
+            }}
+            className='text-md w-full resize-none overflow-hidden rounded border border-gray-300 p-2 leading-relaxed text-gray-700 focus:border-blue-300 focus:outline-none focus:ring-1 focus:ring-blue-300'
+          />
+        ) : (
+          <p
+            className='text-md whitespace-pre-wrap leading-relaxed text-gray-700'
+            onClick={handleSummaryStartEdit}
+          >
+            {summary}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

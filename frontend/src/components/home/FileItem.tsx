@@ -16,10 +16,16 @@ const DEPTH_CLASSES = [
 
 // 파일 타입 정의
 interface FileItemProps {
-  file: { id: number; name: string | null; createdAt: string };
+  file: {
+    id: number;
+    name: string | null;
+    createdAt: string;
+    duration?: number;
+  };
   handleFileClick: (fileId: number) => void;
   openFileEditModal: (fileId: number, name: string) => void;
   openFileMoveModal: (fileId: number) => void;
+  openFileDeleteModal?: (fileId: number) => void;
   showWarning: (message: string) => void;
   depth: number;
   rightExtra?: ReactNode;
@@ -33,7 +39,7 @@ const FileItem = ({
   handleFileClick,
   openFileEditModal,
   openFileMoveModal,
-  showWarning,
+  openFileDeleteModal,
   depth,
   rightExtra,
   showMenu = true,
@@ -80,10 +86,18 @@ const FileItem = ({
 
   if (!file || !file.id) return null;
 
+  // duration이 0이면 미완성 회의록
+  const isIncomplete =
+    file.duration === 0 ||
+    file.duration === null ||
+    file.duration === undefined;
+  // duration이 0이 아닐 때만 메뉴 표시
+  const shouldShowMenu = showMenu && !isIncomplete;
+
   return (
     <div className='rounded-lg pt-1'>
       <li
-        className='flex h-12 items-center hover:bg-gray-50'
+        className={`flex h-12 items-center hover:bg-gray-50 ${isIncomplete ? 'opacity-50' : ''}`}
         style={{ paddingLeft: clampedDepth * 24 + 12 }}
       >
         <div
@@ -109,14 +123,16 @@ const FileItem = ({
             {file.name || '이름 없음'}
           </span>
 
-          <div className='hidden w-40 items-center justify-start pr-4 text-sm text-gray-500 sm:flex'>
-            {file.createdAt && <FormattedDate dateString={file.createdAt} />}
-          </div>
+          {!isIncomplete && (
+            <div className='hidden w-40 items-center justify-start pr-4 text-sm text-gray-500 sm:flex'>
+              {file.createdAt && <FormattedDate dateString={file.createdAt} />}
+            </div>
+          )}
 
           {/* 옵션 메뉴 */}
           <div className='relative' ref={menuRef}>
             {rightExtra}
-            {showMenu && (
+            {shouldShowMenu && (
               <button
                 onClick={toggleMenu}
                 className='rounded p-1 text-gray-500 hover:bg-gray-100'
@@ -127,7 +143,7 @@ const FileItem = ({
               </button>
             )}
 
-            {showMenu && isMenuOpen && (
+            {shouldShowMenu && isMenuOpen && (
               <div className='absolute right-0 z-10 mt-2 w-40 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none'>
                 <div className='py-1' role='menu' aria-orientation='vertical'>
                   <button
@@ -162,9 +178,9 @@ const FileItem = ({
                         onClick={(e) => {
                           e.stopPropagation();
                           closeMenu();
-                          showWarning(
-                            '파일 삭제 기능은 구현되어 있지 않습니다.'
-                          );
+                          if (file.id && openFileDeleteModal) {
+                            openFileDeleteModal(file.id);
+                          }
                         }}
                         className='block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50'
                         role='menuitem'
