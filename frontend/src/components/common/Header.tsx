@@ -10,7 +10,7 @@ function Header({ title = 'MeetHub', onMenuClick }: HeaderProps) {
     <header className='hidden bg-gray-800 text-white max-[768px]:block max-[768px]:bg-dark-background'>
       <div className='flex items-center justify-between px-4 py-4 max-[768px]:bg-dark-background'>
         <Link to='/home' className='transition-opacity hover:opacity-80'>
-          <h1 className='text-lg font-medium'>{title}</h1>
+          <h1 className='text-md font-extrabold'>{title}</h1>
         </Link>
         {onMenuClick && (
           <button

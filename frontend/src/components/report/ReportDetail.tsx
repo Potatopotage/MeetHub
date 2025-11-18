@@ -153,12 +153,12 @@ const ReportDetail = () => {
   // 스크립트 클릭 핸들러
   const handleScriptClick = (startTimeSec: number) => {
     setJumpTime(startTimeSec);
-    if (videoContainerRef.current) {
-      videoContainerRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-    }
+    // if (videoContainerRef.current) {
+    //   videoContainerRef.current.scrollIntoView({
+    //     behavior: 'smooth',
+    //     block: 'start',
+    //   });
+    // }
   };
 
   // 비디오 재생 시간 업데이트 → 스크립트 자동 동기화

@@ -429,15 +429,6 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
                       transform: 'translateY(-100%)',
                     }}
                   >
-                    {/* 도움말 버튼 - 튜토리얼 재시작 */}
-                    <button
-                      onClick={handleRestartTutorial}
-                      className='flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-white transition-colors hover:bg-gray-700'
-                    >
-                      <Info className='h-4 w-4 flex-shrink-0' />
-                      <span>도움말</span>
-                    </button>
-
                     {/* 회의 ID 복사 */}
                     <button
                       onClick={() => {
@@ -556,6 +547,15 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
                     >
                       <MessageSquareText className='h-4 w-4 flex-shrink-0' />
                       <span>채팅</span>
+                    </button>
+
+                    {/* 도움말 버튼 - 튜토리얼 재시작 */}
+                    <button
+                      onClick={handleRestartTutorial}
+                      className='flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-white transition-colors hover:bg-gray-700'
+                    >
+                      <Info className='h-4 w-4 flex-shrink-0' />
+                      <span>도움말</span>
                     </button>
                   </div>,
                   document.body
