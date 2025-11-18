@@ -54,7 +54,8 @@ function SummaryStreamBridge({ enabled }: { enabled: boolean }) {
   return null;
 }
 
-function RoomDisconnectHandler() {
+// 방 삭제 시 참가자에게 알림 및 리다이렉트 처리
+function RoomDisconnectHandler({ isHost }: { isHost: boolean }) {
   const room = useRoomContext();
   const navigate = useNavigate();
   const clear = useMeetingStore((s) => s.clear);
@@ -84,6 +85,7 @@ function RoomDisconnectHandler() {
 
       // 실제 회의 종료인 경우에만 처리
       showError('회의가 종료되었습니다.');
+
       clear();
       navigate('/home');
     };
@@ -94,7 +96,7 @@ function RoomDisconnectHandler() {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       room.off(RoomEvent.Disconnected, handleDisconnect);
     };
-  }, [room, navigate, clear, showError]);
+  }, [room, navigate, clear, showError, isHost]);
 
   return null;
 }
@@ -175,7 +177,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
       )}
       <ChatBridgeProvider>
         <SummaryStreamBridge enabled={true} />
-        <RoomDisconnectHandler />
+        <RoomDisconnectHandler isHost={isHost} />
         <div className='relative flex h-screen flex-col bg-gray-800'>
           <Sidebar />
           <div className='relative flex-shrink-0'>

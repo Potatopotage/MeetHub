@@ -45,3 +45,4 @@ export default function SummaryPanel() {
     </div>
   );
 }
+

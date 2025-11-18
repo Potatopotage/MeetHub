@@ -24,7 +24,7 @@ interface UseSignUpReturn {
   errors: SignUpErrors;
   emailCheckState: boolean;
   handleEmailDuplicateCheck: () => void;
-  isFormValid: () => boolean;
+  isFormValid: (isEmailVerified: boolean) => boolean;
   resetForm: () => void;
   emailCheckDone: boolean;
 }
@@ -180,7 +180,7 @@ export const useSignUp = (): UseSignUpReturn => {
   };
 
   // 폼이 유효한지 확인
-  const isFormValid = (): boolean => {
+  const isFormValid = (isEmailVerified: boolean): boolean => {
     return (
       Boolean(formData.email) &&
       Boolean(formData.password) &&
@@ -189,7 +189,8 @@ export const useSignUp = (): UseSignUpReturn => {
       !errors.email &&
       !errors.password &&
       !errors.confirmPassword &&
-      emailCheckState
+      emailCheckState &&
+      isEmailVerified
     );
   };
 

@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 import ToastContainer from './components/common/ToastContainer';
+import ReportLoadingOverlay from './components/common/ReportLoadingOverlay';
+import { useReportLoadingStore } from './store/useReportLoadingStore';
 
 // 모든 페이지에 코드 스플리팅 적용
 const Home = lazy(() => import('./pages/Home'));
@@ -24,6 +26,8 @@ const LoadingFallback = () => (
 );
 
 function App() {
+  const isLoading = useReportLoadingStore((s) => s.isLoading);
+
   return (
     <>
       <BrowserRouter>
@@ -48,6 +52,9 @@ function App() {
 
       {/* 토스트 */}
       <ToastContainer />
+      
+      {/* 회의록 생성 로딩 오버레이 */}
+      <ReportLoadingOverlay isVisible={isLoading} />
     </>
   );
 }
