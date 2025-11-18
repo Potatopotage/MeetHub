@@ -51,6 +51,7 @@ function Meeting() {
           if (serverUrl && token) {
             // 스토어에 직접 업데이트
             useMeetingStore.setState({
+              roomId: roomId,
               displayName: displayName,
               hostId: responseHostId,
               serverUrl: serverUrl,
@@ -98,6 +99,7 @@ function Meeting() {
       serverUrl={storedServerUrl}
       token={storedToken}
       isHost={isHost}
+      roomId={roomId}
     />
   );
 }

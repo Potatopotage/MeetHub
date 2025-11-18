@@ -31,6 +31,7 @@ export interface MeetingRoomProps {
   serverUrl: string;
   token: string;
   isHost: boolean;
+  roomId: string;
 }
 
 function LiveCaptions({ enabled }: { enabled: boolean }) {
@@ -54,20 +55,31 @@ function SummaryStreamBridge({ enabled }: { enabled: boolean }) {
   return null;
 }
 
-// 방 삭제 시 참가자에게 알림 및 리다이렉트 처리
-function RoomDisconnectHandler({ isHost }: { isHost: boolean }) {
+function RoomDisconnectHandler({
+  isHost,
+  currentRoomId,
+}: {
+  isHost: boolean;
+  currentRoomId: string;
+}) {
   const room = useRoomContext();
   const navigate = useNavigate();
   const clear = useMeetingStore((s) => s.clear);
+  const storedRoomId = useMeetingStore((s) => s.roomId);
+  const hasHydrated = useMeetingStore((s) => s._hasHydrated);
   const { showError } = useToast();
 
   useEffect(() => {
     if (!room) return;
 
-    // 페이지 로드 시 새로고침 플래그 제거 (이전 세션에서 남아있을 수 있음)
+    // ⭐ 수정: storedRoomId가 존재하고 현재 roomId와 다를 때만 클리어
+    if (hasHydrated && storedRoomId && storedRoomId !== currentRoomId) {
+      console.warn('Room ID mismatch, clearing store');
+      clear();
+    }
+
     sessionStorage.removeItem('meeting-refreshing');
 
-    // 새로고침이나 페이지 닫기 전에 플래그 설정
     const handleBeforeUnload = () => {
       sessionStorage.setItem('meeting-refreshing', 'true');
     };
@@ -75,10 +87,8 @@ function RoomDisconnectHandler({ isHost }: { isHost: boolean }) {
     window.addEventListener('beforeunload', handleBeforeUnload);
 
     const handleDisconnect = () => {
-      // 새로고침/페이지 닫기로 인한 disconnect인 경우 clear() 호출하지 않음
       const isRefreshing = sessionStorage.getItem('meeting-refreshing');
       if (isRefreshing === 'true') {
-        // 플래그 제거 (다음 로드 시 정상 동작하도록)
         sessionStorage.removeItem('meeting-refreshing');
         return;
       }
@@ -95,18 +105,45 @@ function RoomDisconnectHandler({ isHost }: { isHost: boolean }) {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       room.off(RoomEvent.Disconnected, handleDisconnect);
     };
-  }, [room, navigate, clear, showError, isHost]);
+  }, [
+    room,
+    navigate,
+    clear,
+    showError,
+    isHost,
+    currentRoomId,
+    storedRoomId,
+    hasHydrated,
+  ]);
 
   return null;
 }
 
-const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
+const MeetingRoom = ({
+  serverUrl,
+  token,
+  isHost,
+  roomId,
+}: MeetingRoomProps) => {
   const { enabled: captionsOn, toggle: toggleCaptions } =
     useCaptionsState(false);
+
+  const storedRoomId = useMeetingStore((s) => s.roomId);
+  const hasHydrated = useMeetingStore((s) => s._hasHydrated);
+  const clear = useMeetingStore((s) => s.clear);
+
+  // ⭐ 수정: storedRoomId가 존재하고 현재 roomId와 다를 때만 클리어
+  useEffect(() => {
+    if (hasHydrated && storedRoomId && storedRoomId !== roomId) {
+      console.warn('Room ID validation failed, clearing store');
+      clear();
+    }
+  }, [roomId, storedRoomId, clear, hasHydrated]);
 
   const [isEditMode, setIsEditMode] = useState(false);
   const resetLayoutRef = useRef<(() => void) | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+
   // Refs
   const recordButtonRef = useRef<HTMLButtonElement>(null!);
   const summaryButtonRef = useRef<HTMLButtonElement>(null!);
@@ -176,7 +213,7 @@ const MeetingRoom = ({ serverUrl, token, isHost }: MeetingRoomProps) => {
       )}
       <ChatBridgeProvider>
         <SummaryStreamBridge enabled={true} />
-        <RoomDisconnectHandler isHost={isHost} />
+        <RoomDisconnectHandler isHost={isHost} currentRoomId={roomId} />
         <div className='relative flex h-screen flex-col bg-gray-800'>
           <Sidebar />
           <div className='relative flex-shrink-0'>
