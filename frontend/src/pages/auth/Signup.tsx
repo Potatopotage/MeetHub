@@ -45,6 +45,50 @@ const SignUp = () => {
     };
   }, []);
 
+  const renderEmailActionButton = () => {
+    // 1. 인증 완료 시: (읽기 전용 상태와 체크마크)
+    if (isVerified) {
+      return (
+        <button
+          type='button'
+          className='h-10 shrink-0 rounded-md bg-green-500 px-3 text-sm text-white disabled:opacity-50'
+          disabled
+        >
+          ✓ 인증 완료
+        </button>
+      );
+    }
+
+    // 2. 중복 확인 성공 시: (인증번호 전송 버튼)
+    if (emailCheckDone && emailCheckState) {
+      return (
+        <button
+          type='button'
+          className='h-10 shrink-0 rounded-md bg-primary-color px-3 text-sm text-white transition-colors hover:bg-primary-color-hover disabled:opacity-50'
+          onClick={async () => {
+            await handleSendVerificationCode(formData.email);
+            setIsCodeSent(true);
+          }}
+          disabled={isSending}
+        >
+          {isSending ? '전송 중...' : '인증번호 전송'}
+        </button>
+      );
+    }
+
+    // 3. 기본 상태: (중복확인 버튼)
+    return (
+      <button
+        type='button'
+        className='h-10 shrink-0 rounded-md bg-primary-color px-3 text-sm text-white transition-colors hover:bg-primary-color-hover disabled:opacity-50'
+        onClick={handleEmailDuplicateCheck}
+        disabled={!formData.email || !!errors.email}
+      >
+        {emailCheckDone && emailCheckState ? '✓' : '중복확인'}
+      </button>
+    );
+  };
+
   return (
     <main className='grid min-h-screen w-full max-w-[100vw] place-items-center overflow-x-hidden overflow-y-hidden bg-base-background px-4'>
       <section
@@ -91,19 +135,10 @@ const SignUp = () => {
                   }}
                   error={errors.email}
                   required
-                  rightElement={
-                    <button
-                      type='button'
-                      className='h-10 shrink-0 rounded-md bg-primary-color px-3 text-sm text-white transition-colors hover:bg-primary-color-hover disabled:opacity-50'
-                      onClick={handleEmailDuplicateCheck}
-                      disabled={!formData.email || !!errors.email}
-                    >
-                      {emailCheckDone && emailCheckState ? '✓' : '중복확인'}
-                    </button>
-                  }
+                  rightElement={renderEmailActionButton()}
                 />
               </div>
-              {emailCheckDone && emailCheckState && (
+              {/* {emailCheckDone && emailCheckState && (
                 <div className='flex items-end'>
                   <button
                     type='button'
@@ -117,7 +152,7 @@ const SignUp = () => {
                     {isSending ? '전송 중...' : '인증번호 전송'}
                   </button>
                 </div>
-              )}
+              )} */}
             </div>
             {emailCheckDone && emailCheckState && (
               <p className='mt-1 text-sm text-green-600'>

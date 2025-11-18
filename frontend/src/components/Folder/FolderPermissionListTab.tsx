@@ -79,9 +79,6 @@ export default function FolderPermissionListTab({
               </div>
             </div>
             <div>
-              <label className='mb-1 block text-sm font-medium text-gray-700'>
-                권한
-              </label>
               <div
                 ref={openUserId === p.userId ? activeMenuRef : null}
                 className='relative inline-block text-left'

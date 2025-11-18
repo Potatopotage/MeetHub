@@ -182,7 +182,7 @@ function ReportAnalysis({
         {keywordList.map((k) => (
           <span
             key={k}
-            className='inline-flex items-center rounded-full bg-blue-100 py-1 pl-3 pr-2 text-sm text-blue-800'
+            className={`inline-flex items-center rounded-full bg-blue-100 py-1 pl-3 text-sm text-blue-800 ${isReadOnly ? 'pr-3' : 'pr-1'}`}
           >
             {k}
             {!isReadOnly && (
@@ -206,7 +206,7 @@ function ReportAnalysis({
               onChange={(e) => setDraftKeyword(e.target.value)}
               onKeyDown={handleDraftKeyDown}
               onPaste={handleDraftPaste}
-              className='w-24 rounded border border-gray-300 px-2 py-1.5 text-sm focus:border-blue-300 focus:outline-none focus:ring-1 focus:ring-blue-300'
+              className='w-24 rounded border border-gray-300 px-2 py-1 text-sm focus:border-blue-300 focus:outline-none focus:ring-1 focus:ring-blue-300'
               placeholder='키워드 입력'
             />
             <button

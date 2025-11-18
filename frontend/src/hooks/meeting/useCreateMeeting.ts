@@ -16,7 +16,7 @@ interface useCreateMeetingReturn {
 }
 
 export const useCreateMeeting = (): useCreateMeetingReturn => {
-  const { showSuccess, showError } = useToast();
+  const { showError } = useToast();
 
   const [formData, setFormData] = useState<CreateMeetingFormData>({
     displayName: '',
@@ -40,7 +40,7 @@ export const useCreateMeeting = (): useCreateMeetingReturn => {
         const response = await createMeeting(createMeetingData);
 
         if (response.success) {
-          showSuccess('회의가 생성되었습니다.');
+          // showSuccess('회의가 생성되었습니다.');
           return response.content;
         }
         return null;

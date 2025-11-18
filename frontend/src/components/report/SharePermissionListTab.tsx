@@ -61,132 +61,130 @@ const SharePermissionListTab = ({
             const openKey = p.id != null ? `d-${p.id}` : `i-${p.userId}`;
             const isOpen = openPermissionId === openKey;
             return (
-            <li
-              key={p.id ?? p.userId}
-              className='flex items-center justify-between px-4 py-3'
-            >
-              <div className='flex items-center gap-3'>
-                <div>
-                  <div className='text-sm font-medium text-gray-800'>
-                    {p.userName ?? p.name ?? '사용자'}
+              <li
+                key={p.id ?? p.userId}
+                className='flex items-center justify-between px-4 py-3'
+              >
+                <div className='flex items-center gap-3'>
+                  <div>
+                    <div className='text-sm font-medium text-gray-800'>
+                      {p.userName ?? p.name ?? '사용자'}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div>
-                <label className='mb-1 block text-sm font-medium text-gray-700'>
-                  권한
-                </label>
-                {/* 항목별 권한 드롭다운: 버튼 클릭 시 해당 항목만 열림 */}
-                <div
-                  ref={isOpen ? activeMenuRef : null}
-                  className='relative inline-block text-left'
-                >
-                  <button
-                    type='button'
-                    onClick={() => {
-                      if (disabled) return;
-                      setOpenPermissionId((current) =>
-                        current === openKey ? null : openKey
-                      );
-                    }}
-                    className='inline-flex w-44 items-center justify-between rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60'
-                    disabled={disabled}
+                <div>
+                  {/* 항목별 권한 드롭다운: 버튼 클릭 시 해당 항목만 열림 */}
+                  <div
+                    ref={isOpen ? activeMenuRef : null}
+                    className='relative inline-block text-left'
                   >
-                    {p.permission}
-                    <svg
-                      xmlns='http://www.w3.org/2000/svg'
-                      viewBox='0 0 20 20'
-                      fill='currentColor'
-                      className='ml-2 h-4 w-4'
-                      aria-hidden='true'
+                    <button
+                      type='button'
+                      onClick={() => {
+                        if (disabled) return;
+                        setOpenPermissionId((current) =>
+                          current === openKey ? null : openKey
+                        );
+                      }}
+                      className='inline-flex w-44 items-center justify-between rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60'
+                      disabled={disabled}
                     >
-                      <path
-                        fillRule='evenodd'
-                        d='M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.25 8.29a.75.75 0 01-.02-1.08z'
-                        clipRule='evenodd'
-                      />
-                    </svg>
-                  </button>
-                  {isOpen && (
-                    <div className='absolute right-0 z-20 mt-2 w-52 origin-top-right rounded-md border border-gray-200 bg-white shadow-lg focus:outline-none'>
-                      <div className='py-1'>
-                        <button
-                          type='button'
-                          className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm ${
-                            p.permission === 'EDITOR'
-                              ? 'bg-blue-50 text-blue-700'
-                              : 'text-gray-700 hover:bg-gray-50'
-                          }`}
-                          onClick={() => {
-                            if (disabled || p.id == null) return;
-                            // 현재와 다른 권한 선택시에만 API 호출
-                            if (p.permission !== 'EDITOR') {
+                      {p.permission}
+                      <svg
+                        xmlns='http://www.w3.org/2000/svg'
+                        viewBox='0 0 20 20'
+                        fill='currentColor'
+                        className='ml-2 h-4 w-4'
+                        aria-hidden='true'
+                      >
+                        <path
+                          fillRule='evenodd'
+                          d='M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.25 8.29a.75.75 0 01-.02-1.08z'
+                          clipRule='evenodd'
+                        />
+                      </svg>
+                    </button>
+                    {isOpen && (
+                      <div className='absolute right-0 z-20 mt-2 w-52 origin-top-right rounded-md border border-gray-200 bg-white shadow-lg focus:outline-none'>
+                        <div className='py-1'>
+                          <button
+                            type='button'
+                            className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm ${
+                              p.permission === 'EDITOR'
+                                ? 'bg-blue-50 text-blue-700'
+                                : 'text-gray-700 hover:bg-gray-50'
+                            }`}
+                            onClick={() => {
+                              if (disabled || p.id == null) return;
+                              // 현재와 다른 권한 선택시에만 API 호출
+                              if (p.permission !== 'EDITOR') {
+                                Promise.resolve(
+                                  onChangePermission(p.id as number, 'EDITOR')
+                                ).finally(() => setOpenPermissionId(null));
+                              }
+                            }}
+                          >
+                            EDITOR
+                            {p.permission === 'EDITOR' && (
+                              <Check
+                                className='ml-3 h-4 w-4 text-blue-600'
+                                aria-hidden='true'
+                              />
+                            )}
+                          </button>{' '}
+                          <button
+                            type='button'
+                            className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm ${
+                              p.permission === 'VIEWER'
+                                ? 'bg-blue-50 text-blue-700'
+                                : 'text-gray-700 hover:bg-gray-50'
+                            }`}
+                            onClick={() => {
+                              if (disabled || p.id == null) return;
+                              // 현재와 다른 권한 선택시에만 API 호출
+                              if (p.permission !== 'VIEWER') {
+                                Promise.resolve(
+                                  onChangePermission(p.id as number, 'VIEWER')
+                                ).finally(() => setOpenPermissionId(null));
+                              }
+                            }}
+                          >
+                            VIEWER
+                            {p.permission === 'VIEWER' && (
+                              <Check
+                                className='ml-3 h-4 w-4 text-blue-600'
+                                aria-hidden='true'
+                              />
+                            )}
+                          </button>
+                          {/* 구분선 */}
+                          <div className='my-1 border-t border-gray-100' />
+                          <button
+                            type='button'
+                            className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm ${
+                              disabled
+                                ? 'cursor-not-allowed text-gray-400'
+                                : 'text-red-600 hover:bg-red-50'
+                            }`}
+                            onClick={() => {
+                              if (disabled || p.id == null) return;
+                              // 삭제 후 드롭다운 닫기
                               Promise.resolve(
-                                onChangePermission(p.id as number, 'EDITOR')
+                                onDeletePermission(p.id as number)
                               ).finally(() => setOpenPermissionId(null));
-                            }
-                          }}
-                        >
-                          EDITOR
-                          {p.permission === 'EDITOR' && (
-                            <Check
-                              className='ml-3 h-4 w-4 text-blue-600'
-                              aria-hidden='true'
-                            />
-                          )}
-                        </button>{' '}
-                        <button
-                          type='button'
-                          className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm ${
-                            p.permission === 'VIEWER'
-                              ? 'bg-blue-50 text-blue-700'
-                              : 'text-gray-700 hover:bg-gray-50'
-                          }`}
-                          onClick={() => {
-                            if (disabled || p.id == null) return;
-                            // 현재와 다른 권한 선택시에만 API 호출
-                            if (p.permission !== 'VIEWER') {
-                              Promise.resolve(
-                                onChangePermission(p.id as number, 'VIEWER')
-                              ).finally(() => setOpenPermissionId(null));
-                            }
-                          }}
-                        >
-                          VIEWER
-                          {p.permission === 'VIEWER' && (
-                            <Check
-                              className='ml-3 h-4 w-4 text-blue-600'
-                              aria-hidden='true'
-                            />
-                          )}
-                        </button>
-                        {/* 구분선 */}
-                        <div className='my-1 border-t border-gray-100' />
-                        <button
-                          type='button'
-                          className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm ${
-                            disabled
-                              ? 'cursor-not-allowed text-gray-400'
-                              : 'text-red-600 hover:bg-red-50'
-                          }`}
-                          onClick={() => {
-                            if (disabled || p.id == null) return;
-                            // 삭제 후 드롭다운 닫기
-                            Promise.resolve(onDeletePermission(p.id as number)).finally(
-                              () => setOpenPermissionId(null)
-                            );
-                          }}
-                          disabled={disabled}
-                        >
-                          삭제
-                        </button>
+                            }}
+                            disabled={disabled}
+                          >
+                            삭제
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
-              </div>
-            </li>
-          )})}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
