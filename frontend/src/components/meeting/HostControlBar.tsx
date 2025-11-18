@@ -20,6 +20,7 @@ import {
   Share2,
   BotMessageSquare,
   Info,
+  Presentation,
 } from 'lucide-react';
 import { useRecording } from '../../hooks/meeting/useRecording';
 import { useLeaveMeeting } from '../../hooks/meeting/useLeaveMeeting';
@@ -352,23 +353,23 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
                 ref={previewButtonRef}
                 onClick={onTogglePreview}
                 className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 md:h-10 md:w-auto md:justify-start md:space-x-2 md:px-4 ${
-                  isRecording
+                  showPreview
                     ? 'border-blue-400 bg-blue-600/20 hover:shadow-[0_0_10px_rgba(59,130,246,0.35)]'
                     : 'bg-base-color2-light border-gray-600 hover:shadow-[0_0_8px_rgba(255,255,255,0.2),0_0_15px_rgba(255,255,255,0.15)]'
                 }`}
                 title={showPreview ? '송출 중지' : '송출 시작'}
               >
-                <svg
-                  className='h-5 w-5'
-                  fill='currentColor'
-                  viewBox='0 0 20 20'
-                >
-                  {showPreview ? (
+                {showPreview ? (
+                  <svg
+                    className='h-4 w-4 text-white md:h-5 md:w-5'
+                    fill='currentColor'
+                    viewBox='0 0 20 20'
+                  >
                     <path d='M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z' />
-                  ) : (
-                    <circle cx='10' cy='10' r='8' />
-                  )}
-                </svg>
+                  </svg>
+                ) : (
+                  <Presentation className='h-4 w-4 text-white md:h-5 md:w-5' />
+                )}
                 <span className='hidden text-sm font-medium text-white md:inline'>
                   {'미리보기'}
                 </span>

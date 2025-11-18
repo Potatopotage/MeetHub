@@ -277,10 +277,6 @@ const StageLayout = ({
 
     const drawFrame = () => {
       const canvasWidth = canvas.width;
-      const canvasHeight = canvas.height;
-
-      ctx.fillStyle = '#1f2937';
-      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
       filteredLayout.forEach((item) => {
         let trackRef;

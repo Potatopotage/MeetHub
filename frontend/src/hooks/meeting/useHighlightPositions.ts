@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 
+// 튜토리얼에서 하이라이트할 각 버튼 요소의 ref 참조 인터페이스
 export interface HighlightRefs {
   record: RefObject<HTMLButtonElement>;
   summary: RefObject<HTMLButtonElement>;
@@ -9,7 +10,7 @@ export interface HighlightRefs {
   participant: RefObject<HTMLButtonElement>;
   chatting: RefObject<HTMLButtonElement>;
 }
-
+// 각 버튼 요소의 현재 위치와 크기 정보 인터페이스
 export interface HighlightPositions {
   record: DOMRect | null;
   summary: DOMRect | null;
@@ -19,7 +20,7 @@ export interface HighlightPositions {
   participant: DOMRect | null;
   chatting: DOMRect | null;
 }
-
+// useHighlightPositions: 각 버튼 요소의 실시간 위치 정보를 추적하는 커스텀 훅
 export const useHighlightPositions = (refs: HighlightRefs) => {
   const [positions, setPositions] = useState<HighlightPositions>({
     record: null,
