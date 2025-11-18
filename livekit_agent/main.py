@@ -11,8 +11,6 @@ from config import AgentConfig
 # 로깅 설정
 logger = logging.getLogger(__name__)
 
-
-
 async def entrypoint(ctx: JobContext):
     """Agent 진입점"""
     logger.info(f"🎯 Job received for room: {ctx.room.name}")
