@@ -53,16 +53,16 @@ function ReportScriptItem({
     }
   }, [isActive, disableAutoScroll]);
 
-  useEffect(() => {
-    if (isEditing && textareaRef.current) {
-      const el = textareaRef.current;
-      el.focus();
-      el.selectionStart = el.value.length;
-      el.selectionEnd = el.value.length;
-      el.style.height = '0px';
-      el.style.height = el.scrollHeight + 'px';
-    }
-  }, [isEditing, draftContent]);
+useEffect(() => {
+  if (isEditing && textareaRef.current) {
+    const el = textareaRef.current;
+    el.focus();
+    el.selectionStart = el.value.length;
+    el.selectionEnd = el.value.length;
+    el.style.height = '0px';
+    el.style.height = el.scrollHeight + 'px';
+  }
+}, [isEditing]);
 
   useEffect(() => {
     setCurrentContent(script.content);
