@@ -1,10 +1,12 @@
 interface LeaveMeetingModalProps {
+  isHost: boolean;
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }
 
 function LeaveMeetingModal({
+  isHost,
   isOpen,
   onClose,
   onConfirm,
@@ -19,16 +21,19 @@ function LeaveMeetingModal({
             MeetHub
           </h1>
         </header>
-        <div className='space-y-6'>
-          <div className='rounded-2xl p-6 text-center text-text-main'>
-            <p className='text-base font-semibold'>
-              정말 회의를 나가시겠습니까?
-            </p>
-            <p className='mt-2 text-sm'>
-              회의를 나가면 다시 입장하기 전까지 참여할 수 없습니다.
-            </p>
+        <div className='space-y-2'>
+          <div className='p-2 text-center text-text-main'>
+            <h1 className='text-lg font-semibold'>회의를 나가시겠습니까?</h1>
+
+            {/* 호스트에게 제공하는 안내 문구 */}
+            {isHost && (
+              <p className='mt-2 text-sm'>
+                회의를 종료하면 모든 참여자들이 퇴장되며 회의록 생성이
+                시작됩니다.
+              </p>
+            )}
           </div>
-          <div className='flex space-x-3'>
+          <div className='flex space-x-3 pt-6'>
             <button
               onClick={onClose}
               className='text-primary-colortransition-colors flex-1 rounded-md bg-base-surface px-6 py-3 font-medium duration-200 hover:bg-base-background focus:outline-none focus:ring-2 focus:ring-primary-color/40'
@@ -39,7 +44,7 @@ function LeaveMeetingModal({
               onClick={onConfirm}
               className='hover:bg-system-danger-hover flex-1 rounded-md bg-system-danger px-6 py-3 font-medium text-white transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-system-danger/40'
             >
-              네        
+              종료
             </button>
           </div>
         </div>

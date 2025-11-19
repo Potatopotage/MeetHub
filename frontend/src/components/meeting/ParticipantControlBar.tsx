@@ -411,6 +411,7 @@ const ParticipantControlBar = forwardRef<
 
         {/* 회의 나가기 확인 모달 */}
         <LeaveMeetingModal
+          isHost={false}
           isOpen={showLeaveModal}
           onClose={handleLeaveCancel}
           onConfirm={handleLeaveConfirm}

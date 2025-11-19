@@ -26,7 +26,12 @@ const ParticipantsPanel = () => {
   );
 
   // 발표자: HostId와 일치하는 참가자
-  const host = visible.find((p) => p.identity?.[0] === String(hostId));
+  const host = visible.find(
+    (p) =>
+      p.identity &&
+      String(hostId) &&
+      p.identity.startsWith(String(hostId) + '-')
+  );
 
   return (
     <div className='flex-1 space-y-4 overflow-y-auto'>
@@ -64,7 +69,10 @@ const ParticipantsPanel = () => {
         <ul className='space-y-2'>
           {/* 발표자와 agent를 제외한 제외한 참가자 */}
           {visible
-            .filter((p) => p.identity[0] !== String(hostId))
+            .filter((p) => {
+              const hostPrefix = String(hostId) + '-';
+              return p.identity && !p.identity.startsWith(hostPrefix);
+            })
             .map((p) => (
               <li
                 key={p.sid}
