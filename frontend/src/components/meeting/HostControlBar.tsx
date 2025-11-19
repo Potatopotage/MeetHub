@@ -576,6 +576,7 @@ const HostControlBar = forwardRef<HTMLDivElement, HostControlBarProps>(
 
         {/* 회의 나가기 확인 모달 */}
         <LeaveMeetingModal
+          isHost={true}
           isOpen={showLeaveModal}
           onClose={handleLeaveCancel}
           onConfirm={handleLeaveConfirm}
