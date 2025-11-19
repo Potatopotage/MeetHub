@@ -61,7 +61,7 @@ class MeetingAgent:
         )
         
         # HTTP 클라이언트
-        self.http_client = httpx.AsyncClient(timeout=30.0)
+        self.http_client = httpx.AsyncClient(timeout=600.0)
         
         # 녹화 상태
         self.is_recording = False
@@ -344,12 +344,43 @@ class MeetingAgent:
             if participant.identity in self.active_stt_streams:
                 logger.warning(f"STT stream already exists for {participant.identity}")
                 return
-            
+
             task = asyncio.create_task(
-                self.process_audio_track(track, participant)
+                self._stt_stream_with_retry(track, participant)
             )
             self.start_stt_streams[participant.identity] = time.time() - self.agent_start_time
             self.active_stt_streams[participant.identity] = task
+
+    async def _stt_stream_with_retry(self, track, participant, max_retries: int = 5):
+        """STT 스트림 래퍼 - 연결 끊기면 재시작"""
+        retry_count = 0
+
+        while retry_count < max_retries:
+            try:
+                await self.process_audio_track(track, participant)
+
+                # 참가자가 아직 방에 있는데 STT가 끝났으면 재시작
+                if participant.identity in [p.identity for p in self.room.remote_participants.values()]:
+                    retry_count += 1
+                    logger.warning(f"⚠️ STT stream ended unexpectedly for {participant.identity} (retry {retry_count}/{max_retries})")
+                    if retry_count < max_retries:
+                        await asyncio.sleep(1.0)
+                        logger.info(f"🔄 Restarting STT stream for {participant.identity}")
+                        continue
+                # 참가자가 나갔으면 정상 종료
+                break
+
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                retry_count += 1
+                logger.warning(f"⚠️ STT stream error for {participant.identity} (retry {retry_count}/{max_retries}): {e}")
+
+                if retry_count < max_retries:
+                    await asyncio.sleep(1.0)
+                    logger.info(f"🔄 Restarting STT stream for {participant.identity}")
+                else:
+                    logger.error(f"❌ STT stream exhausted retries for {participant.identity}")
 
     async def _cleanup_stt_stream(self, identity: str):
         """STT 스트림 정리 (lock 보호)"""
@@ -633,12 +664,15 @@ class MeetingAgent:
                                 end_time=recording_end,
                                 is_final=True
                             )
-                            
+
+            # STT 스트림이 정상 종료된 경우 (루프 탈출)
+            logger.warning(f"⚠️ STT stream ended naturally for {participant.identity} - stream may have closed")
+
         except asyncio.CancelledError:
             logger.info(f"🛑 STT cancelled for {participant.identity}")
             raise
         except Exception as e:
-            logger.error(f"❌ STT error for {participant.identity}: {e}")
+            logger.error(f"❌ STT error for {participant.identity}: {e}", exc_info=True)
         finally:
 
             if push_task and not push_task.done():
@@ -663,6 +697,8 @@ class MeetingAgent:
             # 3. 딕셔너리 정리
             async with self._stt_lock:
                 self.stt_stream_objects.pop(participant.identity, None)
+
+            logger.info(f"🔇 STT processing ended for {participant.identity}")
     
     async def update_speech_buffer(
         self,
@@ -1362,6 +1398,7 @@ class MeetingAgent:
             }
             
             logger.info(f"📤 Sending data to Spring...")
+
             logger.info(f"   - Total Duration: {total_duration}s")
             logger.info(f"   - Total Transcripts: {len(all_transcripts)}")
             
