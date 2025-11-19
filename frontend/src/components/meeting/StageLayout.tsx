@@ -296,10 +296,51 @@ const StageLayout = ({
         else if (item.i === 'cam1') trackRef = cam1;
         else if (item.i === 'cam2') trackRef = cam2;
 
-        if (!trackRef?.publication?.track) return null;
+        if (!trackRef?.publication?.track) {
+          // [추가] 트랙이 없으면 해당 ID의 비디오 엘리먼트 정리 시도
+          if (videoElementsRef.current.has(item.i)) {
+            const video = videoElementsRef.current.get(item.i)!;
+            video.pause();
+            video.srcObject = null;
+            videoElementsRef.current.delete(item.i);
+          }
+          return null;
+        }
 
         const track = trackRef.publication.track;
         let videoElement = videoElementsRef.current.get(item.i);
+
+        // [수정] 트랙이 바뀌었는지 확인 (재활성화 시 새로운 트랙 객체일 수 있음)
+        if (videoElement) {
+          // 현재 videoElement에 연결된 LiveKit 트랙과 trackRef의 트랙이 다른지 확인
+          const currentTrack = (
+            videoElement.srcObject as MediaStream
+          )?.getVideoTracks()[0];
+          if (currentTrack && currentTrack.id !== track.mediaStreamTrack.id) {
+            // 트랙이 변경되었으므로 기존 엘리먼트 정리
+            videoElement.pause();
+            videoElement.srcObject = null;
+            videoElementsRef.current.delete(item.i);
+            videoElement = undefined; // 아래에서 새로 생성하도록 유도
+          }
+        }
+
+        // 비디오 엘리먼트가 없으면 생성 (DOM에 붙이지 않고 메모리상에서만 존재)
+        if (!videoElement) {
+          // [기존 코드] 생성 로직
+          videoElement = track.attach() as HTMLVideoElement;
+          // 자동 재생 정책 우회 설정
+          videoElement.muted = true;
+          videoElement.playsInline = true;
+          videoElement.autoplay = true;
+          // videoElement.play().catch(() => {}); // .play() 호출은 attach() 내부에서 처리될 수도 있으나, 명시적으로 유지
+          videoElement.play().catch((e) => {
+            if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') {
+              console.warn(`Video Play Error for ${item.i}:`, e);
+            }
+          });
+          videoElementsRef.current.set(item.i, videoElement);
+        }
 
         // 비디오 엘리먼트가 없으면 생성 (DOM에 붙이지 않고 메모리상에서만 존재)
         if (!videoElement) {
@@ -473,8 +514,6 @@ const StageLayout = ({
           source.buffer = buffer;
           source.connect(gainNode!);
           source.start();
-
-          console.log('Audio keep-alive tick');
         };
 
         // 즉시 한 번 재생
@@ -482,8 +521,6 @@ const StageLayout = ({
 
         // 20초마다 반복
         intervalId = window.setInterval(playShortTone, 5000);
-
-        console.log('Audio Keep-Alive 활성화');
       } catch (e) {
         console.warn('Audio Keep-Alive setup failed:', e);
       }
