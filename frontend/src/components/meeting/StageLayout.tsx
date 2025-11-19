@@ -51,7 +51,7 @@ const StageLayout = ({
 
   const workerRef = useRef<Worker | null>(null);
   const videoElementsRef = useRef<Map<string, HTMLVideoElement>>(new Map());
-  const animationFrameRef = useRef<number | null>(null);
+  const intervalRef = useRef<number | null>(null);
   const isWorkerInitialized = useRef(false); // 워커 중복 초기화 방지
 
   const [containerWidth, setContainerWidth] = useState(1200);
@@ -342,14 +342,12 @@ const StageLayout = ({
         return null;
       });
 
-      // 모든 비트맵 생성 대기
       const results = await Promise.all(promises);
       const drawItems = results.filter(
         (item): item is NonNullable<typeof item> => item !== null
       );
 
       if (drawItems.length > 0) {
-        // Transferable Objects로 비트맵 소유권 이전 (복사 비용 제거)
         const transferList = drawItems.map((item) => item.bitmap);
         workerRef.current.postMessage(
           { type: 'DRAW', items: drawItems },
@@ -358,15 +356,16 @@ const StageLayout = ({
       } else {
         workerRef.current.postMessage({ type: 'DRAW', items: [] });
       }
-
-      animationFrameRef.current = requestAnimationFrame(loop);
     };
 
-    animationFrameRef.current = requestAnimationFrame(loop);
+    const FRAME_RATE_MS = 1000 / 30;
+    intervalRef.current = window.setInterval(loop, FRAME_RATE_MS);
 
     return () => {
-      if (animationFrameRef.current)
-        cancelAnimationFrame(animationFrameRef.current);
+      if (intervalRef.current !== null) {
+        window.clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
     };
   }, [
     isHost,
@@ -426,6 +425,93 @@ const StageLayout = ({
       }
     };
   }, [isHost, localParticipant]);
+
+  // 5. 오디오 Keep-Alive 활성화 (탭 스로틀링 방지)
+  useEffect(() => {
+    if (!isHost) return;
+
+    let ctx: AudioContext | null = null;
+    let gainNode: GainNode | null = null;
+    let intervalId: number | null = null;
+
+    const initAudioKeepAlive = async () => {
+      try {
+        const AudioContext =
+          window.AudioContext || (window as any).webkitAudioContext;
+        if (!AudioContext) throw new Error('AudioContext not supported');
+
+        ctx = new AudioContext();
+        gainNode = ctx.createGain();
+
+        // 거의 들리지 않지만 0은 아닌 값
+        gainNode.gain.value = 0.001;
+        gainNode.connect(ctx.destination);
+
+        // 사용자 인터랙션 후 resume (자동 재생 정책 우회)
+        if (ctx.state === 'suspended') {
+          await ctx.resume();
+        }
+
+        // 20초마다 짧은 톤 재생 (Chrome의 30초 임계값보다 짧게)
+        const playShortTone = () => {
+          if (!ctx || !gainNode) return;
+
+          // 매우 짧은 버퍼 생성 (0.05초)
+          const buffer = ctx.createBuffer(
+            1,
+            ctx.sampleRate * 0.05,
+            ctx.sampleRate
+          );
+          const data = buffer.getChannelData(0);
+
+          // 20Hz 사인파 (거의 안 들림)
+          for (let i = 0; i < data.length; i++) {
+            data[i] = Math.sin((2 * Math.PI * 20 * i) / ctx.sampleRate);
+          }
+
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(gainNode!);
+          source.start();
+
+          console.log('Audio keep-alive tick');
+        };
+
+        // 즉시 한 번 재생
+        playShortTone();
+
+        // 20초마다 반복
+        intervalId = window.setInterval(playShortTone, 5000);
+
+        console.log('Audio Keep-Alive 활성화');
+      } catch (e) {
+        console.warn('Audio Keep-Alive setup failed:', e);
+      }
+    };
+
+    // 사용자 제스처 후 초기화 (자동 재생 정책 준수)
+    const handleUserGesture = () => {
+      initAudioKeepAlive();
+      document.removeEventListener('click', handleUserGesture);
+      document.removeEventListener('keydown', handleUserGesture);
+    };
+
+    // 즉시 시도하되, 실패하면 사용자 제스처 대기
+    initAudioKeepAlive().catch(() => {
+      console.log('AudioContext 사용자 제스처 대기 중...');
+      document.addEventListener('click', handleUserGesture);
+      document.addEventListener('keydown', handleUserGesture);
+    });
+
+    return () => {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+      }
+      if (ctx) {
+        ctx.close();
+      }
+    };
+  }, [isHost]);
 
   // 미리보기 팝업이 뜰 때, 스트림을 Video 태그에 연결
   useEffect(() => {

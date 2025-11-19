@@ -160,13 +160,13 @@ function Sidebar({
                   <div className='flex w-full items-center justify-between'>
                     <button
                       onClick={handleOpenStartModal}
-                      className='h-9 w-[46%] flex-shrink-0 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
+                      className='h-9 w-[47%] flex-shrink-0 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
                     >
                       회의 시작
                     </button>
                     <button
                       onClick={handleOpenEnterModal}
-                      className='h-9 w-[46%] flex-shrink-0 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
+                      className='h-9 w-[47%] flex-shrink-0 rounded bg-primary-color text-center text-sm font-medium text-white transition-colors hover:bg-primary-color-hover'
                     >
                       회의 입장
                     </button>
