@@ -4,8 +4,9 @@ import useEditScript from '../../hooks/report/useEditScript';
 import { MessageSquareDot, MessageSquarePlus } from 'lucide-react';
 
 const formatSecToTime = (sec: number) => {
-  const minutes = Math.floor(sec / 60);
-  const seconds = Math.floor(sec % 60);
+  const safeSec = Math.max(0, sec);
+  const minutes = Math.floor(safeSec / 60);
+  const seconds = Math.floor(safeSec % 60);
   return `${minutes.toString().padStart(2, '0')}:${seconds
     .toString()
     .padStart(2, '0')}`;
