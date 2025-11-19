@@ -74,6 +74,22 @@ apiClient.interceptors.response.use(
     }
 
     if (status === 401) {
+      const requestUrl = (originalConfig.url as string) || '';
+      const authFlowBypassPaths = [
+        '/auth/signin',
+        '/auth/signup',
+        '/auth/check-email',
+        '/auth/email-verification',
+      ];
+      const isAuthFlowRequest = authFlowBypassPaths.some((path) =>
+        requestUrl.includes(path)
+      );
+
+      // 로그인/회원가입 등 인증 전 요청은 호출부에서 직접 에러를 처리하도록 전달
+      if (isAuthFlowRequest) {
+        return Promise.reject(error);
+      }
+
       // 이미 재시도한 요청은 더 이상 처리하지 않음
       if (originalConfig._retry) {
         return Promise.reject(error);
