@@ -93,11 +93,11 @@ export const useSignIn = (): UseSignInReturn => {
         const redirectUrl = sessionStorage.getItem('redirectAfterLogin');
 
         if (redirectUrl) {
-          console.log('[useSignIn] 저장된 URL로 이동:', redirectUrl);
+          // console.log('[useSignIn] 저장된 URL로 이동:', redirectUrl);
           sessionStorage.removeItem('redirectAfterLogin');
           navigate(redirectUrl);
         } else {
-          console.log('[useSignIn] 기본 홈으로 이동');
+          // console.log('[useSignIn] 기본 홈으로 이동');
           navigate('/home');
         }
       } else {
