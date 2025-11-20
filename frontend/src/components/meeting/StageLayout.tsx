@@ -535,7 +535,7 @@ const StageLayout = ({
 
     // 즉시 시도하되, 실패하면 사용자 제스처 대기
     initAudioKeepAlive().catch(() => {
-      console.log('AudioContext 사용자 제스처 대기 중...');
+      // console.log('AudioContext 사용자 제스처 대기 중...');
       document.addEventListener('click', handleUserGesture);
       document.addEventListener('keydown', handleUserGesture);
     });

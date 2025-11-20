@@ -20,7 +20,7 @@ function useEditReport() {
         const response = await editReportDetail(reportId, updatedSummaryData);
 
         if (response.success) {
-          console.log('Report updated successfully:', response.content);
+          // console.log('Report updated successfully:', response.content);
 
           return response.content;
         } else {

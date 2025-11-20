@@ -120,13 +120,13 @@ export const useMeetingStore = create<MeetingState>()(
 
       // ⭐ onRehydrateStorage 올바른 형식으로 수정
       onRehydrateStorage: () => {
-        console.log('[onRehydrateStorage] 시작');
+        // console.log('[onRehydrateStorage] 시작');
 
         return (state, error) => {
           if (error) {
             console.error('[onRehydrateStorage] 에러:', error);
           } else {
-            console.log('[onRehydrateStorage] 완료:', state);
+            // console.log('[onRehydrateStorage] 완료:', state);
             // rehydration 완료 후 플래그 설정
             if (state) {
               state.setHasHydrated(true);

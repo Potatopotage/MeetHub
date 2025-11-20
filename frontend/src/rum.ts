@@ -25,20 +25,15 @@ datadogRum.init({
   plugins: [reactPlugin({ router: true })],
 });
 
-// 디버깅: RUM 초기화 확인
-console.log('Datadog RUM initialized:', datadogRum.getInitConfiguration());
-
 // 초기 뷰 수동 시작 (React Router v7 호환성)
 if (typeof window !== 'undefined') {
   // DOM이 준비되면 초기 뷰 시작
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       datadogRum.startView(window.location.pathname);
-      console.log('Datadog RUM: Initial view started');
     });
   } else {
     datadogRum.startView(window.location.pathname);
-    console.log('Datadog RUM: Initial view started');
   }
 
   // 라우트 변경 감지 (React Router v7 대비)
@@ -47,7 +42,6 @@ if (typeof window !== 'undefined') {
     if (window.location.pathname !== lastPath) {
       lastPath = window.location.pathname;
       datadogRum.startView(lastPath);
-      console.log('Datadog RUM: View changed to', lastPath);
     }
   };
 
