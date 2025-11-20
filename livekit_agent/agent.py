@@ -1386,6 +1386,12 @@ class MeetingAgent:
             for seg in self.recording_segments:
                 if seg.end_timestamp:
                     total_duration += int(seg.end_timestamp - seg.start_timestamp)
+
+            # 요청 헤더 작성
+            header = {
+                'Content-Type': 'application/json',
+                "User-Agent": "MeetHub-Agent"
+            }
             
             # API 호출
             payload = {
