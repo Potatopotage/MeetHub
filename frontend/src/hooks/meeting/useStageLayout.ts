@@ -8,7 +8,7 @@ interface LayoutRequestMessage {
 }
 
 const DEFAULT_LAYOUT = [
-  { i: 'share', x: 0, y: 0, w: 12, h: 10, maxW: 20, maxH: 10 },
+  { i: 'share-0', x: 0, y: 0, w: 12, h: 10, maxW: 20, maxH: 10 },
   { i: 'cam1', x: 12, y: 0, w: 8, h: 5, maxW: 20, maxH: 10 },
   { i: 'cam2', x: 12, y: 5, w: 8, h: 5, maxW: 20, maxH: 10 },
 ];
@@ -110,10 +110,43 @@ export const useStageLayout = (
         return prevLayout;
       }
 
-      // ✅ 수정: 전체 객체를 복사하여 maxW, maxH 등 모든 속성 유지
+      // 1. 현재 활성화된 화면 공유 항목의 수 계산
+      const currentShareCount = activeItems.filter((item) =>
+        item.startsWith('share-')
+      ).length;
+
+      // 2. 누락된 항목에 대한 초기 레이아웃 생성
       const itemsToAdd = missingItems
         .map((itemId) => {
-          const defaultItem = DEFAULT_LAYOUT.find((dl) => dl.i === itemId);
+          let defaultItem;
+
+          if (itemId.startsWith('cam')) {
+            defaultItem = DEFAULT_LAYOUT.find((dl) => dl.i === itemId);
+          } else if (itemId.startsWith('share-')) {
+            // 'share-0'의 제약조건과 높이를 가져옴 (h=10)
+            const baseItem = DEFAULT_LAYOUT.find((dl) => dl.i === 'share-0');
+            if (baseItem) {
+              const index = parseInt(itemId.split('-')[1], 10);
+
+              // 12칸을 분할하여 초기 배치
+              const w = baseItem.w;
+              const h = baseItem.h; // 높이는 그대로 10
+              const x = baseItem.x + index;
+              const y = baseItem.y;
+
+              // 단일 'share'가 12칸을 다 차지하도록 예외 처리 (Optional)
+              // if (currentShareCount === 1 && index === 0) { w = 12; x = 0; }
+
+              defaultItem = {
+                ...baseItem,
+                x,
+                y,
+                w,
+                h,
+                i: itemId,
+              };
+            }
+          }
           return defaultItem ? { ...defaultItem } : undefined;
         })
         .filter(
@@ -121,7 +154,7 @@ export const useStageLayout = (
         );
 
       const newLayout = [...activeLayout, ...itemsToAdd];
-
+      // 4. 호스트이고 레이아웃이 변경된 경우 브로드캐스트
       if (
         isHost &&
         (itemsToAdd.length > 0 || activeLayout.length !== prevLayout.length)
@@ -135,10 +168,18 @@ export const useStageLayout = (
     });
   }, [activeItems, isHost, broadcastLayout]);
 
-  // ✅ 수정: 제약조건을 유지하면서 레이아웃 업데이트
+  // ✅ 수정: 제약조건을 유지하면서 레이아웃 업데이트 (DEFAULT_LAYOUT의 기본 제약조건 사용)
   const preserveConstraints = useCallback((newLayout: any[]) => {
     return newLayout.map((item) => {
-      const defaultItem = DEFAULT_LAYOUT.find((dl) => dl.i === item.i);
+      let defaultItem;
+
+      if (item.i.startsWith('cam')) {
+        defaultItem = DEFAULT_LAYOUT.find((dl) => dl.i === item.i);
+      } else if (item.i.startsWith('share-')) {
+        // 모든 share-* 항목은 'share-0'의 maxW, maxH 제약조건을 사용
+        defaultItem = DEFAULT_LAYOUT.find((dl) => dl.i === 'share-0');
+      }
+
       if (!defaultItem) return item;
 
       // DEFAULT_LAYOUT의 제약조건을 항상 유지
@@ -305,12 +346,22 @@ export const useStageLayout = (
     [isHost, broadcastLayout]
   );
 
+  // ✅ 수정: 리셋 시에도 activeItems에 따라 동적으로 레이아웃 구성
   const resetLayout = useCallback(() => {
     if (!isHost) return;
 
     const resetLayout = activeItems
       .map((itemId) => {
-        const defaultItem = DEFAULT_LAYOUT.find((dl) => dl.i === itemId);
+        let defaultItem;
+        if (itemId.startsWith('cam')) {
+          defaultItem = DEFAULT_LAYOUT.find((dl) => dl.i === itemId);
+        } else if (itemId.startsWith('share-')) {
+          // 'share-0'의 레이아웃을 사용하되, 고유 ID로 설정
+          defaultItem = DEFAULT_LAYOUT.find((dl) => dl.i === 'share-0');
+          if (defaultItem) {
+            defaultItem = { ...defaultItem, i: itemId };
+          }
+        }
         // ✅ 수정: 전체 객체를 복사하여 모든 제약조건 포함
         return defaultItem ? { ...defaultItem } : undefined;
       })

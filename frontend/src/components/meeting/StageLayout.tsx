@@ -2,6 +2,7 @@ import {
   ParticipantTile,
   useTracks,
   useLocalParticipant,
+  type TrackReference, // TrackReference 타입 추가
 } from '@livekit/components-react';
 import '@livekit/components-styles';
 import { Track, LocalVideoTrack } from 'livekit-client';
@@ -31,6 +32,7 @@ const StageLayout = ({
   showPreview,
   onClosePreview,
 }: StageLayoutProps) => {
+  // ✅ 수정: screenRefs는 모든 화면 공유 트랙을 포함합니다.
   const screenRefs = useTracks([
     { source: Track.Source.ScreenShare, withPlaceholder: false },
   ]);
@@ -62,7 +64,12 @@ const StageLayout = ({
     itemId: string;
   } | null>(null);
 
-  const screenRef = useMemo(() => screenRefs.find(isLiveVideo), [screenRefs]);
+  // ✅ 수정: 활성 화면 공유 트랙 배열
+  const screenReals = useMemo(
+    () => screenRefs.filter(isLiveVideo),
+    [screenRefs]
+  );
+
   const camReal = useMemo(() => {
     if (isHost) {
       return camRefs
@@ -75,13 +82,16 @@ const StageLayout = ({
   const cam1 = camReal[0];
   const cam2 = camReal[1];
 
+  // ✅ 수정: activeItems에 모든 화면 공유 트랙을 동적으로 추가
   const activeItems = useMemo(() => {
-    const items = [];
-    if (screenRef) items.push('share');
+    const items: string[] = [];
+    screenReals.forEach((_, index) => {
+      items.push(`share-${index}`); // share-0, share-1, ...
+    });
     if (cam1) items.push('cam1');
     if (cam2) items.push('cam2');
     return items;
-  }, [screenRef, cam1, cam2]);
+  }, [screenReals, cam1, cam2]);
 
   const {
     filteredLayout,
@@ -115,6 +125,7 @@ const StageLayout = ({
     );
   }, [allCameraTracks, isHost, localParticipant]);
 
+  // ✅ 수정: componentMap을 동적으로 생성하여 모든 화면 공유를 포함
   const componentMap = useMemo(() => {
     const map: Record<string, JSX.Element> = {};
     const handleMenuClick = (e: React.MouseEvent, itemId: string) => {
@@ -125,86 +136,50 @@ const StageLayout = ({
     };
     const handleMenuMouseDown = (e: React.MouseEvent) => e.stopPropagation();
 
-    if (screenRef) {
-      map['share'] = (
-        <div
-          key='share'
-          className={`relative h-full w-full overflow-hidden rounded-lg border-2 bg-black/10 transition-all ${isEditMode && isHost ? 'border-blue-400/50 hover:border-blue-400' : 'border-transparent'}`}
-        >
-          <ParticipantTile
-            trackRef={screenRef}
-            className='pointer-events-none h-full w-full object-contain'
-          />
-          {isEditMode && isHost && (
-            <button
-              onMouseDown={handleMenuMouseDown}
-              onClick={(e) => handleMenuClick(e, 'share')}
-              className='pointer-events-auto absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-md bg-black/80 text-white hover:scale-110 hover:bg-black'
-            >
-              <svg className='h-5 w-5' fill='currentColor' viewBox='0 0 16 16'>
-                <circle cx='8' cy='3' r='1.5' />
-                <circle cx='8' cy='8' r='1.5' />
-                <circle cx='8' cy='13' r='1.5' />
-              </svg>
-            </button>
-          )}
-        </div>
-      );
-    }
+    const renderItem = (
+      itemId: string,
+      trackRef: TrackReference,
+      isCamera: boolean
+    ) => (
+      <div
+        key={itemId}
+        className={`relative h-full w-full overflow-hidden rounded-lg border-2 bg-black/10 transition-all ${isEditMode && isHost ? 'border-blue-400/50 hover:border-blue-400' : 'border-transparent'}`}
+      >
+        <ParticipantTile
+          trackRef={trackRef}
+          className={`pointer-events-none h-full w-full ${isCamera ? 'object-cover' : 'object-contain'}`}
+        />
+        {isEditMode && isHost && (
+          <button
+            onMouseDown={handleMenuMouseDown}
+            onClick={(e) => handleMenuClick(e, itemId)}
+            className='pointer-events-auto absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-md bg-black/80 text-white hover:scale-110 hover:bg-black'
+          >
+            <svg className='h-5 w-5' fill='currentColor' viewBox='0 0 16 16'>
+              <circle cx='8' cy='3' r='1.5' />
+              <circle cx='8' cy='8' r='1.5' />
+              <circle cx='8' cy='13' r='1.5' />
+            </svg>
+          </button>
+        )}
+      </div>
+    );
+
+    // 1. 다중 화면 공유 트랙 렌더링
+    screenReals.forEach((trackRef, index) => {
+      map[`share-${index}`] = renderItem(`share-${index}`, trackRef, false);
+    });
+
+    // 2. 카메라 트랙 렌더링 (기존 로직 유지)
     if (cam1) {
-      map['cam1'] = (
-        <div
-          key='cam1'
-          className={`relative h-full w-full overflow-hidden rounded-lg border-2 bg-black/10 transition-all ${isEditMode && isHost ? 'border-blue-400/50 hover:border-blue-400' : 'border-transparent'}`}
-        >
-          <ParticipantTile
-            trackRef={cam1}
-            className='pointer-events-none h-full w-full object-cover'
-          />
-          {isEditMode && isHost && (
-            <button
-              onMouseDown={handleMenuMouseDown}
-              onClick={(e) => handleMenuClick(e, 'cam1')}
-              className='pointer-events-auto absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-md bg-black/80 text-white hover:scale-110 hover:bg-black'
-            >
-              <svg className='h-5 w-5' fill='currentColor' viewBox='0 0 16 16'>
-                <circle cx='8' cy='3' r='1.5' />
-                <circle cx='8' cy='8' r='1.5' />
-                <circle cx='8' cy='13' r='1.5' />
-              </svg>
-            </button>
-          )}
-        </div>
-      );
+      map['cam1'] = renderItem('cam1', cam1, true);
     }
     if (cam2) {
-      map['cam2'] = (
-        <div
-          key='cam2'
-          className={`relative h-full w-full overflow-hidden rounded-lg border-2 bg-black/10 transition-all ${isEditMode && isHost ? 'border-blue-400/50 hover:border-blue-400' : 'border-transparent'}`}
-        >
-          <ParticipantTile
-            trackRef={cam2}
-            className='pointer-events-none h-full w-full object-cover'
-          />
-          {isEditMode && isHost && (
-            <button
-              onMouseDown={handleMenuMouseDown}
-              onClick={(e) => handleMenuClick(e, 'cam2')}
-              className='pointer-events-auto absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-md bg-black/80 text-white hover:scale-110 hover:bg-black'
-            >
-              <svg className='h-5 w-5' fill='currentColor' viewBox='0 0 16 16'>
-                <circle cx='8' cy='3' r='1.5' />
-                <circle cx='8' cy='8' r='1.5' />
-                <circle cx='8' cy='13' r='1.5' />
-              </svg>
-            </button>
-          )}
-        </div>
-      );
+      map['cam2'] = renderItem('cam2', cam2, true);
     }
+
     return map;
-  }, [screenRef, cam1, cam2, isEditMode, isHost]);
+  }, [screenReals, cam1, cam2, isEditMode, isHost]);
 
   const orderedChildren = useMemo(() => {
     return filteredLayout.map((item) => componentMap[item.i]).filter(Boolean);
@@ -284,6 +259,19 @@ const StageLayout = ({
   useEffect(() => {
     if (!isHost || !workerRef.current) return;
 
+    // ✅ Helper 함수: ID를 기반으로 해당 트랙을 찾아 반환
+    const getTrackRef = (itemId: string): TrackReference | undefined => {
+      if (itemId.startsWith('share-')) {
+        const index = parseInt(itemId.split('-')[1], 10);
+        return screenReals[index];
+      } else if (itemId === 'cam1') {
+        return cam1;
+      } else if (itemId === 'cam2') {
+        return cam2;
+      }
+      return undefined;
+    };
+
     const loop = async () => {
       if (!workerRef.current) return;
 
@@ -291,10 +279,8 @@ const StageLayout = ({
 
       // [최적화] 순차 처리가 아닌 병렬 처리로 모든 비트맵 생성
       const promises = filteredLayout.map(async (item) => {
-        let trackRef;
-        if (item.i === 'share') trackRef = screenRef;
-        else if (item.i === 'cam1') trackRef = cam1;
-        else if (item.i === 'cam2') trackRef = cam2;
+        // ✅ 수정: getTrackRef 함수를 사용하여 동적으로 트랙 획득
+        const trackRef = getTrackRef(item.i);
 
         if (!trackRef?.publication?.track) {
           // [추가] 트랙이 없으면 해당 ID의 비디오 엘리먼트 정리 시도
@@ -328,12 +314,13 @@ const StageLayout = ({
         // 비디오 엘리먼트가 없으면 생성 (DOM에 붙이지 않고 메모리상에서만 존재)
         if (!videoElement) {
           // [기존 코드] 생성 로직
+          // track.attach()는 LiveKit 컴포넌트 내부에서 비디오 엘리먼트를 생성하거나 재사용합니다.
+          // 여기서 우리는 DOM에 붙이지 않는 임시 엘리먼트를 생성하기 위해 track.attach()를 사용합니다.
           videoElement = track.attach() as HTMLVideoElement;
           // 자동 재생 정책 우회 설정
           videoElement.muted = true;
           videoElement.playsInline = true;
           videoElement.autoplay = true;
-          // videoElement.play().catch(() => {}); // .play() 호출은 attach() 내부에서 처리될 수도 있으나, 명시적으로 유지
           videoElement.play().catch((e) => {
             if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') {
               console.warn(`Video Play Error for ${item.i}:`, e);
@@ -374,7 +361,8 @@ const StageLayout = ({
               y: gridY,
               w: gridW,
               h: gridH,
-              isShare: item.i === 'share',
+              // ✅ 수정: item.i가 'share-'로 시작하는지 확인
+              isShare: item.i.startsWith('share-'),
             };
           } catch (e) {
             return null;
@@ -411,7 +399,7 @@ const StageLayout = ({
   }, [
     isHost,
     filteredLayout,
-    screenRef,
+    screenReals, // ✅ 수정: screenRef 대신 screenReals 사용
     cam1,
     cam2,
     rowHeight,
@@ -561,6 +549,7 @@ const StageLayout = ({
   }, [showPreview]);
 
   // --- 렌더링 ---
+  // 렌더링 부분은 item.i 값만 변경되었으므로, 큰 구조 변화 없이 유지합니다.
 
   if (!isHost && hostCompositeTrack) {
     return (
