@@ -111,9 +111,9 @@ export const useStageLayout = (
       }
 
       // 1. 현재 활성화된 화면 공유 항목의 수 계산
-      const currentShareCount = activeItems.filter((item) =>
-        item.startsWith('share-')
-      ).length;
+      // const currentShareCount = activeItems.filter((item) =>
+      //   item.startsWith('share-')
+      // ).length;
 
       // 2. 누락된 항목에 대한 초기 레이아웃 생성
       const itemsToAdd = missingItems
